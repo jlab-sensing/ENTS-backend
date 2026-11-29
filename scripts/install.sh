@@ -34,18 +34,27 @@ else
     exit 1
 fi
 
+# A directory created here is made private. An existing one is only used if
+# nobody else can write to it, since they could swap the downloaded files.
+if [ -d "$DIR" ]; then
+    created=0
+else
+    created=1
+fi
 mkdir -p "$DIR"
 cd "$DIR"
 
-# Refuse to install into a directory that other users can write to or that is
-# owned by someone else, since they could swap the downloaded files.
 if [ ! -O . ]; then
     echo "Error: $(pwd) is not owned by the current user." >&2
     exit 1
 fi
-case "$(ls -ld . | cut -c9)" in
-    w|t|s)
-        echo "Error: $(pwd) is writable by other users. Run 'chmod o-w' on it or choose another DIR." >&2
+if [ "$created" -eq 1 ]; then
+    chmod go-w .
+fi
+perms="$(ls -ld . | cut -c1-10)"
+case "$perms" in
+    ?????w????|????????w?|????????t?|??????s???)
+        echo "Error: $(pwd) is writable by other users. Run 'chmod go-w' on it or choose another DIR." >&2
         exit 1
         ;;
 esac
