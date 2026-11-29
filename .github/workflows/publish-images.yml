@@ -77,3 +77,62 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  test-install:
+    name: Test install script
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install from the published images
+        run: |
+          mkdir -p "$RUNNER_TEMP/install"
+          cd "$RUNNER_TEMP/install"
+          BASE_URL="file://$GITHUB_WORKSPACE" DIR=dirtviz sh "$GITHUB_WORKSPACE/scripts/install.sh"
+          cd dirtviz
+          echo "ENTS_REGISTRY=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+          echo "ENTS_VERSION=sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          echo "INSTALL_DIR=$PWD" >> "$GITHUB_ENV"
+
+      - name: Start the stack
+        working-directory: ${{ env.INSTALL_DIR }}
+        run: docker compose up -d
+
+      - name: Check the services are up
+        working-directory: ${{ env.INSTALL_DIR }}
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/api/ >/dev/null 2>&1; then
+              break
+            fi
+            sleep 5
+          done
+          curl -fsS http://localhost:3000/ >/dev/null
+          curl -fsS http://localhost:3000/api/
+          for svc in backend frontend postgresql redis; do
+            test -n "$(docker compose ps --status running -q "$svc")" || { echo "$svc is not running"; exit 1; }
+          done
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$(docker compose ps -aq migration)")" = "0"
+
+      - name: Show logs on failure
+        if: failure()
+        working-directory: ${{ env.INSTALL_DIR }}
+        run: docker compose logs --no-color
+
+      - name: Tear down
+        if: always()
+        working-directory: ${{ env.INSTALL_DIR }}
+        run: docker compose down -v
