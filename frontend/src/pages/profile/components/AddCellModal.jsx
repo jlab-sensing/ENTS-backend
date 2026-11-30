@@ -238,7 +238,7 @@ function AddCellModal() {
                     onClick={getLocation}
                     sx={{
                       borderColor: '#ddd',
-                      color: '#666',
+                      color: '#ccc', //gray 666
                       '&:hover': {
                         borderColor: '#bbb',
                         backgroundColor: '#f5f5f5',
@@ -253,7 +253,7 @@ function AddCellModal() {
                     onClick={handleClose}
                     sx={{
                       borderColor: '#ddd',
-                      color: '#666',
+                      color: '#ccc', //gray 666
                       '&:hover': {
                         borderColor: '#bbb',
                         backgroundColor: '#f5f5f5',
@@ -295,7 +295,7 @@ function AddCellModal() {
                       '&:hover': { backgroundColor: '#3a5a40' },
                       '&:disabled': {
                         backgroundColor: '#ccc',
-                        color: '#888',
+                        color: '#ccc', //gray 888
                       },
                       borderRadius: '8px',
                       px: '1.5rem',
