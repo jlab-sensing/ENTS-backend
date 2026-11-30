@@ -255,7 +255,7 @@ function AddCellModal() {
                       borderColor: '#ddd',
                       color: '#ccc', //gray 666
                       '&:hover': {
-                        borderColor: '#bbb',
+                        borderColor: '#bbb', 
                         backgroundColor: '#f5f5f5',
                       },
                     }}
@@ -294,8 +294,8 @@ function AddCellModal() {
                       backgroundColor: '#588157',
                       '&:hover': { backgroundColor: '#3a5a40' },
                       '&:disabled': {
-                        backgroundColor: '#ccc',
-                        color: '#ccc', //gray 888
+                        backgroundColor: '#f5f5f5', //extra white? ccc
+                        color: '#f5f5f5', //gray 888
                       },
                       borderRadius: '8px',
                       px: '1.5rem',
