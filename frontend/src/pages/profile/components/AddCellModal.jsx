@@ -295,7 +295,7 @@ function AddCellModal() {
                       '&:hover': { backgroundColor: '#3a5a40' },
                       '&:disabled': {
                         backgroundColor: '#ccc',
-                        color: '#ccc',
+                        color: '#888',
                       },
                       borderRadius: '8px',
                       px: '1.5rem',
