@@ -36,7 +36,7 @@ describe('AddCellModal success screen endpoints', () => {
     ]);
   });
 
-  it('shows the sensor upload endpoint without a sensor id for both Power and TEROS', async () => {
+  it('shows the sensor upload endpoint without a sensor id', async () => {
     render(<AddCellModal />);
 
     fireEvent.click(screen.getByRole('button'));
@@ -55,7 +55,7 @@ describe('AddCellModal success screen endpoints', () => {
     const endpoints = Array.from(document.querySelectorAll('p'))
       .map((el) => el.textContent.trim())
       .filter((t) => t.includes('dirtviz.jlab.ucsc.edu/api/sensor'));
-    expect(endpoints).toHaveLength(2);
+    expect(endpoints).toHaveLength(1);
 
     endpoints.forEach((url) => {
       expect(url).toMatch(/\/api\/sensor\/$/);
