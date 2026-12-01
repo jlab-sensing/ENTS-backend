@@ -99,7 +99,6 @@ function AddCellModal() {
           }}
           component='form'
         >
-          
             <>
               {/* Header Section */}
               <Box
@@ -238,7 +237,7 @@ function AddCellModal() {
                     onClick={getLocation}
                     sx={{
                       borderColor: '#ddd',
-                      color: '#ccc', //gray 666
+                      color: '#666', //gray 666
                       '&:hover': {
                         borderColor: '#bbb',
                         backgroundColor: '#f5f5f5',
@@ -253,7 +252,7 @@ function AddCellModal() {
                     onClick={handleClose}
                     sx={{
                       borderColor: '#ddd',
-                      color: '#ccc', //gray 666
+                      color: '#666', //gray 666
                       '&:hover': {
                         borderColor: '#bbb', 
                         backgroundColor: '#f5f5f5',
@@ -295,7 +294,7 @@ function AddCellModal() {
                       '&:hover': { backgroundColor: '#3a5a40' },
                       '&:disabled': {
                         backgroundColor: '#f5f5f5', //extra white? ccc
-                        color: '#f5f5f5', //gray 888
+                        color: '#888', //gray 888
                       },
                       borderRadius: '8px',
                       px: '1.5rem',
