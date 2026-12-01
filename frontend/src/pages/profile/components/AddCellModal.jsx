@@ -93,13 +93,13 @@ function AddCellModal() {
             width: 450,
             bgcolor: 'white',
             borderRadius: '12px',
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12)',
+            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12)', // look at this
             border: 'none',
             overflow: 'hidden',
           }}
           component='form'
         >
-          {error == null && response == null && (
+          
             <>
               {/* Header Section */}
               <Box
@@ -116,7 +116,7 @@ function AddCellModal() {
                     top: '0.75rem',
                     right: '0.75rem',
                     color: 'white',
-                    '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.1)' },
+                    '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.1)' }, //look at this
                   }}
                   aria-label='close'
                   size='small'
@@ -306,7 +306,6 @@ function AddCellModal() {
                 </Box>
               </Box>
             </>
-          )}
         </Box>
       </Modal>
     </>
