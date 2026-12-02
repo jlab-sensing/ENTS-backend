@@ -1,6 +1,6 @@
 import AddCircleIcon from '@mui/icons-material/AddCircle';
 import CloseIcon from '@mui/icons-material/Close';
-import { Box, Button, Chip, IconButton, Modal, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, IconButton, Modal, TextField, Typography } from '@mui/material';
 import { React, useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { addCell } from '../../../services/cell';
@@ -103,13 +103,7 @@ function AddCellModal() {
               {/* Header Section */}
               <Box
                 sx={{
-                  backgroundColor: '#a82988', //588157
-                  padding: '1.5rem 2rem',
-                  position: 'relative',
-                  mb: 0,
-                }}
-                error_header={{
-                  backgroundColor: '#d32f2f',
+                  backgroundColor: '#588157', 
                   padding: '1.5rem 2rem',
                   position: 'relative',
                   mb: 0,
@@ -284,7 +278,7 @@ function AddCellModal() {
                         refetch();
                       } catch (error) {
                         setError(error);
-                        console.error(error_header);
+                        console.error(error);
                       }
                     }}
                     disabled={
@@ -311,6 +305,10 @@ function AddCellModal() {
                 </Box>
               </Box>
             </>
+            error ? (
+            <Alert icon={<CheckIcon fontSize="inherit" />} severity="success">
+                Here is a gentle confirmation that your action was successful.
+             </Alert>   
         </Box>
       </Modal>
     </>
