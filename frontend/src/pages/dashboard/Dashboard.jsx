@@ -711,6 +711,8 @@ useEffect(() => {
       setEndDate(smartEndDate);
       setHourlyStartDate(smartStartDate);
       setHourlyEndDate(smartEndDate);
+      historicalDatesReady = true;
+      smartDateRangeAppliedRef.current = true;
 
       if (isFallback) {
         showFallbackNotificationHandler();
