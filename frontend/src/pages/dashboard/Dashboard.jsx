@@ -681,6 +681,9 @@ useEffect(() => {
 
 
   const handleStartDateChange = (newStartDate) => {
+    if (cancelSmartDateRef.current) {
+      cancelSmartDateRef.current.cancelled = true
+    }
     if (stream) {
       setStartDate(newStartDate);
     } else {
@@ -692,6 +695,9 @@ useEffect(() => {
   };
 
   const handleEndDateChange = (newEndDate) => {
+    if (cancelSmartDateRef.current) {
+      cancelSmartDateRef.current.cancelled = true;
+    }
     if (stream) {
       setEndDate(newEndDate);
     } else {
@@ -761,7 +767,7 @@ useEffect(() => {
       setEndDate(smartEndDate);
       setHourlyStartDate(smartStartDate);
       setHourlyEndDate(smartEndDate);
-      historicalDatesReady = true;
+      setHistoricalDatesReady(true);
       smartDateRangeAppliedRef.current = true;
 
       if (isFallback) {
@@ -916,7 +922,7 @@ useEffect(() => {
                   axiosPrivate={axiosPrivate}
                 />
               </Box>
-              <Button variant='outlined' color='primary' startIcon={<RestartAltIcon />} onClick={handleResetLayout} disabled={selectedCells.length === 0} sx={{ height: 40 }}>Reset Layout</Button>
+              <Button variant='outlined' color='primary' startIcon={<RestartAltIcon />} onClick={handleResetLayout} disabled={selectedCells.length === 0} sx={{ height: 40 }}>Reset Dates</Button>
               <Box display='flex' justifyContent='center' alignItems='center'>
                 {!stream ? (
                   <DateRangeSel
