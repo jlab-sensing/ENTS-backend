@@ -130,9 +130,8 @@ function ChartWrapper({ id, data, options, stream, onResampleChange, resample = 
   const globalChartOpts = {
     interaction: {
       intersect: false,
-      mode: 'index',
-    },
-  };
+      mode: 'x',
+  }
 
   //* Event Handlers */
 
