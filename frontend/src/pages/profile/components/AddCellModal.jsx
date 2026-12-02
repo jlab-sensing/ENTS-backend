@@ -305,10 +305,9 @@ function AddCellModal() {
                 </Box>
               </Box>
             </>
-            error ? (
             <Alert icon={<CheckIcon fontSize="inherit" />} severity="success">
                 Here is a gentle confirmation that your action was successful.
-             </Alert>   
+          </Alert> 
         </Box>
       </Modal>
     </>
