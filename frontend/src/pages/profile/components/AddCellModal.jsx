@@ -108,6 +108,12 @@ function AddCellModal() {
                   position: 'relative',
                   mb: 0,
                 }}
+                error={{
+                  backgroundColor: '#d32f2f',
+                  padding: '1.5rem 2rem',
+                  position: 'relative',
+                  mb: 0,
+                }}
               >
                 <IconButton
                   sx={{
