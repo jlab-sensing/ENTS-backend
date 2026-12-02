@@ -691,20 +691,36 @@ useEffect(() => {
 };
 
   // Reset dashboard layout and selection to default state
-  const handleResetLayout = () => {
-    setSelectedCells([]);
-    setPanelOrder([]);
+  const handleResetLayout = async () => {
     setManualDateSelection(false);
     smartDateRangeAppliedRef.current = false;
     setHistoricalDatesReady(false);
+    const cancelToken = { cancelled: false };
+    cancelSmartDateRef.current = cancelToken;
 
-    // Clear cell, layout, and date parameters from the URL
-    const newParams = new URLSearchParams(searchParams);
-    newParams.delete('cell_id');
-    newParams.delete('layout');
-    newParams.delete('startDate');
-    newParams.delete('endDate');
-    setSearchParams(newParams);
+    try {
+      const {
+        startDate: smartStartDate,
+        endDate: smartEndDate,
+        isFallback,
+      } = await calculateSmartDateRange(selectedCells);
+
+      if (cancelToken.cancelled) return;
+
+      setStartDate(smartStartDate);
+      setEndDate(smartEndDate);
+      setHourlyStartDate(smartStartDate);
+      setHourlyEndDate(smartEndDate);
+
+      if (isFallback) {
+        showFallbackNotificationHandler();
+      }
+    } catch (error) {
+      if (!cancelToken.cancelled) {
+        console.error("Error applying smart date range:", error);
+        setHistoricalDatesReady(true);
+      }
+    }
   };
 
 
