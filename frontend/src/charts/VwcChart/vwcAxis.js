@@ -8,12 +8,9 @@ export function getVwcAxisBounds(vwcDatasets, tickCount = 10) {
     .filter((value) => Number.isFinite(value));
 
   const observedMax = vwcValues.length > 0 ? Math.max(...vwcValues) : 0;
-  const max =
-    observedMax > 50
-      ? Math.ceil(
-          observedMax + Math.max(MIN_HEADROOM, observedMax * HEADROOM_RATIO)
-        )
-      : 50;
+  const max = observedMax > 50
+    ? Math.ceil(observedMax + Math.max(MIN_HEADROOM, observedMax * HEADROOM_RATIO))
+    : 50;
   const min = 0;
   const step = Math.max(1, Math.ceil((max - min) / tickCount));
 

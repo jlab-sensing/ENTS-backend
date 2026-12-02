@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios from 'axios';
 
 export async function addDevice(name, axiosPrivate) {
   try {
@@ -14,9 +14,7 @@ export async function addDevice(name, axiosPrivate) {
 
 export async function getDevices() {
   try {
-    return await axios
-      .get(`${process.env.PUBLIC_URL}/api/device/id`)
-      .then((res) => res.data);
+    return await axios.get(`${process.env.PUBLIC_URL}/api/device/id`).then((res) => res.data);
   } catch (err) {
     console.error(err);
   }

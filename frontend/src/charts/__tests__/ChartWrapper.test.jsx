@@ -1,17 +1,17 @@
-import { describe, it, expect, vi } from "vitest";
-import React from "react";
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import ChartWrapper from "../ChartWrapper";
-import { getMaxAxisAndStepValues } from "../alignAxis";
-import { DateTime } from "luxon";
-import { Chart as ChartJS } from "chart.js";
-import PropTypes from "prop-types";
+import { describe, it, expect, vi } from 'vitest';
+import React from 'react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import ChartWrapper from '../ChartWrapper';
+import { getMaxAxisAndStepValues } from '../alignAxis';
+import { DateTime } from 'luxon';
+import { Chart as ChartJS } from 'chart.js';
+import PropTypes from 'prop-types';
 
 const data = {
   datasets: [
     {
-      label: "test_label_1",
+      label: 'test_label_1',
       data: [
         {
           x: 1717092000000,
@@ -126,15 +126,15 @@ const data = {
           y: 30.984148243477815,
         },
       ],
-      borderColor: "orange",
+      borderColor: 'orange',
       borderWidth: 2,
       fill: false,
-      yAxisID: "vwcAxis",
+      yAxisID: 'vwcAxis',
       radius: 2,
       pointRadius: 1,
     },
     {
-      label: "test_label_2",
+      label: 'test_label_2',
       data: [
         {
           x: 1717092000000,
@@ -249,10 +249,10 @@ const data = {
           y: 304,
         },
       ],
-      borderColor: "purple",
+      borderColor: 'purple',
       borderWidth: 2,
       fill: false,
-      yAxisID: "ecAxis",
+      yAxisID: 'ecAxis',
       radius: 2,
       pointRadius: 0,
       borderDash: [5, 5],
@@ -266,7 +266,7 @@ const { leftYMax, rightYMax, leftYStep, rightYStep } = getMaxAxisAndStepValues(
   data.datasets.filter((_, i) => i % 2 == 0),
   data.datasets.filter((_, i) => i % 2 == 1),
   10,
-  10
+  10,
 );
 
 const chartOptions = {
@@ -275,12 +275,12 @@ const chartOptions = {
   parsing: false,
   scales: {
     x: {
-      position: "bottom",
+      position: 'bottom',
       title: {
         display: true,
-        text: "Time",
+        text: 'Time',
       },
-      type: "time",
+      type: 'time',
       ticks: {
         autoSkip: false,
         autoSkipPadding: 50,
@@ -291,19 +291,19 @@ const chartOptions = {
       },
       time: {
         displayFormats: {
-          hour: "hh:mm a",
-          day: "MM/dd",
+          hour: 'hh:mm a',
+          day: 'MM/dd',
         },
       },
     },
     ecAxis: {
-      type: "linear",
-      position: "right",
+      type: 'linear',
+      position: 'right',
       beginAtZero: true,
       suggestedMax: 650,
       title: {
         display: true,
-        text: "EC (µS/cm)",
+        text: 'EC (µS/cm)',
       },
       ticks: {
         beginAtZero: true,
@@ -313,13 +313,13 @@ const chartOptions = {
       max: rightYMax,
     },
     vwcAxis: {
-      type: "linear",
-      position: "left",
+      type: 'linear',
+      position: 'left',
       beginAtZero: true,
       suggestedMax: 0.65,
       title: {
         display: true,
-        text: "VWC (%)",
+        text: 'VWC (%)',
       },
       ticks: {
         beginAtZero: true,
@@ -339,12 +339,12 @@ const streamChartOptions = {
   responsive: true,
   scales: {
     x: {
-      position: "bottom",
+      position: 'bottom',
       title: {
         display: true,
-        text: "Time",
+        text: 'Time',
       },
-      type: "time",
+      type: 'time',
       ticks: {
         autoSkip: false,
         autoSkipPadding: 50,
@@ -359,35 +359,35 @@ const streamChartOptions = {
       },
       time: {
         displayFormats: {
-          second: "hh:mm:ss",
-          minute: "hh:mm",
-          hour: "hh:mm a",
-          day: "D",
+          second: 'hh:mm:ss',
+          minute: 'hh:mm',
+          hour: 'hh:mm a',
+          day: 'D',
         },
       },
       suggestedMin: DateTime.now().minus({ second: 10 }).toJSON(),
       suggestedMax: DateTime.now().toJSON(),
     },
     ecAxis: {
-      type: "linear",
-      grace: "10%",
-      position: "right",
+      type: 'linear',
+      grace: '10%',
+      position: 'right',
       beginAtZero: true,
       suggestedMax: 650,
       title: {
         display: true,
-        text: "EC (µS/cm)",
+        text: 'EC (µS/cm)',
       },
     },
     vwcAxis: {
-      type: "linear",
-      grace: "10%",
-      position: "left",
+      type: 'linear',
+      grace: '10%',
+      position: 'left',
       beginAtZero: true,
       suggestedMax: 0.65,
       title: {
         display: true,
-        text: "VWC (%)",
+        text: 'VWC (%)',
       },
       grid: {
         drawOnChartArea: false,
@@ -396,21 +396,8 @@ const streamChartOptions = {
   },
 };
 
-const MockChartWrapper = ({
-  id,
-  data,
-  streamChartOptions,
-  chartOptions,
-  stream,
-}) => {
-  return (
-    <ChartWrapper
-      id={id}
-      data={data}
-      options={stream ? streamChartOptions : chartOptions}
-      stream={stream}
-    />
-  );
+const MockChartWrapper = ({ id, data, streamChartOptions, chartOptions, stream }) => {
+  return <ChartWrapper id={id} data={data} options={stream ? streamChartOptions : chartOptions} stream={stream} />;
 };
 
 MockChartWrapper.propTypes = {
@@ -421,278 +408,239 @@ MockChartWrapper.propTypes = {
   stream: PropTypes.bool,
 };
 
-describe("loading charts", () => {
-  it("should render chart canvas", async () => {
+describe('loading charts', () => {
+  it('should render chart canvas', async () => {
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
-    const chartElement = await screen.findByTestId(/chart-container/i, {
-      options: { name: "" },
-    });
+    const chartElement = await screen.findByTestId(/chart-container/i, { options: { name: '' } });
     expect(chartElement).toBeInTheDocument();
   });
 
-  it("should render chart labels", async () => {
+  it('should render chart labels', async () => {
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
-    const chartElement = await screen.findByTestId(/chart-container/i, {
-      options: { name: "" },
-    });
+    const chartElement = await screen.findByTestId(/chart-container/i, { options: { name: '' } });
     expect(chartElement).toBeInTheDocument();
   });
 
-  it("should render reset button", async () => {
+  it('should render reset button', async () => {
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
     const resetBtnElement = await screen.findByLabelText(/Reset/i);
     expect(resetBtnElement).toBeInTheDocument();
   });
 
-  it("should render box zoom button", async () => {
+  it('should render box zoom button', async () => {
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
     const boxZoomBtnElement = await screen.findByLabelText(/^Zoom$/);
     expect(boxZoomBtnElement).toBeInTheDocument();
   });
 
-  it("should render pan button", async () => {
+  it('should render pan button', async () => {
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
     const panBtnElement = await screen.findByLabelText(/Pan/i);
     expect(panBtnElement).toBeInTheDocument();
   });
 
-  it("should render zoom in button", async () => {
+  it('should render zoom in button', async () => {
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
     const zoomInBtnElement = await screen.findByLabelText(/Zoom In/i);
     expect(zoomInBtnElement).toBeInTheDocument();
   });
 
-  it("should render zoom out button", async () => {
+  it('should render zoom out button', async () => {
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
     const zoomOutBtnElement = await screen.findByLabelText(/Zoom Out/i);
     expect(zoomOutBtnElement).toBeInTheDocument();
   });
 
-  it("should render downsample button", async () => {
+  it('should render downsample button', async () => {
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
     const downsampleBtnElement = await screen.findByLabelText(/Downsample/i);
     expect(downsampleBtnElement).toBeInTheDocument();
   });
 
-  it("should render fullscreen button", async () => {
+  it('should render fullscreen button', async () => {
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
     const fullscreenBtnElement = await screen.findByLabelText(/Fullscreen/i);
     expect(fullscreenBtnElement).toBeInTheDocument();
   });
 
-  it("should render export button", async () => {
+  it('should render export button', async () => {
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
     const exportBtnElement = await screen.findByLabelText(/Export Chart/i);
     expect(exportBtnElement).toBeInTheDocument();
   });
 });
 
-describe("testing side button events", () => {
-  it("should toggle zoom", async () => {
+describe('testing side button events', () => {
+  it('should toggle zoom', async () => {
     const user = userEvent.setup();
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
     const chartElement = await screen.findByTestId(/chart-container/i);
     const zoomBtnElement = await screen.findByLabelText(/^Zoom$/);
-    expect(
-      ChartJS.getChart(chartElement).config.options.plugins.zoom.zoom.drag
-        .enabled
-    ).toBe(false);
+    expect(ChartJS.getChart(chartElement).config.options.plugins.zoom.zoom.drag.enabled).toBe(false);
     await user.click(zoomBtnElement);
-    expect(
-      ChartJS.getChart(chartElement).config.options.plugins.zoom.zoom.drag
-        .enabled
-    ).toBe(true);
+    expect(ChartJS.getChart(chartElement).config.options.plugins.zoom.zoom.drag.enabled).toBe(true);
   });
 
-  it("should toggle pan", async () => {
+  it('should toggle pan', async () => {
     const user = userEvent.setup();
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
     const chartElement = await screen.findByTestId(/chart-container/i);
     const panBtnElement = await screen.findByLabelText(/^Pan$/);
-    expect(
-      ChartJS.getChart(chartElement).options.plugins.zoom.pan.enabled
-    ).toBe(true);
+    expect(ChartJS.getChart(chartElement).options.plugins.zoom.pan.enabled).toBe(true);
     await user.click(panBtnElement);
-    expect(
-      ChartJS.getChart(chartElement).options.plugins.zoom.pan.enabled
-    ).toBe(false);
+    expect(ChartJS.getChart(chartElement).options.plugins.zoom.pan.enabled).toBe(false);
   });
 
-  it("should untoggle pan when zoom is clicked", async () => {
+  it('should untoggle pan when zoom is clicked', async () => {
     const user = userEvent.setup();
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
     const chartElement = await screen.findByTestId(/chart-container/i);
     const zoomBtnElement = await screen.findByLabelText(/^Zoom$/);
-    expect(
-      ChartJS.getChart(chartElement).options.plugins.zoom.pan.enabled
-    ).toBe(true);
-    expect(
-      ChartJS.getChart(chartElement).config.options.plugins.zoom.zoom.drag
-        .enabled
-    ).toBe(false);
+    expect(ChartJS.getChart(chartElement).options.plugins.zoom.pan.enabled).toBe(true);
+    expect(ChartJS.getChart(chartElement).config.options.plugins.zoom.zoom.drag.enabled).toBe(false);
     await user.click(zoomBtnElement);
-    expect(
-      ChartJS.getChart(chartElement).config.options.plugins.zoom.zoom.drag
-        .enabled
-    ).toBe(true);
-    expect(
-      ChartJS.getChart(chartElement).options.plugins.zoom.pan.enabled
-    ).toBe(false);
+    expect(ChartJS.getChart(chartElement).config.options.plugins.zoom.zoom.drag.enabled).toBe(true);
+    expect(ChartJS.getChart(chartElement).options.plugins.zoom.pan.enabled).toBe(false);
   });
 
-  it("should untoggle zoom when pan is clicked", async () => {
+  it('should untoggle zoom when pan is clicked', async () => {
     const user = userEvent.setup();
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
     const chartElement = await screen.findByTestId(/chart-container/i);
     const panBtnElement = await screen.findByLabelText(/^Pan$/);
     const zoomBtnElement = await screen.findByLabelText(/^Zoom$/);
-    expect(
-      ChartJS.getChart(chartElement).options.plugins.zoom.pan.enabled
-    ).toBe(true);
-    expect(
-      ChartJS.getChart(chartElement).config.options.plugins.zoom.zoom.drag
-        .enabled
-    ).toBe(false);
+    expect(ChartJS.getChart(chartElement).options.plugins.zoom.pan.enabled).toBe(true);
+    expect(ChartJS.getChart(chartElement).config.options.plugins.zoom.zoom.drag.enabled).toBe(false);
     await user.click(zoomBtnElement);
-    expect(
-      ChartJS.getChart(chartElement).config.options.plugins.zoom.zoom.drag
-        .enabled
-    ).toBe(true);
-    expect(
-      ChartJS.getChart(chartElement).options.plugins.zoom.pan.enabled
-    ).toBe(false);
+    expect(ChartJS.getChart(chartElement).config.options.plugins.zoom.zoom.drag.enabled).toBe(true);
+    expect(ChartJS.getChart(chartElement).options.plugins.zoom.pan.enabled).toBe(false);
     await user.click(panBtnElement);
-    expect(
-      ChartJS.getChart(chartElement).config.options.plugins.zoom.zoom.drag
-        .enabled
-    ).toBe(false);
-    expect(
-      ChartJS.getChart(chartElement).options.plugins.zoom.pan.enabled
-    ).toBe(true);
+    expect(ChartJS.getChart(chartElement).config.options.plugins.zoom.zoom.drag.enabled).toBe(false);
+    expect(ChartJS.getChart(chartElement).options.plugins.zoom.pan.enabled).toBe(true);
   });
 
-  it("should zoom in chart by 1.1", async () => {
+  it('should zoom in chart by 1.1', async () => {
     const user = userEvent.setup();
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
     const chartElement = await screen.findByTestId(/chart-container/i);
     const zoomInBtnElement = await screen.findByLabelText(/Zoom In/i);
@@ -701,16 +649,16 @@ describe("testing side button events", () => {
     expect(ChartJS.getChart(chartElement).getZoomLevel()).toBe(1.11);
   });
 
-  it("should zoom chart out by .9", async () => {
+  it('should zoom chart out by .9', async () => {
     const user = userEvent.setup();
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
     const chartElement = await screen.findByTestId(/chart-container/i);
     const zoomOutBtnElement = await screen.findByLabelText(/Zoom Out/i);
@@ -719,16 +667,16 @@ describe("testing side button events", () => {
     expect(ChartJS.getChart(chartElement).getZoomLevel()).toBe(0.91);
   });
 
-  it("should reset chart zoom", async () => {
+  it('should reset chart zoom', async () => {
     const user = userEvent.setup();
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
     const chartElement = await screen.findByTestId(/chart-container/i);
     const resetBtnElement = await screen.findByLabelText(/^Reset$/);
@@ -736,9 +684,7 @@ describe("testing side button events", () => {
     expect(ChartJS.getChart(chartElement).getZoomLevel()).toBe(1);
     expect(ChartJS.getChart(chartElement).scales.x.min).toBe(1717092000000);
     expect(ChartJS.getChart(chartElement).scales.x.max).toBe(1717189200000);
-    expect(
-      ChartJS.getChart(chartElement).options.plugins.zoom.pan.enabled
-    ).toBe(true);
+    expect(ChartJS.getChart(chartElement).options.plugins.zoom.pan.enabled).toBe(true);
     await user.click(zoomInBtnElement);
     await user.click(zoomInBtnElement);
     await user.click(zoomInBtnElement);
@@ -751,47 +697,45 @@ describe("testing side button events", () => {
     expect(ChartJS.getChart(chartElement).scales.x.max).toBe(1717189200000);
   });
 
-  it("should toggle fullscreen modal", async () => {
+  it('should toggle fullscreen modal', async () => {
     const user = userEvent.setup();
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
     const fullscreenBtnElement = await screen.findByLabelText(/Fullscreen/i);
-    let fullscreenModalElement = await screen.queryByTestId(
-      /^fullscreen-modal$/
-    );
+    let fullscreenModalElement = await screen.queryByTestId(/^fullscreen-modal$/);
     expect(fullscreenModalElement).not.toBeInTheDocument();
     await user.click(fullscreenBtnElement);
     fullscreenModalElement = await screen.queryByTestId(/^fullscreen-modal$/);
     expect(fullscreenModalElement).toBeInTheDocument();
   });
 
-  it("should trigger chart export", async () => {
+  it('should trigger chart export', async () => {
     const user = userEvent.setup();
-    const createElementSpy = vi.spyOn(document, "createElement");
-    const appendChildSpy = vi.spyOn(document.body, "appendChild");
-    const removeChildSpy = vi.spyOn(document.body, "removeChild");
+    const createElementSpy = vi.spyOn(document, 'createElement');
+    const appendChildSpy = vi.spyOn(document.body, 'appendChild');
+    const removeChildSpy = vi.spyOn(document.body, 'removeChild');
 
     render(
       <MockChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
         stream={false}
-      />
+      />,
     );
 
     const exportBtnElement = await screen.findByLabelText(/Export Chart/i);
     await user.click(exportBtnElement);
 
-    expect(createElementSpy).toHaveBeenCalledWith("a");
+    expect(createElementSpy).toHaveBeenCalledWith('a');
     expect(appendChildSpy).toHaveBeenCalled();
     expect(removeChildSpy).toHaveBeenCalled();
 
@@ -800,115 +744,113 @@ describe("testing side button events", () => {
     removeChildSpy.mockRestore();
   });
 
-  it("should call onResampleChange when resample option is selected", async () => {
+  it('should call onResampleChange when resample option is selected', async () => {
     const user = userEvent.setup();
     const mockOnResampleChange = vi.fn();
 
     render(
       <ChartWrapper
-        id="vwc"
+        id='vwc'
         data={data}
         options={chartOptions}
         stream={false}
         onResampleChange={mockOnResampleChange}
-      />
+      />,
     );
 
     const downsampleBtnElement = await screen.findByLabelText(/Downsample/i);
     await user.click(downsampleBtnElement);
 
-    const hourlyMenuItem = await screen.findByText("Hourly");
+    const hourlyMenuItem = await screen.findByText('Hourly');
     await user.click(hourlyMenuItem);
 
-    expect(mockOnResampleChange).toHaveBeenCalledWith("hour");
+    expect(mockOnResampleChange).toHaveBeenCalledWith('hour');
   });
 
-  it("should call onResampleChange with none", async () => {
+  it('should call onResampleChange with none', async () => {
     const user = userEvent.setup();
     const mockOnResampleChange = vi.fn();
 
     render(
       <ChartWrapper
-        id="vwc2"
+        id='vwc2'
         data={data}
         options={chartOptions}
         stream={false}
         onResampleChange={mockOnResampleChange}
-      />
+      />,
     );
 
     const downsampleBtnElement = await screen.findByLabelText(/Downsample/i);
     await user.click(downsampleBtnElement);
 
-    const noneMenuItem = await screen.findByText("None");
+    const noneMenuItem = await screen.findByText('None');
     await user.click(noneMenuItem);
 
-    expect(mockOnResampleChange).toHaveBeenCalledWith("none");
+    expect(mockOnResampleChange).toHaveBeenCalledWith('none');
   });
 
-  it("should call onResampleChange with day", async () => {
+  it('should call onResampleChange with day', async () => {
     const user = userEvent.setup();
     const mockOnResampleChange = vi.fn();
 
     render(
       <ChartWrapper
-        id="vwc3"
+        id='vwc3'
         data={data}
         options={chartOptions}
         stream={false}
         onResampleChange={mockOnResampleChange}
-      />
+      />,
     );
 
     const downsampleBtnElement = await screen.findByLabelText(/Downsample/i);
     await user.click(downsampleBtnElement);
 
-    const dailyMenuItem = await screen.findByText("Daily");
+    const dailyMenuItem = await screen.findByText('Daily');
     await user.click(dailyMenuItem);
 
-    expect(mockOnResampleChange).toHaveBeenCalledWith("day");
+    expect(mockOnResampleChange).toHaveBeenCalledWith('day');
   });
 
-  it("marks the resample prop as the selected downsample option", async () => {
+  it('marks the resample prop as the selected downsample option', async () => {
     const user = userEvent.setup();
 
     render(
       <ChartWrapper
-        id="vwc-none"
+        id='vwc-none'
         data={data}
         options={chartOptions}
         stream={false}
-        resample="none"
-      />
+        resample='none'
+      />,
     );
 
     const downsampleBtnElement = await screen.findByLabelText(/Downsample/i);
     await user.click(downsampleBtnElement);
 
-    const noneMenuItems = await screen.findAllByText("None");
-    const selected = noneMenuItems.some((item) =>
-      item.closest(".Mui-selected")
-    );
+    const noneMenuItems = await screen.findAllByText('None');
+    const selected = noneMenuItems.some((item) => item.closest('.Mui-selected'));
     expect(selected).toBe(true);
   });
 
-  it("should show all resample menu items", async () => {
+  it('should show all resample menu items', async () => {
     const user = userEvent.setup();
 
     render(
       <ChartWrapper
-        id="vwc4"
+        id='vwc4'
         data={data}
         options={chartOptions}
         stream={false}
-      />
+      />,
     );
 
     const downsampleBtnElement = await screen.findByLabelText(/Downsample/i);
     await user.click(downsampleBtnElement);
 
-    expect(screen.getByText("None")).toBeInTheDocument();
-    expect(screen.getByText("Hourly")).toBeInTheDocument();
-    expect(screen.getByText("Daily")).toBeInTheDocument();
+    expect(screen.getByText('None')).toBeInTheDocument();
+    expect(screen.getByText('Hourly')).toBeInTheDocument();
+    expect(screen.getByText('Daily')).toBeInTheDocument();
   });
 });

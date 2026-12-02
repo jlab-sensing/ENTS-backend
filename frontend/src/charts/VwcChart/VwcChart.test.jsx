@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { getVwcAxisBounds } from "./vwcAxis";
+import { describe, expect, it } from 'vitest';
+import { getVwcAxisBounds } from './vwcAxis';
 
-describe("getVwcAxisBounds", () => {
-  it("returns default 0..50 bounds when data is below 50", () => {
+describe('getVwcAxisBounds', () => {
+  it('returns default 0..50 bounds when data is below 50', () => {
     const bounds = getVwcAxisBounds([
       {
         data: [
@@ -17,7 +17,7 @@ describe("getVwcAxisBounds", () => {
     expect(bounds.step).toBe(5);
   });
 
-  it("expands max when observed values exceed 50", () => {
+  it('expands max when observed values exceed 50', () => {
     const bounds = getVwcAxisBounds([
       {
         data: [
@@ -32,7 +32,7 @@ describe("getVwcAxisBounds", () => {
     expect(bounds.step).toBe(7);
   });
 
-  it("uses default bounds when dataset is empty or invalid", () => {
+  it('uses default bounds when dataset is empty or invalid', () => {
     const bounds = getVwcAxisBounds([
       {
         data: [

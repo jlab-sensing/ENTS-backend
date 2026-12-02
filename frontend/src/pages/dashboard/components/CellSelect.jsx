@@ -9,13 +9,14 @@ import {
   Autocomplete,
   TextField,
   Divider,
-} from "@mui/material";
-import CheckIcon from "@mui/icons-material/Check";
-import ClearIcon from "@mui/icons-material/Clear";
-import PropTypes from "prop-types";
-import { React, useMemo, useState, useEffect } from "react";
-import { useCells } from "../../../services/cell";
-import { useTags, getCellsByTag } from "../../../services/tag";
+} from '@mui/material';
+import CheckIcon from '@mui/icons-material/Check';
+import ClearIcon from '@mui/icons-material/Clear';
+import PropTypes from 'prop-types';
+import { React, useMemo, useState, useEffect } from 'react';
+import { useCells } from '../../../services/cell';
+import { useTags, getCellsByTag } from '../../../services/tag';
+
 
 function CellSelect({ selectedCells, setSelectedCells }) {
   const cells = useCells();
@@ -24,7 +25,7 @@ function CellSelect({ selectedCells, setSelectedCells }) {
   const [selectedTags, setSelectedTags] = useState([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [taggedCellIds, setTaggedCellIds] = useState([]);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Create a master lookup map for all cells by ID
   const cellsById = useMemo(() => {
@@ -65,7 +66,7 @@ function CellSelect({ selectedCells, setSelectedCells }) {
 
         setTaggedCellIds(Array.from(allTaggedCells));
       } catch (error) {
-        console.error("Error fetching tagged cells:", error);
+        console.error('Error fetching tagged cells:', error);
         setTaggedCellIds([]);
       }
     };
@@ -88,7 +89,7 @@ function CellSelect({ selectedCells, setSelectedCells }) {
     if (!Array.isArray(selectedCells)) return [];
     const normalized = [];
     const seenIds = new Set();
-
+    
     selectedCells.forEach((cell) => {
       if (cell && cell.id && !seenIds.has(cell.id)) {
         const masterCell = cellsById.get(cell.id);
@@ -98,7 +99,7 @@ function CellSelect({ selectedCells, setSelectedCells }) {
         }
       }
     });
-
+    
     return normalized;
   }, [selectedCells, cellsById]);
 
@@ -110,25 +111,22 @@ function CellSelect({ selectedCells, setSelectedCells }) {
   // Further filter by search query
   const searchableCells = useMemo(() => {
     if (!Array.isArray(filteredCells)) return [];
-
-    let result = filteredCells.filter(
-      (cell) => cell && cell.id && !cell.archive
-    );
-
+    
+    let result = filteredCells.filter((cell) => cell && cell.id && !cell.archive);
+    
     // Apply search filter
     if (searchQuery && searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim();
       result = result.filter((cell) => {
-        const name = (cell.name || "").toLowerCase();
-        const idStr = String(cell.id || "");
+        const name = (cell.name || '').toLowerCase();
+        const idStr = String(cell.id || '');
         return name.includes(query) || idStr.includes(query);
       });
     }
-
+    
     return result.sort((a, b) => {
-      const selectedOrder =
-        Number(selectedCellIds.has(b.id)) - Number(selectedCellIds.has(a.id));
-      return selectedOrder || (a?.name || "").localeCompare(b?.name || "");
+      const selectedOrder = Number(selectedCellIds.has(b.id)) - Number(selectedCellIds.has(a.id));
+      return selectedOrder || (a?.name || '').localeCompare(b?.name || '');
     });
   }, [filteredCells, searchQuery, selectedCellIds]);
 
@@ -138,7 +136,7 @@ function CellSelect({ selectedCells, setSelectedCells }) {
   }
 
   if (cells.isError) {
-    return <span>Error: {cells.error?.message || "Failed to load cells"}</span>;
+    return <span>Error: {cells.error?.message || 'Failed to load cells'}</span>;
   }
 
   return (
@@ -154,13 +152,13 @@ function CellSelect({ selectedCells, setSelectedCells }) {
         onOpen={() => setDropdownOpen(true)}
         onClose={() => {
           setDropdownOpen(false);
-          setSearchQuery("");
+          setSearchQuery('');
         }}
         onChange={(e) => {
           const newValue = Array.isArray(e.target.value)
             ? e.target.value.filter((cell) => cell && cell.id)
             : [];
-
+          
           const uniqueMap = new Map();
           newValue.forEach((cell) => {
             if (cell && cell.id) {
@@ -170,8 +168,8 @@ function CellSelect({ selectedCells, setSelectedCells }) {
           setSelectedCells(Array.from(uniqueMap.values()));
         }}
         renderValue={(selected) => {
-          if (!selected || selected.length === 0) return "";
-          return selected.map((cell) => cell.name || "Unnamed").join(", ");
+          if (!selected || selected.length === 0) return '';
+          return selected.map((cell) => cell.name || 'Unnamed').join(', ');
         }}
         MenuProps={{
           PaperProps: {
@@ -181,24 +179,11 @@ function CellSelect({ selectedCells, setSelectedCells }) {
         }}
       >
         {/* Selection Summary + Clear All */}
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            px: 2,
-            py: 1,
-          }}
-        >
-          <Typography
-            variant="caption"
-            sx={{ color: "#999", fontStyle: "italic" }}
-          >
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2, py: 1 }}>
+          <Typography variant="caption" sx={{ color: '#999', fontStyle: 'italic' }}>
             {safeSelectedCells.length > 0
-              ? `${safeSelectedCells.length} cell${
-                  safeSelectedCells.length !== 1 ? "s" : ""
-                } selected`
-              : "Select cells from the list below"}
+              ? `${safeSelectedCells.length} cell${safeSelectedCells.length !== 1 ? 's' : ''} selected`
+              : 'Select cells from the list below'}
           </Typography>
           {safeSelectedCells.length > 0 && (
             <Chip
@@ -209,14 +194,14 @@ function CellSelect({ selectedCells, setSelectedCells }) {
                 e.stopPropagation();
                 setSelectedCells([]);
                 setSelectedTags([]);
-                setSearchQuery("");
+                setSearchQuery('');
               }}
               sx={{
-                cursor: "pointer",
-                backgroundColor: "#fce4ec",
-                color: "#c62828",
-                "& .MuiChip-icon": { color: "#c62828" },
-                "&:hover": { backgroundColor: "#ef9a9a" },
+                cursor: 'pointer',
+                backgroundColor: '#fce4ec',
+                color: '#c62828',
+                '& .MuiChip-icon': { color: '#c62828' },
+                '&:hover': { backgroundColor: '#ef9a9a' },
               }}
             />
           )}
@@ -225,17 +210,15 @@ function CellSelect({ selectedCells, setSelectedCells }) {
         <Divider />
 
         {/* Tag Filter Section */}
-        <Box sx={{ p: 2, borderBottom: "1px solid #e0e0e0" }}>
-          <Typography variant="subtitle2" sx={{ mb: 1, color: "#666" }}>
+        <Box sx={{ p: 2, borderBottom: '1px solid #e0e0e0' }}>
+          <Typography variant="subtitle2" sx={{ mb: 1, color: '#666' }}>
             Filter by Tags
           </Typography>
           <Autocomplete
             multiple
             size="small"
-            options={
-              Array.isArray(tags) ? tags.filter((tag) => tag && tag.id) : []
-            }
-            getOptionLabel={(option) => option?.name || "Unknown"}
+            options={Array.isArray(tags) ? tags.filter((tag) => tag && tag.id) : []}
+            getOptionLabel={(option) => option?.name || 'Unknown'}
             value={selectedTags}
             onChange={(event, newValue) => {
               setSelectedTags(newValue);
@@ -244,14 +227,14 @@ function CellSelect({ selectedCells, setSelectedCells }) {
               value.map((option, index) => (
                 <Chip
                   key={option.id}
-                  label={option.name || "Unknown"}
+                  label={option.name || 'Unknown'}
                   {...getTagProps({ index })}
                   size="small"
                   sx={{
-                    backgroundColor: "#e8f5e8",
-                    color: "#2e7d32",
-                    "& .MuiChip-deleteIcon": {
-                      color: "#2e7d32",
+                    backgroundColor: '#e8f5e8',
+                    color: '#2e7d32',
+                    '& .MuiChip-deleteIcon': {
+                      color: '#2e7d32',
                     },
                   }}
                 />
@@ -261,7 +244,7 @@ function CellSelect({ selectedCells, setSelectedCells }) {
               <TextField
                 {...params}
                 placeholder={
-                  selectedTags.length === 0 ? "Select tags to filter" : ""
+                  selectedTags.length === 0 ? 'Select tags to filter' : ''
                 }
                 variant="outlined"
                 size="small"
@@ -270,16 +253,14 @@ function CellSelect({ selectedCells, setSelectedCells }) {
               />
             )}
             isOptionEqualToValue={(option, value) => option?.id === value?.id}
-            sx={{ width: "100%" }}
+            sx={{ width: '100%' }}
           />
           {selectedTags.length > 0 && (
             <Typography
               variant="caption"
-              sx={{ mt: 1, display: "block", color: "#666" }}
+              sx={{ mt: 1, display: 'block', color: '#666' }}
             >
-              Showing{" "}
-              {filteredCells.filter((cell) => cell && !cell.archive).length}{" "}
-              cells with selected tags
+              Showing {filteredCells.filter((cell) => cell && !cell.archive).length} cells with selected tags
             </Typography>
           )}
         </Box>
@@ -287,8 +268,8 @@ function CellSelect({ selectedCells, setSelectedCells }) {
         <Divider />
 
         {/* Search Box */}
-        <Box sx={{ p: 2, borderBottom: "1px solid #e0e0e0" }}>
-          <Typography variant="subtitle2" sx={{ mb: 1, color: "#666" }}>
+        <Box sx={{ p: 2, borderBottom: '1px solid #e0e0e0' }}>
+          <Typography variant="subtitle2" sx={{ mb: 1, color: '#666' }}>
             Search by Cell
           </Typography>
           <TextField
@@ -306,81 +287,68 @@ function CellSelect({ selectedCells, setSelectedCells }) {
         <Divider />
 
         {/* Cell List */}
-        {Array.isArray(searchableCells) && searchableCells.length > 0 ? (
-          searchableCells.map((cell) => {
-            const isSelected = selectedCellIds.has(cell.id);
-            const label = cell.name || "Unnamed Cell";
-            const parts = searchQuery
-              ? label.split(new RegExp(`(${searchQuery})`, "gi"))
-              : [label];
-
-            return (
-              <MenuItem
-                value={cell}
-                key={cell.id}
-                sx={{
-                  py: 1,
-                  backgroundColor: isSelected
-                    ? "rgba(25, 118, 210, 0.08)"
-                    : "transparent",
-                  "&:hover": {
-                    backgroundColor: isSelected
-                      ? "rgba(25, 118, 210, 0.12)"
-                      : "rgba(0, 0, 0, 0.04)",
-                  },
-                }}
-              >
-                <Box
+        {Array.isArray(searchableCells) && searchableCells.length > 0
+          ? searchableCells.map((cell) => {
+              const isSelected = selectedCellIds.has(cell.id);
+              const label = cell.name || 'Unnamed Cell';
+              const parts = searchQuery
+                ? label.split(new RegExp(`(${searchQuery})`, 'gi'))
+                : [label];
+              
+              return (
+                <MenuItem
+                  value={cell}
+                  key={cell.id}
                   sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    width: "100%",
-                    gap: 1,
+                    py: 1,
+                    backgroundColor: isSelected ? 'rgba(25, 118, 210, 0.08)' : 'transparent',
+                    '&:hover': {
+                      backgroundColor: isSelected
+                        ? 'rgba(25, 118, 210, 0.12)'
+                        : 'rgba(0, 0, 0, 0.04)',
+                    },
                   }}
                 >
-                  {isSelected && (
-                    <CheckIcon sx={{ fontSize: 18, color: "primary.main" }} />
-                  )}
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      fontWeight: isSelected ? 600 : 400,
-                    }}
-                  >
-                    {parts.map((part, index) => (
-                      <span
-                        key={index}
-                        style={{
-                          fontWeight:
-                            searchQuery &&
-                            part.toLowerCase() === searchQuery.toLowerCase()
-                              ? 700
-                              : "inherit",
-                        }}
-                      >
-                        {part}
-                      </span>
-                    ))}
-                  </Typography>
-                </Box>
-              </MenuItem>
-            );
-          })
-        ) : (
-          <MenuItem disabled>
-            <Typography
-              variant="body2"
-              sx={{ color: "#999", fontStyle: "italic" }}
-            >
-              {searchQuery
-                ? "No cells match your search"
-                : "No cells available"}
-            </Typography>
-          </MenuItem>
-        )}
+                  <Box sx={{ display: 'flex', alignItems: 'center', width: '100%', gap: 1 }}>
+                    {isSelected && (
+                      <CheckIcon sx={{ fontSize: 18, color: 'primary.main' }} />
+                    )}
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        fontWeight: isSelected ? 600 : 400,
+                      }}
+                    >
+                      {parts.map((part, index) => (
+                        <span
+                          key={index}
+                          style={{
+                            fontWeight:
+                              searchQuery &&
+                              part.toLowerCase() === searchQuery.toLowerCase()
+                                ? 700
+                                : 'inherit',
+                          }}
+                        >
+                          {part}
+                        </span>
+                      ))}
+                    </Typography>
+                  </Box>
+                </MenuItem>
+              );
+            })
+          : (
+            <MenuItem disabled>
+              <Typography variant="body2" sx={{ color: '#999', fontStyle: 'italic' }}>
+                {searchQuery ? 'No cells match your search' : 'No cells available'}
+              </Typography>
+            </MenuItem>
+          )}
+
       </Select>
     </FormControl>
   );

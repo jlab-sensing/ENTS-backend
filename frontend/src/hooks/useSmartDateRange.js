@@ -1,6 +1,6 @@
-import { DateTime } from "luxon";
-import { useCallback, useState } from "react";
-import { getDataAvailability } from "../services/dataAvailability";
+import { DateTime } from 'luxon';
+import { useCallback, useState } from 'react';
+import { getDataAvailability } from '../services/dataAvailability';
 
 /**
  * Custom hook for intelligent date range selection
@@ -8,12 +8,8 @@ import { getDataAvailability } from "../services/dataAvailability";
  * falling back to the last available 2-week period if needed
  */
 export function useSmartDateRange() {
-  const [showFallbackNotification, setShowFallbackNotification] =
-    useState(false);
-  const [fallbackDates, setFallbackDates] = useState({
-    start: null,
-    end: null,
-  });
+  const [showFallbackNotification, setShowFallbackNotification] = useState(false);
+  const [fallbackDates, setFallbackDates] = useState({ start: null, end: null });
 
   /**
    * Calculate intelligent date range based on data availability
@@ -63,9 +59,7 @@ export function useSmartDateRange() {
           return defaultStartDate;
         }
 
-        return defaultStartDate < earliestDate
-          ? earliestDate
-          : defaultStartDate;
+        return defaultStartDate < earliestDate ? earliestDate : defaultStartDate;
       };
 
       if (availability.has_recent_data) {
@@ -95,7 +89,7 @@ export function useSmartDateRange() {
         };
       }
     } catch (error) {
-      console.error("Error calculating smart date range:", error);
+      console.error('Error calculating smart date range:', error);
       // Fall back to default range on error
       return {
         startDate: DateTime.now().minus({ days: 14 }),

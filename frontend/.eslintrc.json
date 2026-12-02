@@ -14,13 +14,7 @@
     "plugin:jsx-a11y/recommended",
     "eslint-config-prettier"
   ],
-  "ignorePatterns": [
-    "node_modules",
-    "build",
-    "coverage",
-    ".eslintrc.json",
-    ".prettierrc.js"
-  ],
+  "ignorePatterns": ["node_modules", "build", "coverage", ".eslintrc.json", ".prettierrc.js"],
   "overrides": [],
   "parserOptions": {
     "ecmaVersion": "latest",
@@ -32,10 +26,7 @@
     "react/jsx-uses-react": "warn",
     "no-use-before-define": "warn",
     "no-unused-expressions": "warn",
-    "react-refresh/only-export-components": [
-      "warn",
-      { "allowConstantExport": true }
-    ]
+    "react-refresh/only-export-components": ["warn", { "allowConstantExport": true }]
   },
   "settings": {
     "react": {

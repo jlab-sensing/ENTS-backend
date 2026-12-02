@@ -1,4 +1,4 @@
-import CloseIcon from "@mui/icons-material/Close";
+import CloseIcon from '@mui/icons-material/Close';
 import {
   Box,
   Chip,
@@ -14,18 +14,12 @@ import {
   Select,
   Stack,
   Typography,
-} from "@mui/material";
-import PropTypes from "prop-types";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { getSensorCatalog } from "../../../services/catalog";
-import {
-  catalogEntriesFromApi,
-  FULL_CATALOG,
-} from "../catalog/dashboardCatalog";
-import {
-  chartIdentityForCatalogEntry,
-  chartIdentityForPanel,
-} from "../catalog/cellSensorLayout";
+} from '@mui/material';
+import PropTypes from 'prop-types';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getSensorCatalog } from '../../../services/catalog';
+import { catalogEntriesFromApi, FULL_CATALOG } from '../catalog/dashboardCatalog';
+import { chartIdentityForCatalogEntry, chartIdentityForPanel } from '../catalog/cellSensorLayout';
 
 function AddChartModal({
   open,
@@ -41,9 +35,7 @@ function AddChartModal({
   const [error, setError] = useState(null);
 
   const needsCellPick = selectedCells.length > 1;
-  const activeCellId = needsCellPick
-    ? pickCellId
-    : selectedCells[0]?.id ?? null;
+  const activeCellId = needsCellPick ? pickCellId : selectedCells[0]?.id ?? null;
 
   useEffect(() => {
     if (!open) return;
@@ -66,7 +58,7 @@ function AddChartModal({
       setCatalogEntries(catalogEntriesFromApi(apiEntries));
     } catch {
       setCatalogEntries(FULL_CATALOG);
-      setError("Could not load catalog from server; showing all chart types.");
+      setError('Could not load catalog from server; showing all chart types.');
     } finally {
       setLoading(false);
     }
@@ -80,9 +72,7 @@ function AddChartModal({
 
   const addableEntries = useMemo(() => {
     const occupied = new Set(
-      panelOrder.map((panelId) =>
-        chartIdentityForPanel(panelId, cellSensorsById)
-      )
+      panelOrder.map((panelId) => chartIdentityForPanel(panelId, cellSensorsById)),
     );
     return catalogEntries.filter((entry) => {
       if (panelOrder.includes(entry.panelId)) return false;
@@ -104,7 +94,7 @@ function AddChartModal({
         <IconButton
           aria-label="Close"
           onClick={onClose}
-          sx={{ position: "absolute", right: 12, top: 12 }}
+          sx={{ position: 'absolute', right: 12, top: 12 }}
         >
           <CloseIcon />
         </IconButton>
@@ -113,17 +103,13 @@ function AddChartModal({
         <Stack spacing={2} sx={{ pb: 1 }}>
           {needsCellPick && (
             <Box>
-              <Typography
-                variant="subtitle2"
-                color="text.secondary"
-                gutterBottom
-              >
+              <Typography variant="subtitle2" color="text.secondary" gutterBottom>
                 Cell
               </Typography>
               <Select
                 fullWidth
                 size="small"
-                value={pickCellId ?? ""}
+                value={pickCellId ?? ''}
                 onChange={(e) => setPickCellId(Number(e.target.value))}
               >
                 {selectedCells.map((cell) => (
@@ -148,7 +134,7 @@ function AddChartModal({
           )}
 
           {loading ? (
-            <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
               <CircularProgress size={32} />
             </Box>
           ) : addableEntries.length === 0 ? (
@@ -162,8 +148,8 @@ function AddChartModal({
                   key={entry.panelId}
                   onClick={() => handleSelect(entry.panelId)}
                   sx={{
-                    border: "1px solid",
-                    borderColor: "divider",
+                    border: '1px solid',
+                    borderColor: 'divider',
                     borderRadius: 1,
                     mb: 1,
                   }}
@@ -176,7 +162,7 @@ function AddChartModal({
                   <Chip
                     size="small"
                     label={entry.category}
-                    sx={{ ml: 1, textTransform: "capitalize" }}
+                    sx={{ ml: 1, textTransform: 'capitalize' }}
                   />
                 </ListItemButton>
               ))}
@@ -195,7 +181,7 @@ AddChartModal.propTypes = {
     PropTypes.shape({
       id: PropTypes.number.isRequired,
       name: PropTypes.string,
-    })
+    }),
   ).isRequired,
   panelOrder: PropTypes.arrayOf(PropTypes.string).isRequired,
   cellSensorsById: PropTypes.object,

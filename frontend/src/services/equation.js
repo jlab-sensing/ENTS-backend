@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios from 'axios';
 
 /**
  * Server-side equation validation (allow-listed AST).
@@ -13,10 +13,7 @@ export async function validateEquationOnServer(expression, cellIds) {
   }
 
   try {
-    const res = await axios.post(
-      `${process.env.PUBLIC_URL}/api/equations/validate`,
-      body
-    );
+    const res = await axios.post(`${process.env.PUBLIC_URL}/api/equations/validate`, body);
     return res.data ?? { ok: true };
   } catch (error) {
     const message = error.response?.data?.error;

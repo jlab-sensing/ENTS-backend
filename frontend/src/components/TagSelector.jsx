@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState } from 'react';
 import {
   Box,
   Chip,
@@ -10,17 +10,17 @@ import {
   DialogActions,
   Button,
   Typography,
-} from "@mui/material";
-import AddIcon from "@mui/icons-material/Add";
-import PropTypes from "prop-types";
-import { useTags, useCreateTag } from "../services/tag";
-import useAuth from "../auth/hooks/useAuth";
+} from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
+import PropTypes from 'prop-types';
+import { useTags, useCreateTag } from '../services/tag';
+import useAuth from '../auth/hooks/useAuth';
 
 function TagSelector({ selectedTags, onTagsChange }) {
   const { auth } = useAuth();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const [newTagName, setNewTagName] = useState("");
-  const [newTagDescription, setNewTagDescription] = useState("");
+  const [newTagName, setNewTagName] = useState('');
+  const [newTagDescription, setNewTagDescription] = useState('');
 
   const { data: tags = [], isLoading: tagsLoading } = useTags();
   const createTagMutation = useCreateTag();
@@ -38,26 +38,20 @@ function TagSelector({ selectedTags, onTagsChange }) {
         description: newTagDescription || null,
       };
 
-      await createTagMutation.mutateAsync({
-        tagData,
-        accessToken: auth?.accessToken,
-      });
+      await createTagMutation.mutateAsync({ tagData, accessToken: auth?.accessToken });
 
       setCreateDialogOpen(false);
-      setNewTagName("");
-      setNewTagDescription("");
+      setNewTagName('');
+      setNewTagDescription('');
     } catch (error) {
-      console.error(
-        "Error creating tag:",
-        error.response?.data?.message || error.message
-      );
+      console.error('Error creating tag:', error.response?.data?.message || error.message);
     }
   };
 
   const handleCloseCreateDialog = () => {
     setCreateDialogOpen(false);
-    setNewTagName("");
-    setNewTagDescription("");
+    setNewTagName('');
+    setNewTagDescription('');
   };
 
   if (tagsLoading) {
@@ -79,10 +73,10 @@ function TagSelector({ selectedTags, onTagsChange }) {
               label={option.name}
               {...getTagProps({ index })}
               sx={{
-                backgroundColor: "#e8f5e8",
-                color: "#2e7d32",
-                "& .MuiChip-deleteIcon": {
-                  color: "#2e7d32",
+                backgroundColor: '#e8f5e8',
+                color: '#2e7d32',
+                '& .MuiChip-deleteIcon': {
+                  color: '#2e7d32',
                 },
               }}
             />
@@ -91,24 +85,24 @@ function TagSelector({ selectedTags, onTagsChange }) {
         renderInput={(params) => (
           <TextField
             {...params}
-            label="Tags"
-            placeholder="Select or search tags"
-            variant="outlined"
+            label='Tags'
+            placeholder='Select or search tags'
+            variant='outlined'
             InputProps={{
               ...params.InputProps,
               endAdornment: (
-                <Box sx={{ display: "flex", alignItems: "center" }}>
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
                   {params.InputProps.endAdornment}
                   <Button
-                    size="small"
+                    size='small'
                     startIcon={<AddIcon />}
                     onClick={() => setCreateDialogOpen(true)}
                     sx={{
                       ml: 1,
-                      minWidth: "auto",
-                      color: "#588157",
-                      "&:hover": {
-                        backgroundColor: "#e8f5e8",
+                      minWidth: 'auto',
+                      color: '#588157',
+                      '&:hover': {
+                        backgroundColor: '#e8f5e8',
                       },
                     }}
                   >
@@ -121,28 +115,21 @@ function TagSelector({ selectedTags, onTagsChange }) {
         )}
         isOptionEqualToValue={(option, value) => option.id === value.id}
         filterOptions={(options, { inputValue }) => {
-          const filtered = options.filter((option) =>
-            option.name.toLowerCase().includes(inputValue.toLowerCase())
-          );
+          const filtered = options.filter((option) => option.name.toLowerCase().includes(inputValue.toLowerCase()));
           return filtered;
         }}
       />
 
       {/* Create New Tag Dialog */}
-      <Dialog
-        open={createDialogOpen}
-        onClose={handleCloseCreateDialog}
-        maxWidth="sm"
-        fullWidth
-      >
+      <Dialog open={createDialogOpen} onClose={handleCloseCreateDialog} maxWidth='sm' fullWidth>
         <DialogTitle>Create New Tag</DialogTitle>
         <DialogContent>
           <TextField
             // autoFocus removed for accessibility
-            margin="dense"
-            label="Tag Name"
+            margin='dense'
+            label='Tag Name'
             fullWidth
-            variant="outlined"
+            variant='outlined'
             value={newTagName}
             onChange={(e) => setNewTagName(e.target.value)}
             required
@@ -150,10 +137,10 @@ function TagSelector({ selectedTags, onTagsChange }) {
           />
 
           <TextField
-            margin="dense"
-            label="Description (Optional)"
+            margin='dense'
+            label='Description (Optional)'
             fullWidth
-            variant="outlined"
+            variant='outlined'
             multiline
             rows={3}
             value={newTagDescription}
@@ -161,21 +148,21 @@ function TagSelector({ selectedTags, onTagsChange }) {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseCreateDialog} color="inherit">
+          <Button onClick={handleCloseCreateDialog} color='inherit'>
             Cancel
           </Button>
           <Button
             onClick={handleCreateTag}
-            variant="contained"
+            variant='contained'
             disabled={!newTagName.trim() || createTagMutation.isLoading}
             sx={{
-              backgroundColor: "#588157",
-              "&:hover": {
-                backgroundColor: "#3a5a40",
+              backgroundColor: '#588157',
+              '&:hover': {
+                backgroundColor: '#3a5a40',
               },
             }}
           >
-            {createTagMutation.isLoading ? "Creating..." : "Create Tag"}
+            {createTagMutation.isLoading ? 'Creating...' : 'Create Tag'}
           </Button>
         </DialogActions>
       </Dialog>

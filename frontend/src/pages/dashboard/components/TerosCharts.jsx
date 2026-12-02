@@ -1,12 +1,12 @@
-import { Box, Grid } from "@mui/material";
-import { DateTime } from "luxon";
-import PropTypes from "prop-types";
-import { React, useEffect, useRef, useState } from "react";
-import TempChart from "../../../charts/TempChart/TempChart";
-import VwcChart from "../../../charts/VwcChart/VwcChart";
-import { getTerosData } from "../../../services/teros";
-import { toPercentIfFraction } from "../../../charts/VwcChart/vwcValue";
-import ChartPanelPlaceholder from "./ChartPanelPlaceholder";
+import { Box, Grid } from '@mui/material';
+import { DateTime } from 'luxon';
+import PropTypes from 'prop-types';
+import { React, useEffect, useRef, useState } from 'react';
+import TempChart from '../../../charts/TempChart/TempChart';
+import VwcChart from '../../../charts/VwcChart/VwcChart';
+import { getTerosData } from '../../../services/teros';
+import { toPercentIfFraction } from '../../../charts/VwcChart/vwcValue';
+import ChartPanelPlaceholder from './ChartPanelPlaceholder';
 
 function TerosCharts({
   cells,
@@ -16,14 +16,14 @@ function TerosCharts({
   liveData,
   processedData,
   onDataStatusChange,
-  variant = "both",
+  variant = 'both',
   historicalTerosByCell,
   centralHistoricalActive = false,
   historicalLoading = false,
   resample: resampleProp,
   onResampleChange,
 }) {
-  const [localResample, setLocalResample] = useState("hour");
+  const [localResample, setLocalResample] = useState('hour');
   const resample = resampleProp ?? localResample;
   const chartSettings = {
     datasets: [],
@@ -35,22 +35,17 @@ function TerosCharts({
 
   // Access data for each cell and update the combined charts accordingly
 
-  const tempColors = ["#26C6DA", "#FF7043", "#A2708A"];
-  const ecColors = ["#26C6DA", "#FF7043", "#A2708A"];
-  const vwcColors = ["#26C6DA", "#FF7043", "#A2708A"];
+  const tempColors = ['#26C6DA', '#FF7043', '#A2708A'];
+  const ecColors = ['#26C6DA', '#FF7043', '#A2708A'];
+  const vwcColors = ['#26C6DA', '#FF7043', '#A2708A'];
 
   //** gets teros data from backend */
   async function getTerosChartData(loadCells) {
     const entries = await Promise.all(
       loadCells.map(async ({ id, name }) => {
-        const terosData = await getTerosData(
-          id,
-          startDate.toHTTP(),
-          endDate.toHTTP(),
-          resample
-        );
+        const terosData = await getTerosData(id, startDate.toHTTP(), endDate.toHTTP(), resample);
         return [id, { name, terosData }];
-      })
+      }),
     );
     return Object.fromEntries(entries);
   }
@@ -99,38 +94,36 @@ function TerosCharts({
       ) {
         hasAnyData = true;
 
-        const tTimestamp = terosData.timestamp.map((dateTime) =>
-          DateTime.fromHTTP(dateTime).toMillis()
-        );
+        const tTimestamp = terosData.timestamp.map((dateTime) => DateTime.fromHTTP(dateTime).toMillis());
         const tempData = createDataset(tTimestamp, terosData.temp);
         const vwcData = createDataset(tTimestamp, terosData.vwc);
         const ecData = createDataset(tTimestamp, terosData.ec);
         newVwcChartData.datasets.push(
           {
-            label: name + " Volumetric Water Content (%)",
+            label: name + ' Volumetric Water Content (%)',
             data: vwcData,
             borderColor: vwcColors[selectCounter],
             borderWidth: 2,
             fill: false,
-            yAxisID: "vwcAxis",
+            yAxisID: 'vwcAxis',
             radius: 2,
             pointRadius: 1,
           },
           {
-            label: name + " Electrical Conductivity (µS/cm)",
+            label: name + ' Electrical Conductivity (µS/cm)',
             data: ecData,
             borderColor: ecColors[selectCounter],
             borderWidth: 2,
             fill: false,
-            yAxisID: "ecAxis",
+            yAxisID: 'ecAxis',
             radius: 2,
             pointRadius: 0,
             borderDash: [5, 5],
-          }
+          },
         );
 
         newTempChartData.datasets.push({
-          label: name + " Temperature (°C)",
+          label: name + ' Temperature (°C)',
           data: tempData,
           borderColor: tempColors[selectCounter],
           borderWidth: 2,
@@ -172,9 +165,7 @@ function TerosCharts({
       if (historicalLoading) return;
       if (fetchGeneration !== fetchGenerationRef.current) return;
       const cellChartData = historicalTerosByCell ?? {};
-      const hasCentralData = cells.some(({ id }) =>
-        resolveCellEntry(cellChartData, id)
-      );
+      const hasCentralData = cells.some(({ id }) => resolveCellEntry(cellChartData, id));
       if (!hasCentralData) {
         clearCharts();
         return;
@@ -192,7 +183,7 @@ function TerosCharts({
       .then(finish)
       .catch((error) => {
         if (fetchGeneration !== fetchGenerationRef.current) return;
-        console.error("Error updating TEROS charts:", error);
+        console.error('Error updating TEROS charts:', error);
         setHasData(false);
       });
   }
@@ -202,9 +193,7 @@ function TerosCharts({
   useEffect(() => {
     if (stream && liveData && liveData.length > 0) {
       const terosMeasurements = liveData.filter(
-        (measurement) =>
-          measurement.type === "teros12" &&
-          cells.some((cell) => cell.id === measurement.cellId)
+        (measurement) => measurement.type === 'teros12' && cells.some((cell) => cell.id === measurement.cellId),
       );
 
       if (terosMeasurements.length > 0) {
@@ -235,15 +224,11 @@ function TerosCharts({
           hasAnyData = true;
 
           // Sort measurements by timestamp
-          const sortedMeasurements = cellMeasurements.sort(
-            (a, b) => a.timestamp - b.timestamp
-          );
+          const sortedMeasurements = cellMeasurements.sort((a, b) => a.timestamp - b.timestamp);
 
           // Extract data arrays
           const timestamps = sortedMeasurements.map((m) => m.timestamp * 1000);
-          const vwcData = sortedMeasurements.map((m) =>
-            toPercentIfFraction(m.data.vwcAdj)
-          );
+          const vwcData = sortedMeasurements.map((m) => toPercentIfFraction(m.data.vwcAdj));
           const ecData = sortedMeasurements.map((m) => m.data.ec);
           const tempData = sortedMeasurements.map((m) => m.data.temp);
 
@@ -256,32 +241,32 @@ function TerosCharts({
           newVwcChartData.labels = timestamps;
           newVwcChartData.datasets.push(
             {
-              label: name + " Volumetric Water Content (%)",
+              label: name + ' Volumetric Water Content (%)',
               data: vwcDataset,
               borderColor: vwcColors[selectCounter],
               borderWidth: 2,
               fill: false,
-              yAxisID: "vwcAxis",
+              yAxisID: 'vwcAxis',
               radius: 2,
               pointRadius: 1,
             },
             {
-              label: name + " Electrical Conductivity (µS/cm)",
+              label: name + ' Electrical Conductivity (µS/cm)',
               data: ecDataset,
               borderColor: ecColors[selectCounter],
               borderWidth: 2,
               fill: false,
-              yAxisID: "ecAxis",
+              yAxisID: 'ecAxis',
               radius: 2,
               pointRadius: 0,
               borderDash: [5, 5],
-            }
+            },
           );
 
           // Add temperature dataset
           newTempChartData.labels = timestamps;
           newTempChartData.datasets.push({
-            label: name + " Temperature (°C)",
+            label: name + ' Temperature (°C)',
             data: tempDataset,
             borderColor: tempColors[selectCounter],
             borderWidth: 2,
@@ -311,16 +296,7 @@ function TerosCharts({
       clearCharts();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    cells,
-    stream,
-    resample,
-    startDate,
-    endDate,
-    historicalTerosByCell,
-    centralHistoricalActive,
-    historicalLoading,
-  ]);
+  }, [cells, stream, resample, startDate, endDate, historicalTerosByCell, centralHistoricalActive, historicalLoading]);
 
   const handleResampleChange = (newResample) => {
     if (onResampleChange) onResampleChange(newResample);
@@ -345,13 +321,8 @@ function TerosCharts({
     return null;
   }
 
-  const chartHeight = { xs: "400px", md: "450px" };
-  const panelChartSx = {
-    height: "100%",
-    width: "100%",
-    minWidth: 0,
-    minHeight: 0,
-  };
+  const chartHeight = { xs: '400px', md: '450px' };
+  const panelChartSx = { height: '100%', width: '100%', minWidth: 0, minHeight: 0 };
 
   const vwcChart = (
     <VwcChart
@@ -373,34 +344,28 @@ function TerosCharts({
     />
   );
 
-  if (variant === "vwc") {
-    return <Box sx={panelChartSx}>{vwcChart}</Box>;
+  if (variant === 'vwc') {
+    return (
+      <Box sx={panelChartSx}>
+        {vwcChart}
+      </Box>
+    );
   }
 
-  if (variant === "temp") {
-    return <Box sx={panelChartSx}>{tempChart}</Box>;
+  if (variant === 'temp') {
+    return (
+      <Box sx={panelChartSx}>
+        {tempChart}
+      </Box>
+    );
   }
 
   return (
     <>
-      <Grid
-        item
-        sx={{ height: chartHeight }}
-        xs={12}
-        sm={12}
-        md={stream ? 12 : 6}
-        p={3}
-      >
+      <Grid item sx={{ height: chartHeight }} xs={12} sm={12} md={stream ? 12 : 6} p={3}>
         {vwcChart}
       </Grid>
-      <Grid
-        item
-        sx={{ height: chartHeight }}
-        xs={12}
-        sm={12}
-        md={stream ? 12 : 6}
-        p={3}
-      >
+      <Grid item sx={{ height: chartHeight }} xs={12} sm={12} md={stream ? 12 : 6} p={3}>
         {tempChart}
       </Grid>
     </>
@@ -415,11 +380,11 @@ TerosCharts.propTypes = {
   liveData: PropTypes.array,
   processedData: PropTypes.object,
   onDataStatusChange: PropTypes.func,
-  variant: PropTypes.oneOf(["both", "vwc", "temp"]),
+  variant: PropTypes.oneOf(['both', 'vwc', 'temp']),
   historicalTerosByCell: PropTypes.object,
   centralHistoricalActive: PropTypes.bool,
   historicalLoading: PropTypes.bool,
-  resample: PropTypes.oneOf(["none", "hour", "day"]),
+  resample: PropTypes.oneOf(['none', 'hour', 'day']),
   onResampleChange: PropTypes.func,
 };
 

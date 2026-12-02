@@ -1,13 +1,13 @@
-import { Box, CircularProgress, Typography } from "@mui/material";
-import { DateTime } from "luxon";
-import PropTypes from "prop-types";
-import { useEffect, useRef, useState } from "react";
-import UniversalChart from "../../../charts/UniversalChart";
+import { Box, CircularProgress, Typography } from '@mui/material';
+import { DateTime } from 'luxon';
+import PropTypes from 'prop-types';
+import { useEffect, useRef, useState } from 'react';
+import UniversalChart from '../../../charts/UniversalChart';
 import {
   buildDerivedSeries,
   buildDerivedSeriesFromLiveData,
   derivedSeriesToChartData,
-} from "../equation/equationData";
+} from '../equation/equationData';
 
 function DerivedEquationChart({
   expression,
@@ -23,7 +23,7 @@ function DerivedEquationChart({
   resample: resampleProp,
   onResampleChange,
 }) {
-  const [localResample, setLocalResample] = useState("hour");
+  const [localResample, setLocalResample] = useState('hour');
   const resample = resampleProp ?? localResample;
   const [chartData, setChartData] = useState({ datasets: [] });
   const [isLoading, setIsLoading] = useState(false);
@@ -39,16 +39,14 @@ function DerivedEquationChart({
       const series = buildDerivedSeriesFromLiveData(expression, liveData);
       if (!series || series.timestamps.length === 0) {
         setChartData({ datasets: [] });
-        setError("Waiting for live data for all equation inputs…");
+        setError('Waiting for live data for all equation inputs…');
         return undefined;
       }
-      setChartData(
-        derivedSeriesToChartData(expression, series.timestamps, series.values)
-      );
+      setChartData(derivedSeriesToChartData(expression, series.timestamps, series.values));
       setError(null);
     } catch (err) {
       setChartData({ datasets: [] });
-      setError(err.message || "Could not evaluate live derived series.");
+      setError(err.message || 'Could not evaluate live derived series.');
     }
     return undefined;
   }, [stream, expression, liveData]);
@@ -82,18 +80,16 @@ function DerivedEquationChart({
         if (cancelled || fetchGeneration !== fetchGenerationRef.current) return;
         if (!series || series.timestamps.length === 0) {
           setChartData({ datasets: [] });
-          setError("No data for this expression in the selected date range.");
+          setError('No data for this expression in the selected date range.');
           return;
         }
-        setChartData(
-          derivedSeriesToChartData(expression, series.timestamps, series.values)
-        );
+        setChartData(derivedSeriesToChartData(expression, series.timestamps, series.values));
         setError(null);
       })
       .catch((err) => {
         if (cancelled || fetchGeneration !== fetchGenerationRef.current) return;
         setChartData({ datasets: [] });
-        setError(err.message || "Could not load derived series.");
+        setError(err.message || 'Could not load derived series.');
       })
       .finally(() => {
         if (!cancelled && fetchGeneration === fetchGenerationRef.current) {
@@ -119,12 +115,7 @@ function DerivedEquationChart({
 
   if (isLoading) {
     return (
-      <Box
-        display="flex"
-        alignItems="center"
-        justifyContent="center"
-        height="100%"
-      >
+      <Box display="flex" alignItems="center" justifyContent="center" height="100%">
         <CircularProgress size={28} />
       </Box>
     );
@@ -132,13 +123,7 @@ function DerivedEquationChart({
 
   if (error) {
     return (
-      <Box
-        display="flex"
-        alignItems="center"
-        justifyContent="center"
-        height="100%"
-        px={2}
-      >
+      <Box display="flex" alignItems="center" justifyContent="center" height="100%" px={2}>
         <Typography variant="body2" color="text.secondary" textAlign="center">
           {error}
         </Typography>
@@ -148,12 +133,7 @@ function DerivedEquationChart({
 
   if (!chartData.datasets.length) {
     return (
-      <Box
-        display="flex"
-        alignItems="center"
-        justifyContent="center"
-        height="100%"
-      >
+      <Box display="flex" alignItems="center" justifyContent="center" height="100%">
         <Typography variant="body2" color="text.secondary">
           No data available
         </Typography>
@@ -165,16 +145,12 @@ function DerivedEquationChart({
     <UniversalChart
       data={chartData}
       stream={stream}
-      chartId={`derived-${expression
-        .replace(/[^a-zA-Z0-9]+/g, "-")
-        .slice(0, 40)}`}
-      measurements={["derived"]}
-      units={[""]}
-      axisIds={["y"]}
+      chartId={`derived-${expression.replace(/[^a-zA-Z0-9]+/g, '-').slice(0, 40)}`}
+      measurements={['derived']}
+      units={['']}
+      axisIds={['y']}
       {...(!stream && { startDate, endDate })}
-      onResampleChange={
-        stream ? undefined : onResampleChange || setLocalResample
-      }
+      onResampleChange={stream ? undefined : (onResampleChange || setLocalResample)}
       resample={resample}
     />
   );
@@ -191,7 +167,7 @@ DerivedEquationChart.propTypes = {
   historicalSensorByKey: PropTypes.object,
   historicalLoading: PropTypes.bool,
   centralHistoricalActive: PropTypes.bool,
-  resample: PropTypes.oneOf(["none", "hour", "day"]),
+  resample: PropTypes.oneOf(['none', 'hour', 'day']),
   onResampleChange: PropTypes.func,
 };
 

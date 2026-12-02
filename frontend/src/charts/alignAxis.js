@@ -86,12 +86,7 @@ function calculateAxisBounds(tickCount, min, max, factor) {
  * @param  {[number]} factor number that each step between ticks should be a factor of
  * @return {[Object]}      leftYMin, leftYMax, leftYStep, rightYMin, rightYMax, rightYStep
  */
-export function getAxisBoundsAndStepValues(
-  datasetsLeft,
-  datasetsRight,
-  tickCount,
-  factor
-) {
+export function getAxisBoundsAndStepValues(datasetsLeft, datasetsRight, tickCount, factor) {
   // Default values for empty datasets
   let leftYMin = 0,
     leftYMax = 10,
@@ -106,9 +101,7 @@ export function getAxisBoundsAndStepValues(
 
     datasetsLeft.forEach((dataset) => {
       if (dataset && dataset.data && dataset.data.length > 0) {
-        const values = dataset.data
-          .map((dataPoint) => dataPoint.y)
-          .filter((y) => y !== null && y !== undefined);
+        const values = dataset.data.map((dataPoint) => dataPoint.y).filter((y) => y !== null && y !== undefined);
         allLeftValues = allLeftValues.concat(values);
       }
     });
@@ -129,9 +122,7 @@ export function getAxisBoundsAndStepValues(
 
     datasetsRight.forEach((dataset) => {
       if (dataset && dataset.data && dataset.data.length > 0) {
-        const values = dataset.data
-          .map((dataPoint) => dataPoint.y)
-          .filter((y) => y !== null && y !== undefined);
+        const values = dataset.data.map((dataPoint) => dataPoint.y).filter((y) => y !== null && y !== undefined);
         allRightValues = allRightValues.concat(values);
       }
     });
@@ -150,21 +141,9 @@ export function getAxisBoundsAndStepValues(
 }
 
 // Backward compatibility - keep old function name but mark as deprecated
-export function getMaxAxisAndStepValues(
-  datasetsLeft,
-  datasetsRight,
-  tickCount,
-  factor
-) {
-  console.warn(
-    "getMaxAxisAndStepValues is deprecated. Use getAxisBoundsAndStepValues instead."
-  );
-  const bounds = getAxisBoundsAndStepValues(
-    datasetsLeft,
-    datasetsRight,
-    tickCount,
-    factor
-  );
+export function getMaxAxisAndStepValues(datasetsLeft, datasetsRight, tickCount, factor) {
+  console.warn('getMaxAxisAndStepValues is deprecated. Use getAxisBoundsAndStepValues instead.');
+  const bounds = getAxisBoundsAndStepValues(datasetsLeft, datasetsRight, tickCount, factor);
   return {
     leftYMax: bounds.leftYMax,
     rightYMax: bounds.rightYMax,

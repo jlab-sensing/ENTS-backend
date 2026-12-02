@@ -1,40 +1,25 @@
-import {
-  Box,
-  Button,
-  Divider,
-  Stack,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from "@mui/material";
-import { DateTime } from "luxon";
-import RestartAltIcon from "@mui/icons-material/RestartAlt";
-import {
-  React,
-  useEffect,
-  useRef,
-  useState,
-  useMemo,
-  useCallback,
-} from "react";
-import { useSearchParams } from "react-router-dom";
-import DateRangeNotification from "../../components/DateRangeNotification";
-import LayoutMismatchNotification from "../../components/LayoutMismatchNotification";
-import { useSmartDateRange } from "../../hooks/useSmartDateRange";
-import { useDashboardHistoricalData } from "./hooks/useDashboardHistoricalData";
-import useAxiosPrivate from "../../auth/hooks/useAxiosPrivate";
-import useAuth from "../../auth/hooks/useAuth";
-import { useCells } from "../../services/cell";
-import ArchiveModal from "./components/ArchiveModal";
-import BackBtn from "./components/BackBtn";
-import CellSelect from "./components/CellSelect";
-import DateRangeSel from "./components/DateRangeSel";
-import DownloadBtn from "./components/DownloadBtn";
-import StreamToggle from "./components/StreamToggle";
-import DashboardPanelGrid from "./components/DashboardPanelGrid";
-import DashboardPanelActions from "./components/DashboardPanelActions";
-import AddChartModal from "./components/AddChartModal";
-import AddEquationModal from "./components/AddEquationModal";
+import { Box, Button, Divider, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { DateTime } from 'luxon';
+import RestartAltIcon from '@mui/icons-material/RestartAlt';
+import { React, useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import DateRangeNotification from '../../components/DateRangeNotification';
+import LayoutMismatchNotification from '../../components/LayoutMismatchNotification';
+import { useSmartDateRange } from '../../hooks/useSmartDateRange';
+import { useDashboardHistoricalData } from './hooks/useDashboardHistoricalData';
+import useAxiosPrivate from '../../auth/hooks/useAxiosPrivate';
+import useAuth from '../../auth/hooks/useAuth';
+import { useCells } from '../../services/cell';
+import ArchiveModal from './components/ArchiveModal';
+import BackBtn from './components/BackBtn';
+import CellSelect from './components/CellSelect';
+import DateRangeSel from './components/DateRangeSel';
+import DownloadBtn from './components/DownloadBtn';
+import StreamToggle from './components/StreamToggle';
+import DashboardPanelGrid from './components/DashboardPanelGrid';
+import DashboardPanelActions from './components/DashboardPanelActions';
+import AddChartModal from './components/AddChartModal';
+import AddEquationModal from './components/AddEquationModal';
 import {
   DEFAULT_DASHBOARD_PANEL_ORDER,
   applyLayoutToParams,
@@ -42,7 +27,7 @@ import {
   isDerivedPanelEntry,
   isSensorPanelEntry,
   parseLayoutParam,
-} from "./catalog/dashboardCatalog";
+} from './catalog/dashboardCatalog';
 import {
   availablePanelIdsForCells,
   chartIdentityForPanel,
@@ -54,20 +39,15 @@ import {
   isInteractiveCellAdd,
   mergePanelsForAddedCells,
   panelsMissingForCells,
-} from "./catalog/cellSensorLayout";
-import {
-  panelOrderNeedsPower,
-  panelOrderNeedsTeros,
-} from "./catalog/historicalDataLoader";
-import { io } from "socket.io-client";
-import TopNav from "../../components/TopNav";
+} from './catalog/cellSensorLayout';
+import { panelOrderNeedsPower, panelOrderNeedsTeros } from './catalog/historicalDataLoader';
+import { io } from 'socket.io-client';
+import TopNav from '../../components/TopNav';
 
 function Dashboard() {
   const axiosPrivate = useAxiosPrivate();
   const { loggedIn } = useAuth();
-  const [startDate, setStartDate] = useState(
-    DateTime.now().minus({ days: 14 })
-  );
+  const [startDate, setStartDate] = useState(DateTime.now().minus({ days: 14 }));
   const [endDate, setEndDate] = useState(DateTime.now());
   const [selectedCells, setSelectedCells] = useState([]);
   const [stream, setStream] = useState(false);
@@ -91,26 +71,24 @@ function Dashboard() {
 
   // Streaming
 
-  const [hourlyStartDate, setHourlyStartDate] = useState(
-    DateTime.now().minus({ days: 14 })
-  );
+  const [hourlyStartDate, setHourlyStartDate] = useState(DateTime.now().minus({ days: 14 }));
   const [hourlyEndDate, setHourlyEndDate] = useState(DateTime.now());
   // Shared downsample for charts + CSV export (#813). Default matches prior hourly caches.
-  const [historicalResample, setHistoricalResample] = useState("hour");
+  const [historicalResample, setHistoricalResample] = useState('hour');
 
   // Mobile responsive detection
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md")); // <768px = mobile
+  const isMobile = useMediaQuery(theme.breakpoints.down('md')); // <768px = mobile
 
   const cells = useCells();
   const [searchParams, setSearchParams] = useSearchParams();
-  const layoutParam = searchParams.get("layout");
+  const layoutParam = searchParams.get('layout');
   const [panelOrder, setPanelOrder] = useState([]);
   const [panelColumns, setPanelColumns] = useState(2);
   const [addChartOpen, setAddChartOpen] = useState(false);
   const [addEquationOpen, setAddEquationOpen] = useState(false);
-  const [equationModalMode, setEquationModalMode] = useState("add");
-  const [editingExpression, setEditingExpression] = useState("");
+  const [equationModalMode, setEquationModalMode] = useState('add');
+  const [editingExpression, setEditingExpression] = useState('');
   const [cellSensorsById, setCellSensorsById] = useState({});
   const [layoutMismatchOpen, setLayoutMismatchOpen] = useState(false);
   const [layoutMismatchPanels, setLayoutMismatchPanels] = useState([]);
@@ -132,13 +110,13 @@ function Dashboard() {
       const { type, cellId } = measurement;
 
       // Group by sensor type and cell
-      if (type === "power") {
+      if (type === 'power') {
         if (!processed.power.byCell[cellId]) {
           processed.power.byCell[cellId] = [];
         }
         processed.power.byCell[cellId].push(measurement);
         processed.power.allMeasurements.push(measurement);
-      } else if (type === "teros12") {
+      } else if (type === 'teros12') {
         if (!processed.teros.byCell[cellId]) {
           processed.teros.byCell[cellId] = [];
         }
@@ -165,9 +143,7 @@ function Dashboard() {
     });
     Object.keys(processed.sensors.byType).forEach((type) => {
       Object.keys(processed.sensors.byType[type].byCell).forEach((cellId) => {
-        processed.sensors.byType[type].byCell[cellId].sort(
-          (a, b) => a.timestamp - b.timestamp
-        );
+        processed.sensors.byType[type].byCell[cellId].sort((a, b) => a.timestamp - b.timestamp);
       });
     });
 
@@ -206,26 +182,21 @@ function Dashboard() {
       return panelOrder;
     }
     return panelOrder.filter(
-      (panelId) =>
-        isDerivedPanelEntry(panelId) || availablePanelIds.has(panelId)
+      (panelId) => isDerivedPanelEntry(panelId) || availablePanelIds.has(panelId),
     );
   }, [panelOrder, availablePanelIds]);
 
-  const {
-    historicalPowerByCell,
-    historicalTerosByCell,
-    historicalSensorByKey,
-    historicalLoading,
-  } = useDashboardHistoricalData({
-    cells: selectedCells,
-    panelOrder: panelOrderForFetch,
-    startDate: hourlyStartDate,
-    endDate: hourlyEndDate,
-    stream,
-    cellSensorsById,
-    resample: historicalResample,
-    enabled: historicalDatesReady && selectedCells.length > 0,
-  });
+  const { historicalPowerByCell, historicalTerosByCell, historicalSensorByKey, historicalLoading } =
+    useDashboardHistoricalData({
+      cells: selectedCells,
+      panelOrder: panelOrderForFetch,
+      startDate: hourlyStartDate,
+      endDate: hourlyEndDate,
+      stream,
+      cellSensorsById,
+      resample: historicalResample,
+      enabled: historicalDatesReady && selectedCells.length > 0,
+    });
 
   const centralHistoricalActive = useMemo(
     () => ({
@@ -233,14 +204,10 @@ function Dashboard() {
       teros: !stream && panelOrderNeedsTeros(panelOrderForFetch),
       sensors:
         !stream &&
-        panelOrderForFetch.some(
-          (panelId) => panelId.startsWith("u:") || isSensorPanelEntry(panelId)
-        ),
-      equations:
-        !stream &&
-        panelOrderForFetch.some((panelId) => isDerivedPanelEntry(panelId)),
+        panelOrderForFetch.some((panelId) => panelId.startsWith('u:') || isSensorPanelEntry(panelId)),
+      equations: !stream && panelOrderForFetch.some((panelId) => isDerivedPanelEntry(panelId)),
     }),
-    [stream, panelOrderForFetch]
+    [stream, panelOrderForFetch],
   );
 
   const panelChartProps = useMemo(
@@ -276,7 +243,7 @@ function Dashboard() {
       historicalLoading,
       centralHistoricalActive,
       historicalResample,
-    ]
+    ],
   );
 
   const handleAddPanel = useCallback(
@@ -286,18 +253,17 @@ function Dashboard() {
         if (prev.includes(panelId)) return prev;
         const identity = chartIdentityForPanel(panelId, cellSensorsById);
         const alreadyShown = prev.some(
-          (existing) =>
-            chartIdentityForPanel(existing, cellSensorsById) === identity
+          (existing) => chartIdentityForPanel(existing, cellSensorsById) === identity,
         );
         if (alreadyShown) return prev;
         return [...prev, panelId];
       });
     },
-    [cellSensorsById]
+    [cellSensorsById],
   );
 
   const handleEditEquation = useCallback((currentExpression) => {
-    setEquationModalMode("edit");
+    setEquationModalMode('edit');
     setEditingExpression(currentExpression);
     setAddEquationOpen(true);
   }, []);
@@ -305,33 +271,29 @@ function Dashboard() {
   const handleSaveEquation = useCallback(
     (expression) => {
       if (!isDerivedPanelEntry(expression)) return;
-      if (equationModalMode === "edit" && editingExpression) {
+      if (equationModalMode === 'edit' && editingExpression) {
         setPanelOrder((prev) =>
-          prev.map((entry) =>
-            entry === editingExpression ? expression : entry
-          )
+          prev.map((entry) => (entry === editingExpression ? expression : entry)),
         );
       } else {
-        setPanelOrder((prev) =>
-          prev.includes(expression) ? prev : [...prev, expression]
-        );
+        setPanelOrder((prev) => (prev.includes(expression) ? prev : [...prev, expression]));
       }
-      setEditingExpression("");
-      setEquationModalMode("add");
+      setEditingExpression('');
+      setEquationModalMode('add');
     },
-    [equationModalMode, editingExpression]
+    [equationModalMode, editingExpression],
   );
 
   const handleOpenAddEquation = useCallback(() => {
-    setEquationModalMode("add");
-    setEditingExpression("");
+    setEquationModalMode('add');
+    setEditingExpression('');
     setAddEquationOpen(true);
   }, []);
 
   const handleCloseEquationModal = useCallback(() => {
     setAddEquationOpen(false);
-    setEditingExpression("");
-    setEquationModalMode("add");
+    setEditingExpression('');
+    setEquationModalMode('add');
   }, []);
 
   const handleRemovePanel = useCallback((panelId) => {
@@ -379,21 +341,18 @@ function Dashboard() {
         processingRef.current = false;
       }
     },
-    [stream, initializeStreamingTimeouts]
+    [stream, initializeStreamingTimeouts],
   );
 
   useEffect(() => {
     // Local Vite dev proxies /api but not /socket.io — connect to Flask directly.
     // Deployed builds (DirtViz, EC2 preview) proxy /socket.io/ on the same origin as the UI.
     const isLocalDev =
-      window.location.hostname === "localhost" ||
-      window.location.hostname === "127.0.0.1";
-    const socketUrl = isLocalDev
-      ? "http://localhost:8000"
-      : window.location.origin;
+      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const socketUrl = isLocalDev ? 'http://localhost:8000' : window.location.origin;
 
     const socket = io(socketUrl, {
-      transports: ["websocket"],
+      transports: ['websocket'],
       upgrade: false,
       timeout: 20000,
       forceNew: true,
@@ -401,18 +360,18 @@ function Dashboard() {
 
     socketRef.current = socket;
 
-    socket.on("connect", () => {
+    socket.on('connect', () => {
       if (selectedCells.length > 0) {
         const cellIds = selectedCells.map((cell) => cell.id);
-        socket.emit("subscribe_cells", { cellIds });
+        socket.emit('subscribe_cells', { cellIds });
       }
     });
 
-    socket.on("disconnect", () => {});
-    socket.on("measurement_received", (data) => {
+    socket.on('disconnect', () => {});
+    socket.on('measurement_received', (data) => {
       processImmediateUpdate(data);
     });
-    socket.on("connect_error", () => {});
+    socket.on('connect_error', () => {});
 
     return () => {
       socket.disconnect();
@@ -429,7 +388,7 @@ function Dashboard() {
 
     if (selectedCells.length > 0) {
       const cellIds = selectedCells.map((cell) => cell.id);
-      socket.emit("subscribe_cells", { cellIds });
+      socket.emit('subscribe_cells', { cellIds });
     }
   }, [selectedCells]);
 
@@ -450,17 +409,14 @@ function Dashboard() {
     }
   }, [layoutParam]);
 
-  const parsedUrlLayout = useMemo(
-    () => parseLayoutParam(layoutParam),
-    [layoutParam]
-  );
+  const parsedUrlLayout = useMemo(() => parseLayoutParam(layoutParam), [layoutParam]);
   const hasUrlLayout = parsedUrlLayout.length > 0;
   // Depend on the selected IDs rather than the selectedCells array identity.
   // URL initialization can recreate the same cell objects after every query-param
   // update; treating that as a selection change cancels the active catalog fetch.
   const selectedCellIdsKey = useMemo(
-    () => selectedCells.map((cell) => String(cell.id)).join(","),
-    [selectedCells]
+    () => selectedCells.map((cell) => String(cell.id)).join(','),
+    [selectedCells],
   );
 
   // Cell sensors + catalog (once); default panel order when no URL layout.
@@ -472,7 +428,7 @@ function Dashboard() {
       return undefined;
     }
 
-    const cellIds = selectedCellIdsKey.split(",");
+    const cellIds = selectedCellIdsKey.split(',');
     const currentCellIdSet = new Set(cellIds);
 
     const prev = prevLoadedCellIdsRef.current;
@@ -481,67 +437,45 @@ function Dashboard() {
 
     let cancelled = false;
 
-    Promise.all([
-      fetchCellSensorsForCells(cellIds),
-      fetchCatalogPanelIdsForCells(cellIds),
-    ]).then(([sensors, catalogIds]) => {
-      if (cancelled) return;
-      // Publish the selection only after this request wins. URL synchronization
-      // can restart the effect before the catalog request settles; updating the
-      // ref earlier makes that restart forget an in-progress cell addition.
-      prevLoadedCellIdsRef.current = currentCellIdSet;
-      setCellSensorsById(sensors);
-      setAvailablePanelIds(
-        availablePanelIdsForCells(sensors, cellIds, catalogIds)
-      );
+    Promise.all([fetchCellSensorsForCells(cellIds), fetchCatalogPanelIdsForCells(cellIds)]).then(
+      ([sensors, catalogIds]) => {
+        if (cancelled) return;
+        // Publish the selection only after this request wins. URL synchronization
+        // can restart the effect before the catalog request settles; updating the
+        // ref earlier makes that restart forget an in-progress cell addition.
+        prevLoadedCellIdsRef.current = currentCellIdSet;
+        setCellSensorsById(sensors);
+        setAvailablePanelIds(availablePanelIdsForCells(sensors, cellIds, catalogIds));
 
-      if (!hasUrlLayout || isSwappingCells) {
-        // No URL layout, or user replaced all cells with a completely different
-        // set: compute the default panel order for the new selection so stale
-        // panels from the previous cells don't linger.
-        const defaultOrder = defaultPanelOrderFromFetched(
-          sensors,
-          cellIds,
-          catalogIds
-        );
-        setPanelOrder(
-          defaultOrder.length > 0 ? defaultOrder : DEFAULT_DASHBOARD_PANEL_ORDER
-        );
-        setLayoutMismatchOpen(false);
-        setLayoutMismatchPanels([]);
-      } else if (isAddingCells) {
-        // User added a new cell interactively. Append its new panels while
-        // preserving the existing layout order, then dedupe equivalents.
-        const newAvailable = availablePanelIdsForCells(
-          sensors,
-          cellIds,
-          catalogIds
-        );
-        setPanelOrder((prevOrder) =>
-          mergePanelsForAddedCells(prevOrder, newAvailable, sensors)
-        );
-      } else if (prev) {
-        // Partial cell removal: prune panels that are no longer available for
-        // the remaining cells, then dedupe equivalents.
-        const newAvailable = availablePanelIdsForCells(
-          sensors,
-          cellIds,
-          catalogIds
-        );
-        setPanelOrder((prevOrder) => {
-          const pruned = prevOrder.filter(
-            (panelId) =>
-              isDerivedPanelEntry(panelId) || newAvailable.has(panelId)
-          );
-          return dedupeEquivalentPanels(pruned, sensors);
-        });
-      } else {
-        // Initial load with URL layout: respect existing layout and only dedupe equivalents.
-        setPanelOrder((prevOrder) =>
-          dedupeEquivalentPanels(prevOrder, sensors)
-        );
-      }
-    });
+        if (!hasUrlLayout || isSwappingCells) {
+          // No URL layout, or user replaced all cells with a completely different
+          // set: compute the default panel order for the new selection so stale
+          // panels from the previous cells don't linger.
+          const defaultOrder = defaultPanelOrderFromFetched(sensors, cellIds, catalogIds);
+          setPanelOrder(defaultOrder.length > 0 ? defaultOrder : DEFAULT_DASHBOARD_PANEL_ORDER);
+          setLayoutMismatchOpen(false);
+          setLayoutMismatchPanels([]);
+        } else if (isAddingCells) {
+          // User added a new cell interactively. Append its new panels while
+          // preserving the existing layout order, then dedupe equivalents.
+          const newAvailable = availablePanelIdsForCells(sensors, cellIds, catalogIds);
+          setPanelOrder((prevOrder) => mergePanelsForAddedCells(prevOrder, newAvailable, sensors));
+        } else if (prev) {
+          // Partial cell removal: prune panels that are no longer available for
+          // the remaining cells, then dedupe equivalents.
+          const newAvailable = availablePanelIdsForCells(sensors, cellIds, catalogIds);
+          setPanelOrder((prevOrder) => {
+            const pruned = prevOrder.filter(
+              (panelId) => isDerivedPanelEntry(panelId) || newAvailable.has(panelId),
+            );
+            return dedupeEquivalentPanels(pruned, sensors);
+          });
+        } else {
+          // Initial load with URL layout: respect existing layout and only dedupe equivalents.
+          setPanelOrder((prevOrder) => dedupeEquivalentPanels(prevOrder, sensors));
+        }
+      },
+    );
 
     return () => {
       cancelled = true;
@@ -550,12 +484,7 @@ function Dashboard() {
 
   // Warn when a URL layout includes panels unavailable for the selected cells.
   useEffect(() => {
-    if (
-      !hasUrlLayout ||
-      selectedCells.length === 0 ||
-      panelOrder.length === 0 ||
-      !availablePanelIds
-    ) {
+    if (!hasUrlLayout || selectedCells.length === 0 || panelOrder.length === 0 || !availablePanelIds) {
       if (!hasUrlLayout) {
         setLayoutMismatchOpen(false);
         setLayoutMismatchPanels([]);
@@ -577,15 +506,13 @@ function Dashboard() {
   useEffect(() => {
     if (!cells.data) return;
 
-    const searchQueryCells = searchParams.get("cell_id");
-    const searchQueryStartDate = searchParams.get("startDate");
-    const searchQueryEndDate = searchParams.get("endDate");
+    const searchQueryCells = searchParams.get('cell_id');
+    const searchQueryStartDate = searchParams.get('startDate');
+    const searchQueryEndDate = searchParams.get('endDate');
 
     if (searchQueryCells && searchQueryCells.length > 0) {
-      const selectedCellIds = searchQueryCells.split(",");
-      const selectedCells = cells.data.filter((cell) =>
-        selectedCellIds.includes(cell.id.toString())
-      );
+      const selectedCellIds = searchQueryCells.split(',');
+      const selectedCells = cells.data.filter((cell) => selectedCellIds.includes(cell.id.toString()));
       setSelectedCells(selectedCells);
     }
 
@@ -598,8 +525,8 @@ function Dashboard() {
 
       // Check if URL dates are significantly different from defaults (more than 1 hour difference)
       const isManualSelection =
-        Math.abs(parsedStartDate.diff(defaultStart, "hours").hours) > 3 ||
-        Math.abs(parsedEndDate.diff(defaultEnd, "hours").hours) > 3;
+        Math.abs(parsedStartDate.diff(defaultStart, 'hours').hours) > 3 ||
+        Math.abs(parsedEndDate.diff(defaultEnd, 'hours').hours) > 3;
 
       setStartDate(parsedStartDate);
       setEndDate(parsedEndDate);
@@ -618,94 +545,90 @@ function Dashboard() {
   }, [searchParams, cells.data]);
 
   // Apply smart date range when cells are selected (only if not manual selection and not already applied)
-  useEffect(() => {
-    if (!isInitialized || manualDateSelection) return;
-    if (smartDateRangeAppliedRef.current) return;
-    if (selectedCells.length === 0) return;
+useEffect(() => {
+  if (!isInitialized || manualDateSelection) return;
+  if (smartDateRangeAppliedRef.current) return;
+  if (selectedCells.length === 0) return;
 
-    // Cancel any previous in-flight async call
-    if (cancelSmartDateRef.current) {
-      cancelSmartDateRef.current.cancelled = true;
-    }
-    const cancelToken = { cancelled: false };
-    cancelSmartDateRef.current = cancelToken;
+  // Cancel any previous in-flight async call
+  if (cancelSmartDateRef.current) {
+    cancelSmartDateRef.current.cancelled = true;
+  }
+  const cancelToken = { cancelled: false };
+  cancelSmartDateRef.current = cancelToken;
 
-    const applySmartDateRange = async () => {
-      setHistoricalDatesReady(false);
-      try {
-        const {
-          startDate: smartStartDate,
-          endDate: smartEndDate,
-          isFallback,
-        } = await calculateSmartDateRange(selectedCells);
+  const applySmartDateRange = async () => {
+    setHistoricalDatesReady(false);
+    try {
+      const {
+        startDate: smartStartDate,
+        endDate: smartEndDate,
+        isFallback,
+      } = await calculateSmartDateRange(selectedCells);
 
-        // Discard stale response if cell changed before this resolved
-        if (cancelToken.cancelled) return;
+      // Discard stale response if cell changed before this resolved
+      if (cancelToken.cancelled) return;
 
-        setStartDate(smartStartDate);
-        setEndDate(smartEndDate);
-        setHourlyStartDate(smartStartDate);
-        setHourlyEndDate(smartEndDate);
-        smartDateRangeAppliedRef.current = true;
-        setHistoricalDatesReady(true);
+      setStartDate(smartStartDate);
+      setEndDate(smartEndDate);
+      setHourlyStartDate(smartStartDate);
+      setHourlyEndDate(smartEndDate);
+      smartDateRangeAppliedRef.current = true;
+      setHistoricalDatesReady(true);
 
-        if (isFallback) {
-          showFallbackNotificationHandler();
-        }
-      } catch (error) {
-        if (!cancelToken.cancelled) {
-          console.error("Error applying smart date range:", error);
-          setHistoricalDatesReady(true);
-        }
+      if (isFallback) {
+        showFallbackNotificationHandler();
       }
-    };
+    } catch (error) {
+      if (!cancelToken.cancelled) {
+        console.error('Error applying smart date range:', error);
+        setHistoricalDatesReady(true);
+      }
+    }
+  };
 
-    applySmartDateRange();
+  applySmartDateRange();
 
-    return () => {
-      cancelToken.cancelled = true;
-    };
-  }, [
-    selectedCells,
-    isInitialized,
-    manualDateSelection,
-    calculateSmartDateRange,
-    showFallbackNotificationHandler,
-  ]);
-  // ↑ smartDateRangeApplied REMOVED — it's a ref now, refs don't trigger re-renders
+  return () => {
+    cancelToken.cancelled = true;
+  };
+}, [selectedCells, isInitialized, manualDateSelection, calculateSmartDateRange, showFallbackNotificationHandler]);
+// ↑ smartDateRangeApplied REMOVED — it's a ref now, refs don't trigger re-renders
+
 
   // Sync state changes to URL
-  // Sync state changes to URL
-  useEffect(() => {
-    if (!isInitialized) return;
+// Sync state changes to URL
+useEffect(() => {
+  if (!isInitialized) return;
 
-    const newParams = new URLSearchParams();
+  const newParams = new URLSearchParams();
 
-    if (selectedCells.length > 0) {
-      newParams.set("cell_id", selectedCells.map((cell) => cell.id).join(","));
-    }
+  if (selectedCells.length > 0) {
+    newParams.set('cell_id', selectedCells.map((cell) => cell.id).join(','));
+  }
 
-    // Only write dates to URL if user manually selected them
-    // Prevents smart-range dates from poisoning URL on reload
-    if (manualDateSelection) {
-      newParams.set("startDate", hourlyStartDate.toISO());
-      newParams.set("endDate", hourlyEndDate.toISO());
-    }
+  // Only write dates to URL if user manually selected them
+  // Prevents smart-range dates from poisoning URL on reload
+  if (manualDateSelection) {
+    newParams.set('startDate', hourlyStartDate.toISO());
+    newParams.set('endDate', hourlyEndDate.toISO());
+  }
 
-    // Only persist layout when at least one cell is selected.
-    // Deselecting all cells clears it so stale panels don't appear on reload.
-    applyLayoutToParams(newParams, selectedCells, panelOrder);
+  // Only persist layout when at least one cell is selected.
+  // Deselecting all cells clears it so stale panels don't appear on reload.
+  applyLayoutToParams(newParams, selectedCells, panelOrder);
 
-    setSearchParams(newParams, { replace: true });
-  }, [
-    hourlyStartDate,
-    hourlyEndDate,
-    selectedCells,
-    panelOrder,
-    isInitialized,
-    manualDateSelection,
-    setSearchParams,
-  ]);
+  setSearchParams(newParams, { replace: true });
+}, [
+  hourlyStartDate,
+  hourlyEndDate,
+  selectedCells,
+  panelOrder,
+  isInitialized,
+  manualDateSelection,
+  setSearchParams,
+]);
+
 
   const handleStartDateChange = (newStartDate) => {
     if (stream) {
@@ -760,45 +683,30 @@ function Dashboard() {
 
   // Handle cell selection changes
   const handleCellSelectionChange = (newSelectedCells) => {
-    setSelectedCells(newSelectedCells);
-    if (!manualDateSelection) {
-      smartDateRangeAppliedRef.current = false; // instant reset, no setTimeout race
-      setHistoricalDatesReady(false);
-    }
-  };
+  setSelectedCells(newSelectedCells);
+  if (!manualDateSelection) {
+    smartDateRangeAppliedRef.current = false; // instant reset, no setTimeout race
+    setHistoricalDatesReady(false);
+  }
+};
 
   // Reset dashboard layout and selection to default state
-  const handleResetLayout = async () => {
+  const handleResetLayout = () => {
+    setSelectedCells([]);
+    setPanelOrder([]);
     setManualDateSelection(false);
     smartDateRangeAppliedRef.current = false;
     setHistoricalDatesReady(false);
-    const cancelToken = { cancelled: false };
-    cancelSmartDateRef.current = cancelToken;
 
-    try {
-      const {
-        startDate: smartStartDate,
-        endDate: smartEndDate,
-        isFallback,
-      } = await calculateSmartDateRange(selectedCells);
+    // Clear cell, layout, and date parameters from the URL
+    const newParams = new URLSearchParams(searchParams);
+    newParams.delete('cell_id');
+    newParams.delete('layout');
+    newParams.delete('startDate');
+    newParams.delete('endDate');
+    setSearchParams(newParams);
+  };
 
-      if (cancelToken.cancelled) return;
-
-      setStartDate(smartStartDate);
-      setEndDate(smartEndDate);
-      setHourlyStartDate(smartStartDate);
-      setHourlyEndDate(smartEndDate);
-
-      if (isFallback) {
-        showFallbackNotificationHandler();
-      }
-    } catch (error) {
-      if (!cancelToken.cancelled) {
-        console.error("Error applying smart date range:", error);
-        setHistoricalDatesReady(true);
-      }
-    }
-  }; 
 
   useEffect(() => {
     if (selectedCells.length === 0 || panelOrder.length > 0) {
@@ -809,7 +717,7 @@ function Dashboard() {
     setShowNoDataMessage(false);
 
     const checkForCharts = () => {
-      const chartContainers = document.querySelectorAll("canvas");
+      const chartContainers = document.querySelectorAll('canvas');
       const hasVisibleCharts = chartContainers.length > 0;
       setShowNoDataMessage(!hasVisibleCharts);
     };
@@ -841,9 +749,9 @@ function Dashboard() {
   const showPanelSection = selectedCells.length > 0;
 
   return (
-    <Box sx={{ height: "100vh", display: "flex", flexDirection: "column" }}>
+    <Box sx={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
       <TopNav />
-      <Box sx={{ flex: 1, overflowY: "auto", background: "#FFFFFF" }}>
+      <Box sx={{ flex: 1, overflowY: 'auto', background: '#FFFFFF' }}>
         <DateRangeNotification
           open={showFallbackNotification}
           onClose={hideFallbackNotification}
@@ -856,10 +764,10 @@ function Dashboard() {
           missingPanelIds={layoutMismatchPanels}
         />
         <Stack
-          direction="column"
-          divider={<Divider orientation="horizontal" flexItem />}
-          justifyContent="spaced-evently"
-          sx={{ minHeight: "100vh", boxSizing: "border-box" }}
+          direction='column'
+          divider={<Divider orientation='horizontal' flexItem />}
+          justifyContent='spaced-evently'
+          sx={{ minHeight: '100vh', boxSizing: 'border-box' }}
         >
           {/* Responsive Header - Mobile vs Desktop Layout */}
           {isMobile ? (
@@ -867,7 +775,7 @@ function Dashboard() {
             <Box sx={{ px: 3, py: 2 }}>
               <Stack spacing={2}>
                 {/* First bar: Navigation + Cell Selection */}
-                <Stack direction="row" spacing={2} alignItems="center">
+                <Stack direction='row' spacing={2} alignItems='center'>
                   <BackBtn />
                   <Box sx={{ flexGrow: 1 }}>
                     <CellSelect
@@ -876,25 +784,16 @@ function Dashboard() {
                       axiosPrivate={axiosPrivate}
                     />
                   </Box>
-                  <Button
-                    variant="outlined"
-                    color="primary"
-                    size="small"
-                    startIcon={<RestartAltIcon />}
-                    onClick={handleResetLayout}
-                    disabled={selectedCells.length === 0}
-                  >
-                    Reset
-                  </Button>
+                  <Button variant='outlined' color='primary' size='small' startIcon={<RestartAltIcon />} onClick={handleResetLayout} disabled={selectedCells.length === 0}>Reset</Button>
                 </Stack>
 
                 {/* Second bar: Date Range + Controls */}
                 <Stack
-                  direction="row"
+                  direction='row'
                   spacing={2}
-                  alignItems="center"
-                  justifyContent="space-between"
-                  sx={{ flexWrap: "wrap", gap: 1 }}
+                  alignItems='center'
+                  justifyContent='space-between'
+                  sx={{ flexWrap: 'wrap', gap: 1 }}
                 >
                   {!stream && (
                     <DateRangeSel
@@ -905,26 +804,23 @@ function Dashboard() {
                     />
                   )}
                   {stream && (
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <Box
                         sx={{
                           width: 8,
                           height: 8,
-                          borderRadius: "50%",
-                          backgroundColor: "success.main",
+                          borderRadius: '50%',
+                          backgroundColor: 'success.main',
                         }}
                       />
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography variant='body2' color='text.secondary'>
                         Live
                       </Typography>
                     </Box>
                   )}
-                  <Box sx={{ flexGrow: 1 }} />{" "}
-                  {/* Spacer to push toggle to right */}
-                  <Stack direction="row" spacing={1} alignItems="center">
-                    {!stream && !cells.isLoading && !cells.isError && (
-                      <ArchiveModal cells={cells} />
-                    )}
+                  <Box sx={{ flexGrow: 1 }} /> {/* Spacer to push toggle to right */}
+                  <Stack direction='row' spacing={1} alignItems='center'>
+                    {!stream && !cells.isLoading && !cells.isError && <ArchiveModal cells={cells} />}
                     {!stream && (
                       <DownloadBtn
                         cells={selectedCells}
@@ -936,41 +832,24 @@ function Dashboard() {
                         historicalLoading={historicalLoading}
                       />
                     )}
-                    <StreamToggle
-                      isStreaming={stream}
-                      onToggle={handleStreamToggle}
-                    />
+                    <StreamToggle isStreaming={stream} onToggle={handleStreamToggle} />
                   </Stack>
                 </Stack>
               </Stack>
             </Box>
           ) : (
             // Desktop layout - Single bar (original layout preserved)
-            <Stack
-              direction="row"
-              alignItems="center"
-              sx={{ p: 2 }}
-              spacing={3}
-            >
+            <Stack direction='row' alignItems='center' sx={{ p: 2 }} spacing={3}>
               <BackBtn />
-              <Box sx={{ flexGrow: 1, maxWidth: "30%" }}>
+              <Box sx={{ flexGrow: 1, maxWidth: '30%' }}>
                 <CellSelect
                   selectedCells={selectedCells}
                   setSelectedCells={handleCellSelectionChange}
                   axiosPrivate={axiosPrivate}
                 />
               </Box>
-              <Button
-                variant="outlined"
-                color="primary"
-                startIcon={<RestartAltIcon />}
-                onClick={handleResetLayout}
-                disabled={selectedCells.length === 0}
-                sx={{ height: 40 }}
-              >
-                Reset Layout
-              </Button>
-              <Box display="flex" justifyContent="center" alignItems="center">
+              <Button variant='outlined' color='primary' startIcon={<RestartAltIcon />} onClick={handleResetLayout} disabled={selectedCells.length === 0} sx={{ height: 40 }}>Reset Layout</Button>
+              <Box display='flex' justifyContent='center' alignItems='center'>
                 {!stream ? (
                   <DateRangeSel
                     startDate={hourlyStartDate}
@@ -979,30 +858,24 @@ function Dashboard() {
                     setEndDate={handleEndDateChange}
                   />
                 ) : (
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Box
                       sx={{
                         width: 8,
                         height: 8,
-                        borderRadius: "50%",
-                        backgroundColor: "success.main",
+                        borderRadius: '50%',
+                        backgroundColor: 'success.main',
                       }}
                     />
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant='body2' color='text.secondary'>
                       Live
                     </Typography>
                   </Box>
                 )}
               </Box>
-              <Box sx={{ flexGrow: 1 }} />{" "}
-              {/* Spacer to push controls to right */}
-              <Stack direction="row" spacing={1} alignItems="center">
-                {!stream &&
-                  (!cells.isLoading && !cells.isError ? (
-                    <ArchiveModal cells={cells} />
-                  ) : (
-                    <span />
-                  ))}
+              <Box sx={{ flexGrow: 1 }} /> {/* Spacer to push controls to right */}
+              <Stack direction='row' spacing={1} alignItems='center'>
+                {!stream && (!cells.isLoading && !cells.isError ? <ArchiveModal cells={cells} /> : <span />)}
                 {!stream && (
                   <DownloadBtn
                     cells={selectedCells}
@@ -1014,39 +887,25 @@ function Dashboard() {
                     historicalLoading={historicalLoading}
                   />
                 )}
-                <StreamToggle
-                  isStreaming={stream}
-                  onToggle={handleStreamToggle}
-                />
+                <StreamToggle isStreaming={stream} onToggle={handleStreamToggle} />
               </Stack>
             </Stack>
           )}
           {selectedCells.length === 0 ? (
-            <Box
-              display="flex"
-              justifyContent="center"
-              alignItems="center"
-              sx={{ minHeight: "calc(100vh - 120px)" }}
-            >
-              <Box textAlign="center">
-                <Typography variant="h4" color="primary" gutterBottom>
+            <Box display='flex' justifyContent='center' alignItems='center' sx={{ minHeight: 'calc(100vh - 120px)' }}>
+              <Box textAlign='center'>
+                <Typography variant='h4' color='primary' gutterBottom>
                   Welcome to ENTS Dashboard
                 </Typography>
-                <Typography variant="h6" color="text.secondary">
-                  Please select one or more cells above to view environmental
-                  sensor data
+                <Typography variant='h6' color='text.secondary'>
+                  Please select one or more cells above to view environmental sensor data
                 </Typography>
               </Box>
             </Box>
           ) : showNoDataMessage && panelOrder.length === 0 ? (
-            <Box
-              display="flex"
-              justifyContent="center"
-              alignItems="center"
-              sx={{ minHeight: "calc(100vh - 120px)" }}
-            >
-              <Box textAlign="center">
-                <Typography variant="body1" color="text.secondary">
+            <Box display='flex' justifyContent='center' alignItems='center' sx={{ minHeight: 'calc(100vh - 120px)' }}>
+              <Box textAlign='center'>
+                <Typography variant='body1' color='text.secondary'>
                   No data available for the selected cells and date range
                 </Typography>
               </Box>
@@ -1056,9 +915,9 @@ function Dashboard() {
               {/* Top charts: draggable panel grid + add/remove */}
               <Box
                 sx={{
-                  width: "100%",
+                  width: '100%',
                   p: showPanelSection ? 2 : 0,
-                  minHeight: showPanelSection ? "auto" : 0,
+                  minHeight: showPanelSection ? 'auto' : 0,
                 }}
               >
                 <DashboardPanelActions

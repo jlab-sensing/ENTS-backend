@@ -3,30 +3,30 @@ import {
   isSensorPanelEntry,
   LAYOUT_VERSION,
   panelIdToUnifiedType,
-} from "./dashboardCatalog";
-import { isDerivedLayoutEntry } from "../equation/equationParser";
+} from './dashboardCatalog';
+import { isDerivedLayoutEntry } from '../equation/equationParser';
 
 /**
  * Short URL tokens for built-in panels (internal panel_id may differ).
  * Also supports derived expressions like `1:vwc / 1:temp` in the layout string.
  */
 export const LAYOUT_NAME_TO_PANEL_ID = {
-  vwc: "teros",
-  teros: "teros",
-  temp: "temp",
-  vi: "power-vi",
-  voltage: "power-vi",
-  "power-vi": "power-vi",
-  power: "power-p",
-  "power-p": "power-p",
+  vwc: 'teros',
+  teros: 'teros',
+  temp: 'temp',
+  vi: 'power-vi',
+  voltage: 'power-vi',
+  'power-vi': 'power-vi',
+  power: 'power-p',
+  'power-p': 'power-p',
 };
 
 /** Built-in panels → preferred short layout token. */
 export const PANEL_ID_TO_LAYOUT_NAME = {
-  teros: "vwc",
-  temp: "temp",
-  "power-vi": "vi",
-  "power-p": "power",
+  teros: 'vwc',
+  temp: 'temp',
+  'power-vi': 'vi',
+  'power-p': 'power',
 };
 
 /**
@@ -36,16 +36,16 @@ export const PANEL_ID_TO_LAYOUT_NAME = {
  */
 export function splitLayoutEntries(body) {
   const entries = [];
-  let current = "";
+  let current = '';
   let depth = 0;
 
   for (const ch of body) {
-    if (ch === "(") depth += 1;
-    if (ch === ")") depth = Math.max(0, depth - 1);
+    if (ch === '(') depth += 1;
+    if (ch === ')') depth = Math.max(0, depth - 1);
 
-    if (ch === "," && depth === 0) {
+    if (ch === ',' && depth === 0) {
       if (current.trim()) entries.push(current.trim());
-      current = "";
+      current = '';
     } else {
       current += ch;
     }
@@ -63,9 +63,7 @@ export function resolveLayoutTokenToPanelId(token) {
   if (!token) return null;
   if (isSensorPanelEntry(token) || isKnownPanelId(token)) return token;
 
-  const alias =
-    LAYOUT_NAME_TO_PANEL_ID[token] ??
-    LAYOUT_NAME_TO_PANEL_ID[token.toLowerCase()];
+  const alias = LAYOUT_NAME_TO_PANEL_ID[token] ?? LAYOUT_NAME_TO_PANEL_ID[token.toLowerCase()];
   if (alias && isKnownPanelId(alias)) return alias;
 
   const unifiedPanelId = `u:${token}`;
@@ -118,7 +116,7 @@ export function isLayoutPanelEntry(entry) {
  * @returns {string[]}
  */
 export function parseLayoutParam(raw) {
-  if (!raw || typeof raw !== "string") return [];
+  if (!raw || typeof raw !== 'string') return [];
 
   const trimmed = raw.trim();
   const legacy = trimmed.match(/^v1:(.+)$/i);
@@ -139,7 +137,7 @@ export function parseLayoutParam(raw) {
 export function serializeLayoutParam(panelOrder) {
   const valid = panelOrder.filter((entry) => parseLayoutEntry(entry) === entry);
   if (valid.length === 0) return null;
-  return `${LAYOUT_VERSION}:${valid.map(panelIdToLayoutToken).join(",")}`;
+  return `${LAYOUT_VERSION}:${valid.map(panelIdToLayoutToken).join(',')}`;
 }
 
 /**

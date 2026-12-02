@@ -1,15 +1,15 @@
-import { DateTime } from "luxon";
-import { toPercentIfFraction } from "../../../charts/VwcChart/vwcValue";
-import { getPowerData } from "../../../services/power";
-import { getSensorData } from "../../../services/sensor";
-import { getTerosData } from "../../../services/teros";
+import { DateTime } from 'luxon';
+import { toPercentIfFraction } from '../../../charts/VwcChart/vwcValue';
+import { getPowerData } from '../../../services/power';
+import { getSensorData } from '../../../services/sensor';
+import { getTerosData } from '../../../services/teros';
 import {
   extractUnifiedStreamValue,
   matchesSensorStreamType,
-} from "../components/unifiedChartUtils";
-import { sensorDataCacheKey } from "../catalog/historicalDataLoader";
-import { evaluateEquationAt, extractCellStreamRefs } from "./equationParser";
-import { resolveGenericStreamType, resolveStreamSpec } from "./equationStreams";
+} from '../components/unifiedChartUtils';
+import { sensorDataCacheKey } from '../catalog/historicalDataLoader';
+import { evaluateEquationAt, extractCellStreamRefs } from './equationParser';
+import { resolveGenericStreamType, resolveStreamSpec } from './equationStreams';
 
 /** Max live points kept for derived equation charts (matches dashboard live buffer). */
 export const LIVE_DERIVED_MAX_POINTS = 100;
@@ -35,35 +35,27 @@ export function streamSeriesFromHistoricalCache(cellId, streamKey, cache) {
   const spec = resolveStreamSpec(streamKey);
   if (!spec || !cache) return null;
 
-  if (spec.source === "teros") {
+  if (spec.source === 'teros') {
     const entry = resolveCellEntry(cache.historicalTerosByCell, cellId);
     const terosData = entry?.terosData;
     if (!terosData?.timestamp?.length) return null;
     return {
-      timestamps: terosData.timestamp.map((t) =>
-        DateTime.fromHTTP(t).toMillis()
-      ),
+      timestamps: terosData.timestamp.map((t) => DateTime.fromHTTP(t).toMillis()),
       values: terosData[spec.field] || [],
     };
   }
 
-  if (spec.source === "power") {
+  if (spec.source === 'power') {
     const entry = resolveCellEntry(cache.historicalPowerByCell, cellId);
     const powerData = entry?.powerData;
     if (!powerData?.timestamp?.length) return null;
     return {
-      timestamps: powerData.timestamp.map((t) =>
-        DateTime.fromHTTP(t).toMillis()
-      ),
+      timestamps: powerData.timestamp.map((t) => DateTime.fromHTTP(t).toMillis()),
       values: powerData[spec.field] || [],
     };
   }
 
-  const cacheKey = sensorDataCacheKey(
-    cellId,
-    spec.sensorName,
-    spec.measurement
-  );
+  const cacheKey = sensorDataCacheKey(cellId, spec.sensorName, spec.measurement);
   const payload = cache.historicalSensorByKey?.[cacheKey];
   if (!payload?.timestamp?.length) return null;
   return {
@@ -87,18 +79,16 @@ export function streamSeriesFromHistoricalCache(cellId, streamKey, cache) {
 function genericValueForStreamSpec(spec, generic, data) {
   if (spec.source !== generic.source) return undefined;
 
-  if (spec.source === "sensor") {
-    if (spec.sensorName?.toLowerCase() !== generic.sensorName?.toLowerCase())
-      return undefined;
-    if (spec.measurement?.toLowerCase() !== generic.measurement?.toLowerCase())
-      return undefined;
+  if (spec.source === 'sensor') {
+    if (spec.sensorName?.toLowerCase() !== generic.sensorName?.toLowerCase()) return undefined;
+    if (spec.measurement?.toLowerCase() !== generic.measurement?.toLowerCase()) return undefined;
   } else if (spec.field !== generic.field) {
     return undefined;
   }
 
   const raw = data[generic.dataKey];
-  if (raw == null || raw === "") return null;
-  const n = Number(generic.field === "vwc" ? toPercentIfFraction(raw) : raw);
+  if (raw == null || raw === '') return null;
+  const n = Number(generic.field === 'vwc' ? toPercentIfFraction(raw) : raw);
   return Number.isFinite(n) ? n : null;
 }
 
@@ -112,7 +102,7 @@ function genericValueForStreamSpec(spec, generic, data) {
  * @returns {number | null | undefined}
  */
 export function liveValueForEquationRef(ref, measurement) {
-  if (!measurement || typeof ref !== "string") return undefined;
+  if (!measurement || typeof ref !== 'string') return undefined;
   const match = ref.match(/^(\d+):([a-zA-Z][a-zA-Z0-9_]*)$/);
   if (!match) return undefined;
 
@@ -130,17 +120,17 @@ export function liveValueForEquationRef(ref, measurement) {
     return genericValueForStreamSpec(spec, generic, data);
   }
 
-  if (spec.source === "power") {
-    if (measurement.type !== "power") return undefined;
-    if (spec.field === "v") {
+  if (spec.source === 'power') {
+    if (measurement.type !== 'power') return undefined;
+    if (spec.field === 'v') {
       const n = Number(data.voltage);
       return Number.isFinite(n) ? n : null;
     }
-    if (spec.field === "i") {
+    if (spec.field === 'i') {
       const n = Number(data.current);
       return Number.isFinite(n) ? n : null;
     }
-    if (spec.field === "p") {
+    if (spec.field === 'p') {
       const v = Number(data.voltage);
       const i = Number(data.current);
       return Number.isFinite(v) && Number.isFinite(i) ? v * i : null;
@@ -148,32 +138,27 @@ export function liveValueForEquationRef(ref, measurement) {
     return undefined;
   }
 
-  if (spec.source === "teros") {
-    if (measurement.type !== "teros12") return undefined;
-    if (spec.field === "vwc") {
+  if (spec.source === 'teros') {
+    if (measurement.type !== 'teros12') return undefined;
+    if (spec.field === 'vwc') {
       const n = Number(toPercentIfFraction(data.vwcAdj));
       return Number.isFinite(n) ? n : null;
     }
-    if (spec.field === "temp") {
+    if (spec.field === 'temp') {
       const n = Number(data.temp);
       return Number.isFinite(n) ? n : null;
     }
-    if (spec.field === "ec") {
+    if (spec.field === 'ec') {
       const n = Number(data.ec);
       return Number.isFinite(n) ? n : null;
     }
     return undefined;
   }
 
-  if (spec.source === "sensor") {
-    if (!matchesSensorStreamType(measurement.type, spec.sensorName))
-      return undefined;
-    const raw = extractUnifiedStreamValue(
-      spec.sensorName,
-      spec.measurement,
-      data
-    );
-    if (raw == null || raw === "") return null;
+  if (spec.source === 'sensor') {
+    if (!matchesSensorStreamType(measurement.type, spec.sensorName)) return undefined;
+    const raw = extractUnifiedStreamValue(spec.sensorName, spec.measurement, data);
+    if (raw == null || raw === '') return null;
     const n = Number(raw);
     return Number.isFinite(n) ? n : null;
   }
@@ -194,11 +179,7 @@ export function liveValueForEquationRef(ref, measurement) {
  * @param {{ maxPoints?: number }} [options]
  * @returns {{ timestamps: number[], values: (number | null)[] } | null}
  */
-export function buildDerivedSeriesFromLiveData(
-  expression,
-  liveData,
-  options = {}
-) {
+export function buildDerivedSeriesFromLiveData(expression, liveData, options = {}) {
   const maxPoints = options.maxPoints ?? LIVE_DERIVED_MAX_POINTS;
   const refs = extractCellStreamRefs(expression);
   if (refs.length === 0) return null;
@@ -221,8 +202,7 @@ export function buildDerivedSeriesFromLiveData(
       }
     });
     if (!touched) return;
-    if (refs.some((ref) => latest[ref] == null || Number.isNaN(latest[ref])))
-      return;
+    if (refs.some((ref) => latest[ref] == null || Number.isNaN(latest[ref]))) return;
 
     const tsSec = Number(measurement.timestamp);
     if (!Number.isFinite(tsSec)) return;
@@ -261,13 +241,7 @@ function seriesToRefMap(series) {
  * @param {string} resample
  * @returns {Promise<{ timestamps: number[], values: (number | null)[] }>}
  */
-async function fetchStreamSeries(
-  cellId,
-  streamKey,
-  startDate,
-  endDate,
-  resample
-) {
+async function fetchStreamSeries(cellId, streamKey, startDate, endDate, resample) {
   const spec = resolveStreamSpec(streamKey);
   if (!spec) {
     throw new Error(`Unknown stream "${streamKey}"`);
@@ -276,33 +250,20 @@ async function fetchStreamSeries(
   const start = startDate.toHTTP();
   const end = endDate.toHTTP();
 
-  if (spec.source === "teros") {
+  if (spec.source === 'teros') {
     const data = await getTerosData(cellId, start, end, resample);
-    const timestamps = (data.timestamp || []).map((t) =>
-      DateTime.fromHTTP(t).toMillis()
-    );
+    const timestamps = (data.timestamp || []).map((t) => DateTime.fromHTTP(t).toMillis());
     return { timestamps, values: data[spec.field] || [] };
   }
 
-  if (spec.source === "power") {
+  if (spec.source === 'power') {
     const data = await getPowerData(cellId, start, end, resample);
-    const timestamps = (data.timestamp || []).map((t) =>
-      DateTime.fromHTTP(t).toMillis()
-    );
+    const timestamps = (data.timestamp || []).map((t) => DateTime.fromHTTP(t).toMillis());
     return { timestamps, values: data[spec.field] || [] };
   }
 
-  const data = await getSensorData(
-    spec.sensorName,
-    cellId,
-    spec.measurement,
-    start,
-    end,
-    resample
-  );
-  const timestamps = (data.timestamp || []).map((t) =>
-    DateTime.fromHTTP(t).toMillis()
-  );
+  const data = await getSensorData(spec.sensorName, cellId, spec.measurement, start, end, resample);
+  const timestamps = (data.timestamp || []).map((t) => DateTime.fromHTTP(t).toMillis());
   return { timestamps, values: data.data || [] };
 }
 
@@ -315,14 +276,7 @@ async function fetchStreamSeries(
  * @param {boolean} [useCache]
  * @returns {Promise<Map<number, number>>}
  */
-async function fetchRefMap(
-  ref,
-  startDate,
-  endDate,
-  resample,
-  cache = null,
-  useCache = false
-) {
+async function fetchRefMap(ref, startDate, endDate, resample, cache = null, useCache = false) {
   const match = ref.match(/^(\d+):([a-zA-Z][a-zA-Z0-9_]*)$/);
   if (!match) throw new Error(`Invalid reference "${ref}"`);
 
@@ -330,24 +284,14 @@ async function fetchRefMap(
   const streamKey = match[2];
 
   if (useCache) {
-    const cachedSeries = streamSeriesFromHistoricalCache(
-      cellId,
-      streamKey,
-      cache
-    );
+    const cachedSeries = streamSeriesFromHistoricalCache(cellId, streamKey, cache);
     if (cachedSeries) {
       return seriesToRefMap(cachedSeries);
     }
     return new Map();
   }
 
-  const { timestamps, values } = await fetchStreamSeries(
-    cellId,
-    streamKey,
-    startDate,
-    endDate,
-    resample
-  );
+  const { timestamps, values } = await fetchStreamSeries(cellId, streamKey, startDate, endDate, resample);
   return seriesToRefMap({ timestamps, values });
 }
 
@@ -359,13 +303,7 @@ async function fetchRefMap(
  * @param {{ useCentralCache?: boolean, historicalCache?: HistoricalCache | null }} [options]
  * @returns {Promise<{ timestamps: number[], values: (number | null)[] } | null>}
  */
-export async function buildDerivedSeries(
-  expression,
-  startDate,
-  endDate,
-  resample = "hour",
-  options = {}
-) {
+export async function buildDerivedSeries(expression, startDate, endDate, resample = 'hour', options = {}) {
   const { useCentralCache = false, historicalCache = null } = options;
   const useCache = Boolean(useCentralCache);
 
@@ -375,15 +313,8 @@ export async function buildDerivedSeries(
   const refMaps = await Promise.all(
     refs.map(async (ref) => ({
       ref,
-      map: await fetchRefMap(
-        ref,
-        startDate,
-        endDate,
-        resample,
-        historicalCache,
-        useCache
-      ),
-    }))
+      map: await fetchRefMap(ref, startDate, endDate, resample, historicalCache, useCache),
+    })),
   );
 
   if (refMaps.some(({ map }) => map.size === 0)) return null;
@@ -424,7 +355,7 @@ export function derivedSeriesToChartData(expression, timestamps, values) {
       {
         label: expression,
         data,
-        borderColor: "#112e51",
+        borderColor: '#112e51',
         borderWidth: 2,
       },
     ],

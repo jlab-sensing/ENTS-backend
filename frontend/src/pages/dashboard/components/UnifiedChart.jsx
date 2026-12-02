@@ -1,18 +1,18 @@
-import { Box } from "@mui/material";
-import { DateTime } from "luxon";
-import PropTypes from "prop-types";
-import { React, useEffect, useState, useRef } from "react";
-import { getSensorData } from "../../../services/sensor";
-import UniversalChart from "../../../charts/UniversalChart";
+import { Box } from '@mui/material';
+import { DateTime } from 'luxon';
+import PropTypes from 'prop-types';
+import { React, useEffect, useState, useRef } from 'react';
+import { getSensorData } from '../../../services/sensor';
+import UniversalChart from '../../../charts/UniversalChart';
 import {
   extractUnifiedStreamValue,
   matchesSensorStreamType,
   measurementMatches,
   normalizeUnifiedStreamValue,
-} from "./unifiedChartUtils";
-import { CHART_CONFIGS } from "./chartConfigs";
-import { buildUnifiedChartDataFromCache } from "../catalog/historicalDataLoader";
-import ChartPanelPlaceholder from "./ChartPanelPlaceholder";
+} from './unifiedChartUtils';
+import { CHART_CONFIGS } from './chartConfigs';
+import { buildUnifiedChartDataFromCache } from '../catalog/historicalDataLoader';
+import ChartPanelPlaceholder from './ChartPanelPlaceholder';
 
 const EMPTY_CELL_SENSORS_BY_ID = {};
 
@@ -21,7 +21,7 @@ function getCellMeasurementData(cellData, measurement) {
   if (cellData[measurement]) return cellData[measurement];
   const normalized = measurement.toLowerCase();
   const matchedKey = Object.keys(cellData).find(
-    (key) => key !== "name" && key.toLowerCase() === normalized
+    (key) => key !== 'name' && key.toLowerCase() === normalized,
   );
   return matchedKey ? cellData[matchedKey] : null;
 }
@@ -42,7 +42,7 @@ function UnifiedChart({
   resample: resampleProp,
   onResampleChange,
 }) {
-  const [localResample, setLocalResample] = useState("hour");
+  const [localResample, setLocalResample] = useState('hour');
   const resample = resampleProp ?? localResample;
   const chartSettings = {
     label: [],
@@ -58,42 +58,37 @@ function UnifiedChart({
     ? {
         sensor_name: sensorSpec.sensor_name,
         measurements: sensorSpec.measurements,
-        units: sensorSpec.units ?? [""],
-        axisIds: sensorSpec.axisIds ?? ["y"],
+        units: sensorSpec.units ?? [''],
+        axisIds: sensorSpec.axisIds ?? ['y'],
         chartId: sensorSpec.chartId ?? `db-sensor-${sensorSpec.sensor_name}`,
         axisPolicy: sensorSpec.axisPolicy,
       }
     : CHART_CONFIGS[type];
-  const { sensor_name, measurements, units, axisIds, chartId, axisPolicy } =
-    config || {
-      sensor_name: undefined,
-      measurements: [],
-      units: [],
-      axisIds: ["y"],
-      chartId: "missing",
-      axisPolicy: undefined,
-    };
+  const { sensor_name, measurements, units, axisIds, chartId, axisPolicy } = config || {
+    sensor_name: undefined,
+    measurements: [],
+    units: [],
+    axisIds: ['y'],
+    chartId: 'missing',
+    axisPolicy: undefined,
+  };
 
   const meas_colors = [
-    "#26C6DA",
-    "#FF7043",
-    "#A2708A",
-    "#FF5722",
-    "#607D8B",
-    "#4CAF50",
-    "#FF9800",
-    "#9C27B0",
-    "#2196F3",
-    "#E91E63",
+    '#26C6DA',
+    '#FF7043',
+    '#A2708A',
+    '#FF5722',
+    '#607D8B',
+    '#4CAF50',
+    '#FF9800',
+    '#9C27B0',
+    '#2196F3',
+    '#E91E63',
   ];
 
   async function getCellChartData() {
     if (centralHistoricalActive) {
-      if (
-        historicalLoading ||
-        !historicalSensorByKey ||
-        Object.keys(historicalSensorByKey).length === 0
-      ) {
+      if (historicalLoading || !historicalSensorByKey || Object.keys(historicalSensorByKey).length === 0) {
         return {};
       }
       return buildUnifiedChartDataFromCache(
@@ -101,19 +96,16 @@ function UnifiedChart({
         type,
         sensorsById,
         historicalSensorByKey,
-        sensorSpec
+        sensorSpec,
       );
     }
 
     const cellEntries = await Promise.all(
       cells.map(async ({ id, name }) => {
-        const cellSensors = Array.isArray(sensorsById[id])
-          ? sensorsById[id]
-          : [];
+        const cellSensors = Array.isArray(sensorsById[id]) ? sensorsById[id] : [];
         const relevantSensors = cellSensors.filter(
           (sensor) =>
-            sensor?.name === sensor_name &&
-            measurementMatches(sensor?.measurement, measurements)
+            sensor?.name === sensor_name && measurementMatches(sensor?.measurement, measurements),
         );
 
         const seenMeasurements = new Set();
@@ -127,10 +119,7 @@ function UnifiedChart({
         const sensorsToFetch =
           uniqueSensors.length > 0
             ? uniqueSensors
-            : measurements.map((meas) => ({
-                name: sensor_name,
-                measurement: meas,
-              }));
+            : measurements.map((meas) => ({ name: sensor_name, measurement: meas }));
 
         const measEntries = await Promise.all(
           sensorsToFetch.map(async (sensor) => {
@@ -141,10 +130,10 @@ function UnifiedChart({
               meas,
               startDate.toHTTP(),
               endDate.toHTTP(),
-              resample
+              resample,
             );
             return [meas, payload];
-          })
+          }),
         );
 
         return [
@@ -154,7 +143,7 @@ function UnifiedChart({
             ...Object.fromEntries(measEntries),
           },
         ];
-      })
+      }),
     );
 
     return Object.fromEntries(cellEntries);
@@ -203,25 +192,18 @@ function UnifiedChart({
             const measDataArray = measPayload?.data;
             if (Array.isArray(measDataArray) && measDataArray.length > 0) {
               const timestamp = measPayload.timestamp.map((dateTime) =>
-                DateTime.fromHTTP(dateTime).toMillis()
+                DateTime.fromHTTP(dateTime).toMillis(),
               );
               const normalizedData =
-                sensor_name === "TEROS12_VWC_ADJ" &&
-                meas === "Volumetric Water Content"
-                  ? measDataArray.map((value) =>
-                      normalizeUnifiedStreamValue(sensor_name, meas, value)
-                    )
+                sensor_name === 'TEROS12_VWC_ADJ' && meas === 'Volumetric Water Content'
+                  ? measDataArray.map((value) => normalizeUnifiedStreamValue(sensor_name, meas, value))
                   : measDataArray;
               const measData = createDataset(timestamp, normalizedData);
               newSensorChartData.labels = timestamp;
               newSensorChartData.datasets.push({
                 label: name + ` ${meas} (${units[idx]})`,
                 data: measData,
-                borderColor:
-                  meas_colors[
-                    (selectCounter * measurements.length + idx) %
-                      meas_colors.length
-                  ],
+                borderColor: meas_colors[(selectCounter * measurements.length + idx) % meas_colors.length],
                 borderWidth: 2,
                 fill: false,
                 yAxisID: axisIds[idx],
@@ -239,7 +221,7 @@ function UnifiedChart({
       })
       .catch((error) => {
         if (fetchGeneration !== fetchGenerationRef.current) return;
-        console.error("Error updating charts:", error);
+        console.error('Error updating charts:', error);
         setIsLoading(false);
       });
   }
@@ -334,8 +316,7 @@ function UnifiedChart({
     if (stream && liveData && liveData.length > 0) {
       const sensorMeasurements = liveData.filter((measurement) => {
         return (
-          matchesSensorStreamType(measurement.type, sensor_name) &&
-          cells.some((cell) => cell.id === measurement.cellId)
+          matchesSensorStreamType(measurement.type, sensor_name) && cells.some((cell) => cell.id === measurement.cellId)
         );
       });
 
@@ -362,19 +343,13 @@ function UnifiedChart({
 
           hasAnyData = true;
 
-          const sortedMeasurements = cellMeasurements.sort(
-            (a, b) => a.timestamp - b.timestamp
-          );
+          const sortedMeasurements = cellMeasurements.sort((a, b) => a.timestamp - b.timestamp);
 
           const timestamps = sortedMeasurements.map((m) => m.timestamp * 1000);
 
           measurements.forEach((meas, measIndex) => {
             const dataValues = sortedMeasurements.map((m) => {
-              const rawValue = extractUnifiedStreamValue(
-                sensor_name,
-                meas,
-                m.data
-              );
+              const rawValue = extractUnifiedStreamValue(sensor_name, meas, m.data);
               return normalizeUnifiedStreamValue(sensor_name, meas, rawValue);
             });
 
@@ -390,7 +365,7 @@ function UnifiedChart({
                 borderColor: meas_colors[selectCounter % meas_colors.length],
                 borderWidth: 2,
                 fill: false,
-                yAxisID: axisIds[measIndex] || "y",
+                yAxisID: axisIds[measIndex] || 'y',
                 radius: 2,
                 pointRadius: 1,
               });
@@ -406,17 +381,7 @@ function UnifiedChart({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    stream,
-    liveData,
-    cells,
-    processedData,
-    type,
-    sensor_name,
-    measurements,
-    units,
-    axisIds,
-  ]);
+  }, [stream, liveData, cells, processedData, type, sensor_name, measurements, units, axisIds]);
 
   useEffect(() => {
     if (!stream && centralHistoricalActive && historicalLoading) {
@@ -443,26 +408,14 @@ function UnifiedChart({
     };
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    cells,
-    stream,
-    resample,
-    startDate,
-    endDate,
-    cellSensorsById,
-    historicalSensorByKey,
-    centralHistoricalActive,
-    historicalLoading,
-  ]);
+  }, [cells, stream, resample, startDate, endDate, cellSensorsById, historicalSensorByKey, centralHistoricalActive, historicalLoading]);
 
   const handleResampleChange = (newResample) => {
     if (onResampleChange) onResampleChange(newResample);
     else setLocalResample(newResample);
   };
 
-  const hasRenderableData = sensorChartData.datasets.some(
-    (ds) => Array.isArray(ds.data) && ds.data.length > 0
-  );
+  const hasRenderableData = sensorChartData.datasets.some((ds) => Array.isArray(ds.data) && ds.data.length > 0);
 
   // Notify parent component when data status changes
   useEffect(() => {
@@ -492,7 +445,7 @@ function UnifiedChart({
   }
 
   return (
-    <Box sx={{ height: "100%", width: "100%", minWidth: 0, minHeight: 0 }}>
+    <Box sx={{ height: '100%', width: '100%', minWidth: 0, minHeight: 0 }}>
       <UniversalChart
         data={sensorChartData}
         stream={stream}
@@ -530,7 +483,7 @@ UnifiedChart.propTypes = {
   historicalSensorByKey: PropTypes.object,
   centralHistoricalActive: PropTypes.bool,
   historicalLoading: PropTypes.bool,
-  resample: PropTypes.oneOf(["none", "hour", "day"]),
+  resample: PropTypes.oneOf(['none', 'hour', 'day']),
   onResampleChange: PropTypes.func,
 };
 

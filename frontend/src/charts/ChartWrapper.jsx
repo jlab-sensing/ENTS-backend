@@ -1,24 +1,17 @@
-import { React, useEffect, useRef, useState } from "react";
-import PropTypes from "prop-types";
-import Modal from "@mui/material/Modal";
-import Fade from "@mui/material/Fade";
-import {
-  Box,
-  ToggleButton,
-  Tooltip,
-  Menu,
-  MenuItem,
-  ListItemText,
-} from "@mui/material";
-import zoom from "../assets/zoom.svg";
-import reset from "../assets/reset.svg";
-import pan from "../assets/pan.svg";
-import FullscreenExit from "../assets/minimize.svg";
-import Fullscreen from "../assets/maximize.svg";
-import zoomIn from "../assets/zoom-in.svg";
-import zoomOut from "../assets/zoom-out.svg";
-import downsample from "../assets/downsample.svg";
-import downloadIcon from "../assets/download.svg";
+import { React, useEffect, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
+import Modal from '@mui/material/Modal';
+import Fade from '@mui/material/Fade';
+import { Box, ToggleButton, Tooltip, Menu, MenuItem, ListItemText } from '@mui/material';
+import zoom from '../assets/zoom.svg';
+import reset from '../assets/reset.svg';
+import pan from '../assets/pan.svg';
+import FullscreenExit from '../assets/minimize.svg';
+import Fullscreen from '../assets/maximize.svg';
+import zoomIn from '../assets/zoom-in.svg';
+import zoomOut from '../assets/zoom-out.svg';
+import downsample from '../assets/downsample.svg';
+import downloadIcon from '../assets/download.svg';
 
 import {
   Chart as ChartJS,
@@ -29,31 +22,15 @@ import {
   Tooltip as chartTooltip,
   Legend,
   TimeScale,
-} from "chart.js";
-import "chartjs-adapter-luxon";
-import zoomPlugin from "chartjs-plugin-zoom";
-import { Line } from "react-chartjs-2";
-import usePrevious from "../hooks/usePrevious";
-ChartJS.register(
-  LineController,
-  LineElement,
-  PointElement,
-  LinearScale,
-  chartTooltip,
-  Legend,
-  TimeScale,
-  zoomPlugin
-);
+} from 'chart.js';
+import 'chartjs-adapter-luxon';
+import zoomPlugin from 'chartjs-plugin-zoom';
+import { Line } from 'react-chartjs-2';
+import usePrevious from '../hooks/usePrevious';
+ChartJS.register(LineController, LineElement, PointElement, LinearScale, chartTooltip, Legend, TimeScale, zoomPlugin);
 
 //** Wrapper for chart functionality and state */
-function ChartWrapper({
-  id,
-  data,
-  options,
-  stream,
-  onResampleChange,
-  resample = "hour",
-}) {
+function ChartWrapper({ id, data, options, stream, onResampleChange, resample = 'hour' }) {
   const [resetSelected] = useState(false);
   const [zoomSelected, setZoomSelected] = useState(false);
   const [panSelected, setPanSelected] = useState(true);
@@ -86,7 +63,7 @@ function ChartWrapper({
         [axisMin]: chart.scales[axis].options.min,
         [axisMax]: chart.scales[axis].options.max,
       }),
-      {}
+      {},
     );
     return axesWithScale;
   }
@@ -108,22 +85,20 @@ function ChartWrapper({
       ...options,
       // Disable animations when streaming
       animation: stream ? false : options.animation,
-      animations: stream
-        ? { x: { duration: 0 }, y: { duration: 0 } }
-        : options.animations,
+      animations: stream ? { x: { duration: 0 }, y: { duration: 0 } } : options.animations,
       plugins: {
         zoom: {
           zoom: {
             drag: {
               enabled: zoomSelected,
             },
-            mode: "x",
-            scaleMode: "x",
+            mode: 'x',
+            scaleMode: 'x',
             onZoomComplete,
           },
           pan: {
             enabled: panSelected,
-            mode: "xy",
+            mode: 'xy',
             onPanComplete,
           },
         },
@@ -155,7 +130,7 @@ function ChartWrapper({
   const globalChartOpts = {
     interaction: {
       intersect: false,
-      mode: "index",
+      mode: 'index',
     },
   };
 
@@ -279,11 +254,9 @@ function ChartWrapper({
 
   const handleExportChart = () => {
     if (chartRef.current) {
-      const link = document.createElement("a");
+      const link = document.createElement('a');
       link.href = chartRef.current.toBase64Image();
-      link.download = `chart-${id}-${
-        new Date().toISOString().split("T")[0]
-      }.png`;
+      link.download = `chart-${id}-${new Date().toISOString().split('T')[0]}.png`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -293,25 +266,17 @@ function ChartWrapper({
   return (
     <Box
       sx={{
-        display: "flex",
+        display: 'flex',
         gap: 1,
-        height: "100%",
-        width: "100%",
+        height: '100%',
+        width: '100%',
         minWidth: 0,
-        alignItems: "stretch",
+        alignItems: 'stretch',
       }}
     >
-      <Box
-        sx={{
-          flex: 1,
-          minWidth: 0,
-          minHeight: 0,
-          height: "100%",
-          position: "relative",
-        }}
-      >
+      <Box sx={{ flex: 1, minWidth: 0, minHeight: 0, height: '100%', position: 'relative' }}>
         <Line
-          data-testid="chart-container"
+          data-testid='chart-container'
           key={id}
           ref={chartRef}
           data={data}
@@ -321,21 +286,21 @@ function ChartWrapper({
       </Box>
       <Box
         sx={{
-          display: "flex",
-          flexDirection: "column",
+          display: 'flex',
+          flexDirection: 'column',
           gap: 0.5,
           flexShrink: 0,
         }}
       >
         <Tooltip
-          title="Reset"
-          placement="bottom"
+          title='Reset'
+          placement='bottom'
           disableInteractive
           slotProps={{
             popper: {
               modifiers: [
                 {
-                  name: "offset",
+                  name: 'offset',
                   options: {
                     offset: [0, -11],
                   },
@@ -347,14 +312,10 @@ function ChartWrapper({
           <ToggleButton
             value={resetSelected}
             onClick={handleResetZoom}
-            variant="outlined"
-            sx={{ width: "32px", height: "32px" }}
+            variant='outlined'
+            sx={{ width: '32px', height: '32px' }}
           >
-            <Box
-              component="img"
-              src={reset}
-              sx={{ width: "16px", height: "16px" }}
-            ></Box>
+            <Box component='img' src={reset} sx={{ width: '16px', height: '16px' }}></Box>
           </ToggleButton>
         </Tooltip>
 
@@ -362,14 +323,14 @@ function ChartWrapper({
         {!stream && (
           <>
             <Tooltip
-              title="Zoom"
-              placement="bottom"
+              title='Zoom'
+              placement='bottom'
               disableInteractive
               slotProps={{
                 popper: {
                   modifiers: [
                     {
-                      name: "offset",
+                      name: 'offset',
                       options: {
                         offset: [0, -11],
                       },
@@ -382,24 +343,20 @@ function ChartWrapper({
                 value={zoomSelected}
                 selected={zoomSelected}
                 onClick={handleToggleZoom}
-                sx={{ width: "32px", height: "32px" }}
+                sx={{ width: '32px', height: '32px' }}
               >
-                <Box
-                  component="img"
-                  src={zoom}
-                  sx={{ width: "16px", height: "16px" }}
-                ></Box>
+                <Box component='img' src={zoom} sx={{ width: '16px', height: '16px' }}></Box>
               </ToggleButton>
             </Tooltip>
             <Tooltip
-              title="Pan"
-              placement="bottom"
+              title='Pan'
+              placement='bottom'
               disableInteractive
               slotProps={{
                 popper: {
                   modifiers: [
                     {
-                      name: "offset",
+                      name: 'offset',
                       options: {
                         offset: [0, -11],
                       },
@@ -412,24 +369,41 @@ function ChartWrapper({
                 value={panSelected}
                 selected={panSelected}
                 onClick={handleTogglePan}
-                sx={{ width: "32px", height: "32px" }}
+                sx={{ width: '32px', height: '32px' }}
               >
-                <Box
-                  component="img"
-                  src={pan}
-                  sx={{ width: "16px", height: "16px" }}
-                ></Box>
+                <Box component='img' src={pan} sx={{ width: '16px', height: '16px' }}></Box>
               </ToggleButton>
             </Tooltip>
             <Tooltip
-              title="Zoom In"
-              placement="bottom"
+              title='Zoom In'
+              placement='bottom'
               disableInteractive
               slotProps={{
                 popper: {
                   modifiers: [
                     {
-                      name: "offset",
+                      name: 'offset',
+                      options: {
+                        offset: [0, -11],
+                      },
+                    },
+                  ],
+                },
+              }}
+            >
+              <ToggleButton value={false} onClick={handleZoomIn} sx={{ width: '32px', height: '32px' }}>
+                <Box component='img' src={zoomIn} sx={{ width: '16px', height: '16px' }}></Box>
+              </ToggleButton>
+            </Tooltip>
+            <Tooltip
+              title='Zoom Out'
+              placement='bottom'
+              disableInteractive
+              slotProps={{
+                popper: {
+                  modifiers: [
+                    {
+                      name: 'offset',
                       options: {
                         offset: [0, -11],
                       },
@@ -440,55 +414,22 @@ function ChartWrapper({
             >
               <ToggleButton
                 value={false}
-                onClick={handleZoomIn}
-                sx={{ width: "32px", height: "32px" }}
-              >
-                <Box
-                  component="img"
-                  src={zoomIn}
-                  sx={{ width: "16px", height: "16px" }}
-                ></Box>
-              </ToggleButton>
-            </Tooltip>
-            <Tooltip
-              title="Zoom Out"
-              placement="bottom"
-              disableInteractive
-              slotProps={{
-                popper: {
-                  modifiers: [
-                    {
-                      name: "offset",
-                      options: {
-                        offset: [0, -11],
-                      },
-                    },
-                  ],
-                },
-              }}
-            >
-              <ToggleButton
-                value={false}
-                variant="contained"
+                variant='contained'
                 onClick={handleZoomOut}
-                sx={{ width: "32px", height: "32px" }}
+                sx={{ width: '32px', height: '32px' }}
               >
-                <Box
-                  component="img"
-                  src={zoomOut}
-                  sx={{ width: "16px", height: "16px" }}
-                ></Box>
+                <Box component='img' src={zoomOut} sx={{ width: '16px', height: '16px' }}></Box>
               </ToggleButton>
             </Tooltip>
             <Tooltip
-              title="Downsample"
-              placement="bottom"
+              title='Downsample'
+              placement='bottom'
               disableInteractive
               slotProps={{
                 popper: {
                   modifiers: [
                     {
-                      name: "offset",
+                      name: 'offset',
                       options: {
                         offset: [0, -11],
                       },
@@ -497,17 +438,8 @@ function ChartWrapper({
                 },
               }}
             >
-              <ToggleButton
-                value={false}
-                variant="contained"
-                onClick={handleResampleClick}
-                sx={{ width: "32px", height: "32px" }}
-              >
-                <Box
-                  component="img"
-                  src={downsample}
-                  sx={{ width: "16px", height: "16px" }}
-                ></Box>
+              <ToggleButton value={false} variant='contained' onClick={handleResampleClick} sx={{ width: '32px', height: '32px' }}>
+                <Box component='img' src={downsample} sx={{ width: '16px', height: '16px' }}></Box>
               </ToggleButton>
             </Tooltip>
             <Menu
@@ -515,42 +447,33 @@ function ChartWrapper({
               open={Boolean(resampleAnchor)}
               onClose={handleResampleClose}
               anchorOrigin={{
-                vertical: "bottom",
-                horizontal: "right",
+                vertical: 'bottom',
+                horizontal: 'right',
               }}
               transformOrigin={{
-                vertical: "top",
-                horizontal: "right",
+                vertical: 'top',
+                horizontal: 'right',
               }}
             >
-              <MenuItem
-                onClick={() => handleResampleSelect("none")}
-                selected={selectedResample === "none"}
-              >
+              <MenuItem onClick={() => handleResampleSelect('none')} selected={selectedResample === 'none'}>
                 <ListItemText>None</ListItemText>
               </MenuItem>
-              <MenuItem
-                onClick={() => handleResampleSelect("hour")}
-                selected={selectedResample === "hour"}
-              >
+              <MenuItem onClick={() => handleResampleSelect('hour')} selected={selectedResample === 'hour'}>
                 <ListItemText>Hourly</ListItemText>
               </MenuItem>
-              <MenuItem
-                onClick={() => handleResampleSelect("day")}
-                selected={selectedResample === "day"}
-              >
+              <MenuItem onClick={() => handleResampleSelect('day')} selected={selectedResample === 'day'}>
                 <ListItemText>Daily</ListItemText>
               </MenuItem>
             </Menu>
             <Tooltip
-              title="Export Chart"
-              placement="bottom"
+              title='Export Chart'
+              placement='bottom'
               disableInteractive
               slotProps={{
                 popper: {
                   modifiers: [
                     {
-                      name: "offset",
+                      name: 'offset',
                       options: {
                         offset: [0, -11],
                       },
@@ -559,30 +482,22 @@ function ChartWrapper({
                 },
               }}
             >
-              <ToggleButton
-                value={false}
-                onClick={handleExportChart}
-                sx={{ width: "32px", height: "32px" }}
-              >
-                <Box
-                  component="img"
-                  src={downloadIcon}
-                  sx={{ width: "20px", height: "20px" }}
-                ></Box>
+              <ToggleButton value={false} onClick={handleExportChart} sx={{ width: '32px', height: '32px' }}>
+                <Box component='img' src={downloadIcon} sx={{ width: '20px', height: '20px' }}></Box>
               </ToggleButton>
             </Tooltip>
           </>
         )}
 
         <Tooltip
-          title="Fullscreen"
-          placement="bottom"
+          title='Fullscreen'
+          placement='bottom'
           disableInteractive
           slotProps={{
             popper: {
               modifiers: [
                 {
-                  name: "offset",
+                  name: 'offset',
                   options: {
                     offset: [0, -11],
                   },
@@ -591,41 +506,27 @@ function ChartWrapper({
             },
           }}
         >
-          <ToggleButton
-            value={false}
-            selected={false}
-            onClick={handleOpen}
-            sx={{ width: "32px", height: "32px" }}
-          >
-            <Box
-              component="img"
-              src={Fullscreen}
-              sx={{ width: "16px", height: "16px" }}
-            ></Box>
+          <ToggleButton value={false} selected={false} onClick={handleOpen} sx={{ width: '32px', height: '32px' }}>
+            <Box component='img' src={Fullscreen} sx={{ width: '16px', height: '16px' }}></Box>
           </ToggleButton>
         </Tooltip>
-        <Modal
-          data-testid="fullscreen-modal"
-          open={open}
-          onClose={handleClose}
-          closeAfterTransition
-        >
+        <Modal data-testid='fullscreen-modal' open={open} onClose={handleClose} closeAfterTransition>
           <Fade in={open}>
             <Box
               sx={{
-                position: "absolute",
-                bgcolor: "white",
-                display: "flex",
-                height: "100vh",
-                width: "100vw",
+                position: 'absolute',
+                bgcolor: 'white',
+                display: 'flex',
+                height: '100vh',
+                width: '100vw',
               }}
             >
               <Box
                 sx={{
-                  width: "90%",
-                  heigh: "100%",
-                  py: "2.5%",
-                  paddingLeft: "2.5%",
+                  width: '90%',
+                  heigh: '100%',
+                  py: '2.5%',
+                  paddingLeft: '2.5%',
                 }}
               >
                 <Line
@@ -638,21 +539,21 @@ function ChartWrapper({
               </Box>
               <Box
                 sx={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "1%",
-                  padding: "2.5%",
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '1%',
+                  padding: '2.5%',
                 }}
               >
                 <Tooltip
-                  title="Reset"
-                  placement="bottom"
+                  title='Reset'
+                  placement='bottom'
                   disableInteractive
                   slotProps={{
                     popper: {
                       modifiers: [
                         {
-                          name: "offset",
+                          name: 'offset',
                           options: {
                             offset: [0, -11],
                           },
@@ -661,29 +562,21 @@ function ChartWrapper({
                     },
                   }}
                 >
-                  <ToggleButton
-                    value={resetSelected}
-                    onClick={handleResetZoom}
-                    variant="outlined"
-                  >
-                    <Box
-                      component="img"
-                      src={reset}
-                      sx={{ width: "20px", height: "20px" }}
-                    ></Box>
+                  <ToggleButton value={resetSelected} onClick={handleResetZoom} variant='outlined'>
+                    <Box component='img' src={reset} sx={{ width: '20px', height: '20px' }}></Box>
                   </ToggleButton>
                 </Tooltip>
                 {/* Show additional controls only when not streaming */}
                 {!stream && (
                   <Tooltip
-                    title="Zoom"
-                    placement="bottom"
+                    title='Zoom'
+                    placement='bottom'
                     disableInteractive
                     slotProps={{
                       popper: {
                         modifiers: [
                           {
-                            name: "offset",
+                            name: 'offset',
                             options: {
                               offset: [0, -11],
                             },
@@ -692,30 +585,22 @@ function ChartWrapper({
                       },
                     }}
                   >
-                    <ToggleButton
-                      value={zoomSelected}
-                      selected={zoomSelected}
-                      onClick={handleToggleZoom}
-                    >
-                      <Box
-                        component="img"
-                        src={zoom}
-                        sx={{ width: "20px", height: "20px" }}
-                      ></Box>
+                    <ToggleButton value={zoomSelected} selected={zoomSelected} onClick={handleToggleZoom}>
+                      <Box component='img' src={zoom} sx={{ width: '20px', height: '20px' }}></Box>
                     </ToggleButton>
                   </Tooltip>
                 )}
                 {!stream && (
                   <>
                     <Tooltip
-                      title="Pan"
-                      placement="bottom"
+                      title='Pan'
+                      placement='bottom'
                       disableInteractive
                       slotProps={{
                         popper: {
                           modifiers: [
                             {
-                              name: "offset",
+                              name: 'offset',
                               options: {
                                 offset: [0, -11],
                               },
@@ -724,27 +609,19 @@ function ChartWrapper({
                         },
                       }}
                     >
-                      <ToggleButton
-                        value={panSelected}
-                        selected={panSelected}
-                        onClick={handleTogglePan}
-                      >
-                        <Box
-                          component="img"
-                          src={pan}
-                          sx={{ width: "20px", height: "20px" }}
-                        ></Box>
+                      <ToggleButton value={panSelected} selected={panSelected} onClick={handleTogglePan}>
+                        <Box component='img' src={pan} sx={{ width: '20px', height: '20px' }}></Box>
                       </ToggleButton>
                     </Tooltip>
                     <Tooltip
-                      title="Zoom In"
-                      placement="bottom"
+                      title='Zoom In'
+                      placement='bottom'
                       disableInteractive
                       slotProps={{
                         popper: {
                           modifiers: [
                             {
-                              name: "offset",
+                              name: 'offset',
                               options: {
                                 offset: [0, -11],
                               },
@@ -754,22 +631,18 @@ function ChartWrapper({
                       }}
                     >
                       <ToggleButton value={false} onClick={handleZoomIn}>
-                        <Box
-                          component="img"
-                          src={zoomIn}
-                          sx={{ width: "20px", height: "20px" }}
-                        ></Box>
+                        <Box component='img' src={zoomIn} sx={{ width: '20px', height: '20px' }}></Box>
                       </ToggleButton>
                     </Tooltip>
                     <Tooltip
-                      title="Zoom Out"
-                      placement="bottom"
+                      title='Zoom Out'
+                      placement='bottom'
                       disableInteractive
                       slotProps={{
                         popper: {
                           modifiers: [
                             {
-                              name: "offset",
+                              name: 'offset',
                               options: {
                                 offset: [0, -11],
                               },
@@ -778,27 +651,19 @@ function ChartWrapper({
                         },
                       }}
                     >
-                      <ToggleButton
-                        value={false}
-                        variant="contained"
-                        onClick={handleZoomOut}
-                      >
-                        <Box
-                          component="img"
-                          src={zoomOut}
-                          sx={{ width: "20px", height: "20px" }}
-                        ></Box>
+                      <ToggleButton value={false} variant='contained' onClick={handleZoomOut}>
+                        <Box component='img' src={zoomOut} sx={{ width: '20px', height: '20px' }}></Box>
                       </ToggleButton>
                     </Tooltip>
                     <Tooltip
-                      title="Downsample"
-                      placement="bottom"
+                      title='Downsample'
+                      placement='bottom'
                       disableInteractive
                       slotProps={{
                         popper: {
                           modifiers: [
                             {
-                              name: "offset",
+                              name: 'offset',
                               options: {
                                 offset: [0, -11],
                               },
@@ -807,16 +672,8 @@ function ChartWrapper({
                         },
                       }}
                     >
-                      <ToggleButton
-                        value={false}
-                        variant="contained"
-                        onClick={handleResampleClick}
-                      >
-                        <Box
-                          component="img"
-                          src={downsample}
-                          sx={{ width: "20px", height: "20px" }}
-                        ></Box>
+                      <ToggleButton value={false} variant='contained' onClick={handleResampleClick}>
+                        <Box component='img' src={downsample} sx={{ width: '20px', height: '20px' }}></Box>
                       </ToggleButton>
                     </Tooltip>
                     <Menu
@@ -824,42 +681,33 @@ function ChartWrapper({
                       open={Boolean(resampleAnchor)}
                       onClose={handleResampleClose}
                       anchorOrigin={{
-                        vertical: "bottom",
-                        horizontal: "right",
+                        vertical: 'bottom',
+                        horizontal: 'right',
                       }}
                       transformOrigin={{
-                        vertical: "top",
-                        horizontal: "right",
+                        vertical: 'top',
+                        horizontal: 'right',
                       }}
                     >
-                      <MenuItem
-                        onClick={() => handleResampleSelect("none")}
-                        selected={selectedResample === "none"}
-                      >
+                      <MenuItem onClick={() => handleResampleSelect('none')} selected={selectedResample === 'none'}>
                         <ListItemText>None</ListItemText>
                       </MenuItem>
-                      <MenuItem
-                        onClick={() => handleResampleSelect("hour")}
-                        selected={selectedResample === "hour"}
-                      >
+                      <MenuItem onClick={() => handleResampleSelect('hour')} selected={selectedResample === 'hour'}>
                         <ListItemText>Hourly</ListItemText>
                       </MenuItem>
-                      <MenuItem
-                        onClick={() => handleResampleSelect("day")}
-                        selected={selectedResample === "day"}
-                      >
+                      <MenuItem onClick={() => handleResampleSelect('day')} selected={selectedResample === 'day'}>
                         <ListItemText>Daily</ListItemText>
                       </MenuItem>
                     </Menu>
                     <Tooltip
-                      title="Export Chart"
-                      placement="bottom"
+                      title='Export Chart'
+                      placement='bottom'
                       disableInteractive
                       slotProps={{
                         popper: {
                           modifiers: [
                             {
-                              name: "offset",
+                              name: 'offset',
                               options: {
                                 offset: [0, -11],
                               },
@@ -869,25 +717,21 @@ function ChartWrapper({
                       }}
                     >
                       <ToggleButton value={false} onClick={handleExportChart}>
-                        <Box
-                          component="img"
-                          src={downloadIcon}
-                          sx={{ width: "20px", height: "20px" }}
-                        ></Box>
+                        <Box component='img' src={downloadIcon} sx={{ width: '20px', height: '20px' }}></Box>
                       </ToggleButton>
                     </Tooltip>
                   </>
                 )}
 
                 <Tooltip
-                  title="Windowed"
-                  placement="bottom"
+                  title='Windowed'
+                  placement='bottom'
                   disableInteractive
                   slotProps={{
                     popper: {
                       modifiers: [
                         {
-                          name: "offset",
+                          name: 'offset',
                           options: {
                             offset: [0, -11],
                           },
@@ -896,16 +740,8 @@ function ChartWrapper({
                     },
                   }}
                 >
-                  <ToggleButton
-                    value={false}
-                    selected={false}
-                    onClick={handleClose}
-                  >
-                    <Box
-                      component="img"
-                      src={FullscreenExit}
-                      sx={{ width: "20px", height: "20px" }}
-                    ></Box>
+                  <ToggleButton value={false} selected={false} onClick={handleClose}>
+                    <Box component='img' src={FullscreenExit} sx={{ width: '20px', height: '20px' }}></Box>
                   </ToggleButton>
                 </Tooltip>
               </Box>
@@ -924,5 +760,5 @@ ChartWrapper.propTypes = {
   options: PropTypes.object,
   stream: PropTypes.bool,
   onResampleChange: PropTypes.func,
-  resample: PropTypes.oneOf(["none", "hour", "day"]),
+  resample: PropTypes.oneOf(['none', 'hour', 'day']),
 };

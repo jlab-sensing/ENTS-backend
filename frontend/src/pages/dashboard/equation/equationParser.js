@@ -1,5 +1,5 @@
 /* eslint-disable no-use-before-define -- parser helpers are mutually recursive */
-import { resolveStreamSpec } from "./equationStreams";
+import { resolveStreamSpec } from './equationStreams';
 
 /**
  * @typedef {'number' | 'stream' | 'unary' | 'binary'} AstNodeType
@@ -22,14 +22,14 @@ import { resolveStreamSpec } from "./equationStreams";
  */
 export function validateEquationExpression(expression) {
   const trimmed = expression?.trim();
-  if (!trimmed) return "Expression is required";
+  if (!trimmed) return 'Expression is required';
 
   try {
     const tokens = tokenize(trimmed);
     parseExpression(tokens);
     return null;
   } catch (err) {
-    return err.message || "Invalid expression";
+    return err.message || 'Invalid expression';
   }
 }
 
@@ -93,7 +93,7 @@ function tokenize(input) {
         if (!resolveStreamSpec(cellMatch[2])) {
           throw new Error(`Unknown sensor stream "${cellMatch[2]}"`);
         }
-        tokens.push({ type: "stream", ref });
+        tokens.push({ type: 'stream', ref });
         i += ref.length;
         continue;
       }
@@ -106,22 +106,22 @@ function tokenize(input) {
       }
       const value = Number(num);
       if (Number.isNaN(value)) throw new Error(`Invalid number "${num}"`);
-      tokens.push({ type: "number", value });
+      tokens.push({ type: 'number', value });
       continue;
     }
 
     if (/[a-zA-Z]/.test(ch)) {
-      throw new Error("Use cell:stream tokens like 1:vwc (not bare names)");
+      throw new Error('Use cell:stream tokens like 1:vwc (not bare names)');
     }
 
-    if (ch === "(" || ch === ")") {
+    if (ch === '(' || ch === ')') {
       tokens.push({ type: ch });
       i += 1;
       continue;
     }
 
-    if ("+-*/^".includes(ch)) {
-      tokens.push({ type: "operator", value: ch });
+    if ('+-*/^'.includes(ch)) {
+      tokens.push({ type: 'operator', value: ch });
       i += 1;
       continue;
     }
@@ -146,7 +146,7 @@ function parseExpression(tokens) {
   function consume(expectedType) {
     const token = tokens[pos];
     if (!token || token.type !== expectedType) {
-      throw new Error("Invalid expression syntax");
+      throw new Error('Invalid expression syntax');
     }
     pos += 1;
     return token;
@@ -154,69 +154,63 @@ function parseExpression(tokens) {
 
   function parsePrimary() {
     const token = peek();
-    if (!token) throw new Error("Unexpected end of expression");
+    if (!token) throw new Error('Unexpected end of expression');
 
-    if (token.type === "number") {
-      consume("number");
-      return { type: "number", value: token.value };
+    if (token.type === 'number') {
+      consume('number');
+      return { type: 'number', value: token.value };
     }
 
-    if (token.type === "stream") {
-      consume("stream");
-      return { type: "stream", ref: token.ref };
+    if (token.type === 'stream') {
+      consume('stream');
+      return { type: 'stream', ref: token.ref };
     }
 
-    if (token.type === "(") {
-      consume("(");
+    if (token.type === '(') {
+      consume('(');
       const node = parseAddSub();
-      if (peek()?.type !== ")") throw new Error("Missing closing parenthesis");
-      consume(")");
+      if (peek()?.type !== ')') throw new Error('Missing closing parenthesis');
+      consume(')');
       return node;
     }
 
-    if (token.type === "operator" && token.value === "-") {
-      consume("operator");
-      return { type: "unary", op: "-", arg: parsePrimary() };
+    if (token.type === 'operator' && token.value === '-') {
+      consume('operator');
+      return { type: 'unary', op: '-', arg: parsePrimary() };
     }
 
-    throw new Error("Invalid expression syntax");
+    throw new Error('Invalid expression syntax');
   }
 
   function parsePower() {
     let node = parsePrimary();
-    while (peek()?.type === "operator" && peek().value === "^") {
-      consume("operator");
-      node = { type: "binary", op: "^", left: node, right: parsePrimary() };
+    while (peek()?.type === 'operator' && peek().value === '^') {
+      consume('operator');
+      node = { type: 'binary', op: '^', left: node, right: parsePrimary() };
     }
     return node;
   }
 
   function parseMulDiv() {
     let node = parsePower();
-    while (
-      peek()?.type === "operator" &&
-      (peek().value === "*" || peek().value === "/")
-    ) {
-      const op = consume("operator").value;
-      node = { type: "binary", op, left: node, right: parsePower() };
+    while (peek()?.type === 'operator' && (peek().value === '*' || peek().value === '/')) {
+      const op = consume('operator').value;
+      node = { type: 'binary', op, left: node, right: parsePower() };
     }
     return node;
   }
 
   function parseAddSub() {
     let node = parseMulDiv();
-    while (
-      peek()?.type === "operator" &&
-      (peek().value === "+" || peek().value === "-")
-    ) {
-      const op = consume("operator").value;
-      node = { type: "binary", op, left: node, right: parseMulDiv() };
+    while (peek()?.type === 'operator' && (peek().value === '+' || peek().value === '-')) {
+      const op = consume('operator').value;
+      node = { type: 'binary', op, left: node, right: parseMulDiv() };
     }
     return node;
   }
 
   const ast = parseAddSub();
-  if (pos !== tokens.length) throw new Error("Invalid expression syntax");
+  if (pos !== tokens.length) throw new Error('Invalid expression syntax');
   return ast;
 }
 
@@ -227,32 +221,32 @@ function parseExpression(tokens) {
  */
 function evalAst(node, env) {
   switch (node.type) {
-    case "number":
+    case 'number':
       return node.value ?? null;
-    case "stream": {
+    case 'stream': {
       const value = env[node.ref];
       if (value == null || Number.isNaN(value)) return null;
       return value;
     }
-    case "unary": {
+    case 'unary': {
       const arg = evalAst(node.arg, env);
       if (arg == null) return null;
-      return node.op === "-" ? -arg : arg;
+      return node.op === '-' ? -arg : arg;
     }
-    case "binary": {
+    case 'binary': {
       const left = evalAst(node.left, env);
       const right = evalAst(node.right, env);
       if (left == null || right == null) return null;
       switch (node.op) {
-        case "+":
+        case '+':
           return left + right;
-        case "-":
+        case '-':
           return left - right;
-        case "*":
+        case '*':
           return left * right;
-        case "/":
+        case '/':
           return right === 0 ? null : left / right;
-        case "^":
+        case '^':
           return Math.pow(left, right);
         default:
           return null;

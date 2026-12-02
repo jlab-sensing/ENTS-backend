@@ -10,12 +10,12 @@ export const chartPlugins = {
       drag: {
         enabled: false,
       },
-      mode: "x",
-      scaleMode: "x",
+      mode: 'x',
+      scaleMode: 'x',
     },
     pan: {
       enabled: false,
-      mode: "xy",
+      mode: 'xy',
     },
   },
 };

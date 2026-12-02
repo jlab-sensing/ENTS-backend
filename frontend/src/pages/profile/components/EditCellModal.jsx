@@ -1,19 +1,12 @@
-import React, { useState, useEffect } from "react";
-import {
-  Modal,
-  Box,
-  Typography,
-  Button,
-  IconButton,
-  TextField,
-} from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
-import { useOutletContext } from "react-router-dom";
-import { updateCell } from "../../../services/cell";
-import { useCellTags, useAssignCellTags } from "../../../services/tag";
-import TagSelector from "../../../components/TagSelector";
-import PropTypes from "prop-types";
-import useAuth from "../../../auth/hooks/useAuth";
+import React, { useState, useEffect } from 'react';
+import { Modal, Box, Typography, Button, IconButton, TextField } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
+import { useOutletContext } from 'react-router-dom';
+import { updateCell } from '../../../services/cell';
+import { useCellTags, useAssignCellTags } from '../../../services/tag';
+import TagSelector from '../../../components/TagSelector';
+import PropTypes from 'prop-types';
+import useAuth from '../../../auth/hooks/useAuth';
 
 function EditCellModal({ cell }) {
   const data = useOutletContext();
@@ -54,11 +47,7 @@ function EditCellModal({ cell }) {
 
     try {
       // Update cell data
-      const cellResponse = await updateCell(
-        cell.id,
-        formData,
-        auth?.accessToken
-      );
+      const cellResponse = await updateCell(cell.id, formData, auth?.accessToken);
 
       // Update cell tags
       const tagIds = selectedTags.map((tag) => tag.id);
@@ -67,7 +56,7 @@ function EditCellModal({ cell }) {
       setResponse(cellResponse);
       refetch();
     } catch (err) {
-      console.error("Edit failed:", err);
+      console.error('Edit failed:', err);
     } finally {
       setSubmitting(false);
     }
@@ -77,35 +66,28 @@ function EditCellModal({ cell }) {
     <>
       {/* copied account edit profile button styling */}
       <Button
-        variant="contained"
+        variant='contained'
         onClick={handleOpen}
-        sx={{
-          backgroundColor: "#588157",
-          "&:hover": { backgroundColor: "#3a5a40" },
-        }}
+        sx={{ backgroundColor: '#588157', '&:hover': { backgroundColor: '#3a5a40' } }}
       >
         Edit
       </Button>
 
-      <Modal
-        open={isOpen}
-        onClose={handleClose}
-        aria-labelledby="edit-cell-modal-title"
-      >
+      <Modal open={isOpen} onClose={handleClose} aria-labelledby='edit-cell-modal-title'>
         <Box
           sx={{
-            position: "absolute",
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
             width: 450,
-            bgcolor: "white",
-            borderRadius: "12px",
-            boxShadow: "0 8px 32px rgba(0, 0, 0, 0.12)",
-            border: "none",
-            overflow: "hidden",
+            bgcolor: 'white',
+            borderRadius: '12px',
+            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12)',
+            border: 'none',
+            overflow: 'hidden',
           }}
-          component="form"
+          component='form'
           onSubmit={(e) => {
             e.preventDefault();
             handleSubmit();
@@ -116,41 +98,41 @@ function EditCellModal({ cell }) {
               {/* Header Section */}
               <Box
                 sx={{
-                  backgroundColor: "#588157",
-                  padding: "1.5rem 2rem",
-                  position: "relative",
+                  backgroundColor: '#588157',
+                  padding: '1.5rem 2rem',
+                  position: 'relative',
                   mb: 0,
                 }}
               >
                 <IconButton
                   sx={{
-                    position: "absolute",
-                    top: "0.75rem",
-                    right: "0.75rem",
-                    color: "white",
-                    "&:hover": { backgroundColor: "rgba(255, 255, 255, 0.1)" },
+                    position: 'absolute',
+                    top: '0.75rem',
+                    right: '0.75rem',
+                    color: 'white',
+                    '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.1)' },
                   }}
-                  aria-label="close"
-                  size="small"
+                  aria-label='close'
+                  size='small'
                   onClick={handleClose}
                 >
-                  <CloseIcon fontSize="small" />
+                  <CloseIcon fontSize='small' />
                 </IconButton>
                 <Typography
-                  variant="h5"
-                  component="h2"
+                  variant='h5'
+                  component='h2'
                   sx={{
-                    color: "white",
+                    color: 'white',
                     fontWeight: 600,
-                    fontSize: "1.5rem",
+                    fontSize: '1.5rem',
                   }}
                 >
                   Edit Cell
                 </Typography>
                 <Typography
-                  variant="body2"
+                  variant='body2'
                   sx={{
-                    color: "rgba(255, 255, 255, 0.8)",
+                    color: 'rgba(255, 255, 255, 0.8)',
                     mt: 0.5,
                   }}
                 >
@@ -159,132 +141,112 @@ function EditCellModal({ cell }) {
               </Box>
 
               {/* Form Section */}
-              <Box sx={{ padding: "2rem" }}>
-                <Box
-                  sx={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "1.25rem",
-                  }}
-                >
+              <Box sx={{ padding: '2rem' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                   <TextField
-                    label="Cell Name"
-                    value={formData.name || ""}
-                    onChange={handleChange("name")}
+                    label='Cell Name'
+                    value={formData.name || ''}
+                    onChange={handleChange('name')}
                     fullWidth
                     required
                     error={!formData.name?.trim()}
-                    helperText={
-                      !formData.name?.trim() ? "Cell name is required" : ""
-                    }
+                    helperText={!formData.name?.trim() ? 'Cell name is required' : ''}
                     sx={{
-                      "& .MuiOutlinedInput-root": {
-                        borderRadius: "8px",
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: '8px',
                       },
                     }}
                   />
                   <TextField
-                    label="Location"
-                    value={formData.location || ""}
-                    onChange={handleChange("location")}
+                    label='Location'
+                    value={formData.location || ''}
+                    onChange={handleChange('location')}
                     fullWidth
                     required
                     error={!formData.location?.trim()}
-                    helperText={
-                      !formData.location?.trim() ? "Location is required" : ""
-                    }
-                    placeholder="e.g., North Campus Field"
+                    helperText={!formData.location?.trim() ? 'Location is required' : ''}
+                    placeholder='e.g., North Campus Field'
                     sx={{
-                      "& .MuiOutlinedInput-root": {
-                        borderRadius: "8px",
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: '8px',
                       },
                     }}
                   />
                   <TextField
-                    label="Latitude"
-                    value={formData.lat ?? ""}
-                    onChange={handleChange("lat")}
+                    label='Latitude'
+                    value={formData.lat ?? ''}
+                    onChange={handleChange('lat')}
                     fullWidth
                     required
-                    error={
-                      !formData.lat?.toString().trim() ||
-                      isNaN(Number(formData.lat))
-                    }
+                    error={!formData.lat?.toString().trim() || isNaN(Number(formData.lat))}
                     helperText={
                       !formData.lat?.toString().trim()
-                        ? "Latitude is required"
+                        ? 'Latitude is required'
                         : isNaN(Number(formData.lat))
-                        ? "Please enter a valid number"
-                        : ""
+                        ? 'Please enter a valid number'
+                        : ''
                     }
-                    placeholder="e.g., 36.9741"
+                    placeholder='e.g., 36.9741'
                     sx={{
-                      "& .MuiOutlinedInput-root": {
-                        borderRadius: "8px",
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: '8px',
                       },
                     }}
                   />
                   <TextField
-                    label="Longitude"
-                    value={formData.long ?? ""}
-                    onChange={handleChange("long")}
+                    label='Longitude'
+                    value={formData.long ?? ''}
+                    onChange={handleChange('long')}
                     fullWidth
                     required
-                    error={
-                      !formData.long?.toString().trim() ||
-                      isNaN(Number(formData.long))
-                    }
+                    error={!formData.long?.toString().trim() || isNaN(Number(formData.long))}
                     helperText={
                       !formData.long?.toString().trim()
-                        ? "Longitude is required"
+                        ? 'Longitude is required'
                         : isNaN(Number(formData.long))
-                        ? "Please enter a valid number"
-                        : ""
+                        ? 'Please enter a valid number'
+                        : ''
                     }
-                    placeholder="e.g., -122.0308"
+                    placeholder='e.g., -122.0308'
                     sx={{
-                      "& .MuiOutlinedInput-root": {
-                        borderRadius: "8px",
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: '8px',
                       },
                     }}
                   />
 
-                  <TagSelector
-                    selectedTags={selectedTags}
-                    onTagsChange={setSelectedTags}
-                    axiosPrivate={axiosPrivate}
-                  />
+                  <TagSelector selectedTags={selectedTags} onTagsChange={setSelectedTags} axiosPrivate={axiosPrivate} />
                 </Box>
 
                 {/* Action Buttons */}
                 <Box
                   sx={{
-                    display: "flex",
-                    gap: "0.75rem",
-                    justifyContent: "flex-end",
-                    mt: "2rem",
-                    pt: "1.5rem",
-                    borderTop: "1px solid #f0f0f0",
+                    display: 'flex',
+                    gap: '0.75rem',
+                    justifyContent: 'flex-end',
+                    mt: '2rem',
+                    pt: '1.5rem',
+                    borderTop: '1px solid #f0f0f0',
                   }}
                 >
                   <Button
-                    variant="outlined"
+                    variant='outlined'
                     onClick={handleClose}
                     disabled={isSubmitting}
                     sx={{
-                      borderColor: "#ddd",
-                      color: "#666",
-                      "&:hover": {
-                        borderColor: "#bbb",
-                        backgroundColor: "#f5f5f5",
+                      borderColor: '#ddd',
+                      color: '#666',
+                      '&:hover': {
+                        borderColor: '#bbb',
+                        backgroundColor: '#f5f5f5',
                       },
                     }}
                   >
                     Cancel
                   </Button>
                   <Button
-                    type="submit"
-                    variant="contained"
+                    type='submit'
+                    variant='contained'
                     disabled={
                       isSubmitting ||
                       !formData.name?.trim() ||
@@ -295,17 +257,17 @@ function EditCellModal({ cell }) {
                       isNaN(Number(formData.long))
                     }
                     sx={{
-                      backgroundColor: "#588157",
-                      "&:hover": { backgroundColor: "#3a5a40" },
-                      "&:disabled": {
-                        backgroundColor: "#ccc",
-                        color: "#888",
+                      backgroundColor: '#588157',
+                      '&:hover': { backgroundColor: '#3a5a40' },
+                      '&:disabled': {
+                        backgroundColor: '#ccc',
+                        color: '#888',
                       },
-                      borderRadius: "8px",
-                      px: "1.5rem",
+                      borderRadius: '8px',
+                      px: '1.5rem',
                     }}
                   >
-                    {isSubmitting ? "Updating..." : "Update Cell"}
+                    {isSubmitting ? 'Updating...' : 'Update Cell'}
                   </Button>
                 </Box>
               </Box>
@@ -315,27 +277,27 @@ function EditCellModal({ cell }) {
               {/* Success Header */}
               <Box
                 sx={{
-                  backgroundColor: "#2e7d32",
-                  padding: "1.5rem 2rem",
-                  position: "relative",
+                  backgroundColor: '#2e7d32',
+                  padding: '1.5rem 2rem',
+                  position: 'relative',
                   mb: 0,
                 }}
               >
                 <Typography
-                  variant="h5"
-                  component="h2"
+                  variant='h5'
+                  component='h2'
                   sx={{
-                    color: "white",
+                    color: 'white',
                     fontWeight: 600,
-                    fontSize: "1.5rem",
+                    fontSize: '1.5rem',
                   }}
                 >
                   Cell Updated Successfully!
                 </Typography>
                 <Typography
-                  variant="body2"
+                  variant='body2'
                   sx={{
-                    color: "rgba(255, 255, 255, 0.8)",
+                    color: 'rgba(255, 255, 255, 0.8)',
                     mt: 0.5,
                   }}
                 >
@@ -344,17 +306,17 @@ function EditCellModal({ cell }) {
               </Box>
 
               {/* Success Content */}
-              <Box sx={{ padding: "2rem" }}>
+              <Box sx={{ padding: '2rem' }}>
                 <Button
-                  variant="contained"
+                  variant='contained'
                   onClick={handleClose}
                   sx={{
-                    backgroundColor: "#2e7d32",
-                    "&:hover": { backgroundColor: "#1b5e20" },
-                    borderRadius: "8px",
-                    width: "100%",
-                    py: "0.75rem",
-                    fontSize: "1rem",
+                    backgroundColor: '#2e7d32',
+                    '&:hover': { backgroundColor: '#1b5e20' },
+                    borderRadius: '8px',
+                    width: '100%',
+                    py: '0.75rem',
+                    fontSize: '1rem',
                     fontWeight: 500,
                   }}
                 >

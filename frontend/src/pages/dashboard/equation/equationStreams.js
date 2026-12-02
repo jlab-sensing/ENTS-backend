@@ -16,69 +16,29 @@
 
 /** @type {Record<string, EquationStreamSpec>} */
 export const EQUATION_STREAMS = {
-  vwc: { source: "teros", field: "vwc", label: "VWC" },
-  temp: { source: "teros", field: "temp", label: "Temperature" },
-  ec: { source: "teros", field: "ec", label: "EC" },
-  voltage: { source: "power", field: "v", label: "Voltage" },
-  v: { source: "power", field: "v", label: "Voltage" },
-  current: { source: "power", field: "i", label: "Current" },
-  i: { source: "power", field: "i", label: "Current" },
-  power: { source: "power", field: "p", label: "Power" },
-  p: { source: "power", field: "p", label: "Power" },
-  co2: {
-    source: "sensor",
-    sensorName: "co2",
-    measurement: "co2",
-    label: "CO₂",
-  },
-  bme280: {
-    source: "sensor",
-    sensorName: "bme280",
-    measurement: "pressure",
-    label: "BME280 pressure",
-  },
-  pressure: {
-    source: "sensor",
-    sensorName: "bme280",
-    measurement: "pressure",
-    label: "Pressure",
-  },
-  humidity: {
-    source: "sensor",
-    sensorName: "bme280",
-    measurement: "humidity",
-    label: "Humidity",
-  },
-  temperature: {
-    source: "sensor",
-    sensorName: "bme280",
-    measurement: "temperature",
-    label: "BME280 temp",
-  },
+  vwc: { source: 'teros', field: 'vwc', label: 'VWC' },
+  temp: { source: 'teros', field: 'temp', label: 'Temperature' },
+  ec: { source: 'teros', field: 'ec', label: 'EC' },
+  voltage: { source: 'power', field: 'v', label: 'Voltage' },
+  v: { source: 'power', field: 'v', label: 'Voltage' },
+  current: { source: 'power', field: 'i', label: 'Current' },
+  i: { source: 'power', field: 'i', label: 'Current' },
+  power: { source: 'power', field: 'p', label: 'Power' },
+  p: { source: 'power', field: 'p', label: 'Power' },
+  co2: { source: 'sensor', sensorName: 'co2', measurement: 'co2', label: 'CO₂' },
+  bme280: { source: 'sensor', sensorName: 'bme280', measurement: 'pressure', label: 'BME280 pressure' },
+  pressure: { source: 'sensor', sensorName: 'bme280', measurement: 'pressure', label: 'Pressure' },
+  humidity: { source: 'sensor', sensorName: 'bme280', measurement: 'humidity', label: 'Humidity' },
+  temperature: { source: 'sensor', sensorName: 'bme280', measurement: 'temperature', label: 'BME280 temp' },
   soil_water_potential: {
-    source: "sensor",
-    sensorName: "teros21",
-    measurement: "soil_water_potential",
-    label: "Soil water potential",
+    source: 'sensor',
+    sensorName: 'teros21',
+    measurement: 'soil_water_potential',
+    label: 'Soil water potential',
   },
-  teros21: {
-    source: "sensor",
-    sensorName: "teros21",
-    measurement: "soil_water_potential",
-    label: "TEROS-21",
-  },
-  flow: {
-    source: "sensor",
-    sensorName: "yfs210c",
-    measurement: "flow",
-    label: "Water flow",
-  },
-  yfs210c: {
-    source: "sensor",
-    sensorName: "yfs210c",
-    measurement: "flow",
-    label: "Water flow",
-  },
+  teros21: { source: 'sensor', sensorName: 'teros21', measurement: 'soil_water_potential', label: 'TEROS-21' },
+  flow: { source: 'sensor', sensorName: 'yfs210c', measurement: 'flow', label: 'Water flow' },
+  yfs210c: { source: 'sensor', sensorName: 'yfs210c', measurement: 'flow', label: 'Water flow' },
 };
 
 /**
@@ -86,7 +46,7 @@ export const EQUATION_STREAMS = {
  * @returns {EquationStreamSpec | undefined}
  */
 export function resolveStreamSpec(streamKey) {
-  if (!streamKey || typeof streamKey !== "string") return undefined;
+  if (!streamKey || typeof streamKey !== 'string') return undefined;
   return EQUATION_STREAMS[streamKey.toLowerCase()];
 }
 
@@ -109,48 +69,40 @@ export function resolveStreamSpec(streamKey) {
 
 /** @type {Record<string, GenericStreamType>} */
 export const GENERIC_STREAM_TYPES = {
-  power_voltage: { source: "power", field: "v", dataKey: "Voltage" },
-  power_current: { source: "power", field: "i", dataKey: "Current" },
-  teros12_vwc_adj: {
-    source: "teros",
-    field: "vwc",
-    dataKey: "Volumetric Water Content",
-  },
-  teros12_temp: { source: "teros", field: "temp", dataKey: "Temperature" },
-  teros12_ec: {
-    source: "teros",
-    field: "ec",
-    dataKey: "Electrical Conductivity",
-  },
+  power_voltage: { source: 'power', field: 'v', dataKey: 'Voltage' },
+  power_current: { source: 'power', field: 'i', dataKey: 'Current' },
+  teros12_vwc_adj: { source: 'teros', field: 'vwc', dataKey: 'Volumetric Water Content' },
+  teros12_temp: { source: 'teros', field: 'temp', dataKey: 'Temperature' },
+  teros12_ec: { source: 'teros', field: 'ec', dataKey: 'Electrical Conductivity' },
   bme280_temp: {
-    source: "sensor",
-    sensorName: "bme280",
-    measurement: "temperature",
-    dataKey: "Temperature",
+    source: 'sensor',
+    sensorName: 'bme280',
+    measurement: 'temperature',
+    dataKey: 'Temperature',
   },
   bme280_pressure: {
-    source: "sensor",
-    sensorName: "bme280",
-    measurement: "pressure",
-    dataKey: "Pressure",
+    source: 'sensor',
+    sensorName: 'bme280',
+    measurement: 'pressure',
+    dataKey: 'Pressure',
   },
   bme280_humidity: {
-    source: "sensor",
-    sensorName: "bme280",
-    measurement: "humidity",
-    dataKey: "Humidity",
+    source: 'sensor',
+    sensorName: 'bme280',
+    measurement: 'humidity',
+    dataKey: 'Humidity',
   },
   teros21_matric_pot: {
-    source: "sensor",
-    sensorName: "teros21",
-    measurement: "soil_water_potential",
-    dataKey: "Matric Potential",
+    source: 'sensor',
+    sensorName: 'teros21',
+    measurement: 'soil_water_potential',
+    dataKey: 'Matric Potential',
   },
   yfs210c_flow: {
-    source: "sensor",
-    sensorName: "yfs210c",
-    measurement: "flow",
-    dataKey: "Flow Rate",
+    source: 'sensor',
+    sensorName: 'yfs210c',
+    measurement: 'flow',
+    dataKey: 'Flow Rate',
   },
 };
 
@@ -159,7 +111,7 @@ export const GENERIC_STREAM_TYPES = {
  * @returns {GenericStreamType | undefined}
  */
 export function resolveGenericStreamType(measurementType) {
-  if (!measurementType || typeof measurementType !== "string") return undefined;
+  if (!measurementType || typeof measurementType !== 'string') return undefined;
   return GENERIC_STREAM_TYPES[measurementType.toLowerCase()];
 }
 

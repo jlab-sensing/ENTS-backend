@@ -1,5 +1,5 @@
-import React from "react";
-import PropTypes from "prop-types";
+import React from 'react';
+import PropTypes from 'prop-types';
 import {
   Dialog,
   DialogTitle,
@@ -9,9 +9,9 @@ import {
   Typography,
   Box,
   IconButton,
-} from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
-import { signIn } from "../services/auth";
+} from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
+import { signIn } from '../services/auth';
 
 const LoginPromptModal = ({ open, onClose }) => {
   const handleLogin = () => {
@@ -28,42 +28,38 @@ const LoginPromptModal = ({ open, onClose }) => {
       PaperProps={{
         sx: {
           borderRadius: 2,
-          boxShadow: "0 8px 32px rgba(0, 0, 0, 0.12)",
+          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12)',
         },
       }}
     >
       <DialogTitle sx={{ pb: 1 }}>
         <Box display="flex" justifyContent="space-between" alignItems="center">
-          <Typography variant="h6" sx={{ fontWeight: 700, color: "#1E2D25" }}>
+          <Typography variant="h6" sx={{ fontWeight: 700, color: '#1E2D25' }}>
             Authentication Required
           </Typography>
           <IconButton
             onClick={onClose}
             size="small"
-            sx={{ color: "text.secondary" }}
+            sx={{ color: 'text.secondary' }}
           >
             <CloseIcon />
           </IconButton>
         </Box>
       </DialogTitle>
-
+      
       <DialogContent sx={{ pt: 2 }}>
-        <Typography
-          variant="body1"
-          sx={{ color: "text.secondary", lineHeight: 1.6 }}
-        >
-          Please log in to access live streaming data. This feature is available
-          only to authenticated users.
+        <Typography variant="body1" sx={{ color: 'text.secondary', lineHeight: 1.6 }}>
+          Please log in to access live streaming data. This feature is available only to authenticated users.
         </Typography>
       </DialogContent>
-
+      
       <DialogActions sx={{ p: 3, pt: 2 }}>
         <Button
           onClick={onClose}
           sx={{
-            textTransform: "none",
+            textTransform: 'none',
             fontWeight: 600,
-            color: "text.secondary",
+            color: 'text.secondary',
             mr: 2,
           }}
         >
@@ -73,14 +69,14 @@ const LoginPromptModal = ({ open, onClose }) => {
           onClick={handleLogin}
           variant="contained"
           sx={{
-            textTransform: "none",
+            textTransform: 'none',
             fontWeight: 700,
-            borderRadius: "999px",
+            borderRadius: '999px',
             px: 3,
             py: 1,
-            backgroundColor: "#0F172A",
-            "&:hover": {
-              backgroundColor: "#111827",
+            backgroundColor: '#0F172A',
+            '&:hover': {
+              backgroundColor: '#111827',
             },
           }}
         >
@@ -97,3 +93,6 @@ LoginPromptModal.propTypes = {
 };
 
 export default LoginPromptModal;
+
+
+

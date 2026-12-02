@@ -6,16 +6,16 @@ export function getNonStreamTimeDomain(stream, startDate, endDate) {
   if (
     !startDate ||
     !endDate ||
-    typeof startDate.toMillis !== "function" ||
-    typeof endDate.toMillis !== "function"
+    typeof startDate.toMillis !== 'function' ||
+    typeof endDate.toMillis !== 'function'
   ) {
     return {};
   }
 
-  if (typeof startDate.isValid === "boolean" && !startDate.isValid) {
+  if (typeof startDate.isValid === 'boolean' && !startDate.isValid) {
     return {};
   }
-  if (typeof endDate.isValid === "boolean" && !endDate.isValid) {
+  if (typeof endDate.isValid === 'boolean' && !endDate.isValid) {
     return {};
   }
 

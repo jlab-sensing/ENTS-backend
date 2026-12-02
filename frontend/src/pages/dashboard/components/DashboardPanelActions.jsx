@@ -1,57 +1,44 @@
-import AddIcon from "@mui/icons-material/Add";
-import FunctionsOutlinedIcon from "@mui/icons-material/FunctionsOutlined";
-import GridViewOutlinedIcon from "@mui/icons-material/GridViewOutlined";
-import ViewStreamOutlinedIcon from "@mui/icons-material/ViewStreamOutlined";
-import { Box, Button, Stack, Tooltip, Typography } from "@mui/material";
-import { alpha } from "@mui/material/styles";
-import PropTypes from "prop-types";
+import AddIcon from '@mui/icons-material/Add';
+import FunctionsOutlinedIcon from '@mui/icons-material/FunctionsOutlined';
+import GridViewOutlinedIcon from '@mui/icons-material/GridViewOutlined';
+import ViewStreamOutlinedIcon from '@mui/icons-material/ViewStreamOutlined';
+import { Box, Button, Stack, Tooltip, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
+import PropTypes from 'prop-types';
 
 const layoutIconButtonSx = (selected) => ({
   minWidth: 0,
   px: 1,
-  color: "primary.main",
-  borderColor: "primary.main",
+  color: 'primary.main',
+  borderColor: 'primary.main',
   ...(selected && {
     bgcolor: (theme) => alpha(theme.palette.primary.main, 0.08),
   }),
-  "&:hover": {
-    borderColor: "primary.main",
+  '&:hover': {
+    borderColor: 'primary.main',
     bgcolor: (theme) =>
-      selected
-        ? alpha(theme.palette.primary.main, 0.12)
-        : alpha(theme.palette.primary.main, 0.04),
+      selected ? alpha(theme.palette.primary.main, 0.12) : alpha(theme.palette.primary.main, 0.04),
   },
 });
 
-function DashboardPanelActions({
-  onAddChart,
-  onAddEquation,
-  panelColumns,
-  onPanelColumnsChange,
-}) {
+function DashboardPanelActions({ onAddChart, onAddEquation, panelColumns, onPanelColumnsChange }) {
   return (
     <Box
       sx={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
         gap: 2,
         px: 2,
         pb: 1,
-        flexWrap: "wrap",
+        flexWrap: 'wrap',
       }}
     >
       <Typography variant="body2" color="text.secondary">
         Hover a chart for ≡ to reorder · × removes a panel
       </Typography>
       <Stack direction="row" spacing={1} alignItems="center">
-        <Stack
-          direction="row"
-          spacing={0.5}
-          alignItems="center"
-          role="group"
-          aria-label="Panel column layout"
-        >
+        <Stack direction="row" spacing={0.5} alignItems="center" role="group" aria-label="Panel column layout">
           <Tooltip title="Two columns" placement="bottom" disableInteractive>
             <Button
               variant="outlined"
@@ -64,11 +51,7 @@ function DashboardPanelActions({
               <GridViewOutlinedIcon sx={{ fontSize: 18, opacity: 0.85 }} />
             </Button>
           </Tooltip>
-          <Tooltip
-            title="Single column wide"
-            placement="bottom"
-            disableInteractive
-          >
+          <Tooltip title="Single column wide" placement="bottom" disableInteractive>
             <Button
               variant="outlined"
               size="small"
@@ -81,20 +64,10 @@ function DashboardPanelActions({
             </Button>
           </Tooltip>
         </Stack>
-        <Button
-          variant="outlined"
-          size="small"
-          startIcon={<AddIcon />}
-          onClick={onAddChart}
-        >
+        <Button variant="outlined" size="small" startIcon={<AddIcon />} onClick={onAddChart}>
           Add chart
         </Button>
-        <Button
-          variant="outlined"
-          size="small"
-          startIcon={<FunctionsOutlinedIcon />}
-          onClick={onAddEquation}
-        >
+        <Button variant="outlined" size="small" startIcon={<FunctionsOutlinedIcon />} onClick={onAddEquation}>
           Add equation
         </Button>
       </Stack>

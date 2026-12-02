@@ -1,30 +1,18 @@
-import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
+import { useQuery } from '@tanstack/react-query';
+import axios from 'axios';
 
 export const getLoggers = () => {
   return axios
     .get(`${process.env.PUBLIC_URL}/api/logger/`)
     .then((res) => res.data)
     .catch((error) => {
-      console.log(
-        "Error getting loggers:",
-        error.response ? error.response.data : error.message
-      );
+      console.log('Error getting loggers:', error.response ? error.response.data : error.message);
     });
 };
 
-export const addLogger = (
-  name,
-  type,
-  devEui,
-  joinEui,
-  appKey,
-  description,
-  email,
-  axiosPrivate
-) => {
+export const addLogger = (name, type, devEui, joinEui, appKey, description, email, axiosPrivate) => {
   // Treat LoRaWAN fields as optional. Only send TTN fields if we have all of them.
-  const isEnts = (type || "").toLowerCase() === "ents";
+  const isEnts = (type || '').toLowerCase() === 'ents';
   const hasTtnFields = isEnts && Boolean(devEui && joinEui && appKey);
   const payload = {
     name: name,
@@ -59,16 +47,13 @@ export const updateLogger = async (loggerId, updatedData, accessToken) => {
   try {
     const response = await axios.put(url, updatedData, {
       headers: {
-        "Content-Type": "application/json",
+        'Content-Type': 'application/json',
         Authorization: `Bearer ${accessToken}`,
       },
     });
     return response.data;
   } catch (error) {
-    console.error(
-      "Error updating logger:",
-      error.response ? error.response.data : error.message
-    );
+    console.error('Error updating logger:', error.response ? error.response.data : error.message);
     throw error;
   }
 };
@@ -79,36 +64,31 @@ export const deleteLogger = async (loggerId, accessToken) => {
   try {
     const response = await axios.delete(url, {
       headers: {
-        "Content-Type": "application/json",
+        'Content-Type': 'application/json',
         Authorization: `Bearer ${accessToken}`,
       },
     });
     return response.data;
   } catch (error) {
-    console.error(
-      "Error deleting logger:",
-      error.response ? error.response.data : error.message
-    );
+    console.error('Error deleting logger:', error.response ? error.response.data : error.message);
     throw error;
   }
 };
 
 export const getUserLoggers = (axiosPrivate) => {
-  return axiosPrivate
-    .get(`${process.env.PUBLIC_URL}/logger/?user=True`)
-    .then((res) => res.data);
+  return axiosPrivate.get(`${process.env.PUBLIC_URL}/logger/?user=True`).then((res) => res.data);
 };
 
 export const useLoggers = () =>
   useQuery({
-    queryKey: ["logger info"],
+    queryKey: ['logger info'],
     queryFn: () => getLoggers(),
     refetchOnWindowFocus: true,
   });
 
 export const useUserLoggers = (axiosPrivate) =>
   useQuery({
-    queryKey: ["user logger info"],
+    queryKey: ['user logger info'],
     queryFn: () => getUserLoggers(axiosPrivate),
     refetchOnWindowFocus: true,
   });

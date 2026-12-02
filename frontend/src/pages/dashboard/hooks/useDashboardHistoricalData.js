@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from 'react';
 import {
   fetchDashboardPowerTerosData,
   fetchDashboardSensorData,
-} from "../catalog/historicalDataLoader";
+} from '../catalog/historicalDataLoader';
 
 const EMPTY = {};
 
@@ -21,7 +21,7 @@ export function isHistoricalCacheReady(
   powerCacheKey,
   sensorCacheKey,
   powerLoading,
-  sensorLoading
+  sensorLoading,
 ) {
   return (
     !powerLoading &&
@@ -65,7 +65,7 @@ export function useDashboardHistoricalData({
   endDate,
   stream,
   cellSensorsById,
-  resample = "hour",
+  resample = 'hour',
   enabled = true,
 }) {
   const [historicalPowerByCell, setHistoricalPowerByCell] = useState(EMPTY);
@@ -76,24 +76,18 @@ export function useDashboardHistoricalData({
   const [powerCacheKey, setPowerCacheKey] = useState(null);
   const [sensorCacheKey, setSensorCacheKey] = useState(null);
 
-  const cellIdsKey = useMemo(
-    () => cells.map((cell) => cell.id).join(","),
-    [cells]
-  );
-  const panelOrderKey = useMemo(() => panelOrder.join(","), [panelOrder]);
+  const cellIdsKey = useMemo(() => cells.map((cell) => cell.id).join(','), [cells]);
+  const panelOrderKey = useMemo(() => panelOrder.join(','), [panelOrder]);
   const rangeKey = useMemo(
     () => `${startDate.toISO()}|${endDate.toISO()}`,
-    [startDate, endDate]
+    [startDate, endDate],
   );
-  const sensorInputsKey = useMemo(
-    () => JSON.stringify(cellSensorsById ?? {}),
-    [cellSensorsById]
-  );
+  const sensorInputsKey = useMemo(() => JSON.stringify(cellSensorsById ?? {}), [cellSensorsById]);
   const powerRequestKey = `${resample}|${rangeKey}|${cellIdsKey}|${panelOrderKey}`;
   const sensorRequestKey = `${powerRequestKey}|${sensorInputsKey}`;
   const cellSnapshot = useMemo(
     () => cells.map(({ id, name }) => ({ id, name })),
-    [cells]
+    [cells],
   );
   const panelOrderSnapshot = useMemo(() => [...panelOrder], [panelOrder]);
   const sensorInputs = useMemo(() => cellSensorsById ?? {}, [cellSensorsById]);
@@ -103,7 +97,7 @@ export function useDashboardHistoricalData({
     powerCacheKey,
     sensorCacheKey,
     powerTerosLoading,
-    sensorLoading
+    sensorLoading,
   );
 
   useEffect(() => {
@@ -145,7 +139,7 @@ export function useDashboardHistoricalData({
       })
       .catch((error) => {
         if (cancelled) return;
-        console.error("Dashboard power/TEROS historical load failed:", error);
+        console.error('Dashboard power/TEROS historical load failed:', error);
         setHistoricalPowerByCell(EMPTY);
         setHistoricalTerosByCell(EMPTY);
       })
@@ -158,19 +152,7 @@ export function useDashboardHistoricalData({
     return () => {
       cancelled = true;
     };
-  }, [
-    enabled,
-    stream,
-    cellIdsKey,
-    panelOrderKey,
-    rangeKey,
-    resample,
-    powerRequestKey,
-    cellSnapshot,
-    panelOrderSnapshot,
-    startDate,
-    endDate,
-  ]);
+  }, [enabled, stream, cellIdsKey, panelOrderKey, rangeKey, resample, powerRequestKey, cellSnapshot, panelOrderSnapshot, startDate, endDate]);
 
   useEffect(() => {
     if (!enabled || stream) {
@@ -201,7 +183,7 @@ export function useDashboardHistoricalData({
       })
       .catch((error) => {
         if (cancelled) return;
-        console.error("Dashboard sensor historical load failed:", error);
+        console.error('Dashboard sensor historical load failed:', error);
         setHistoricalSensorByKey(EMPTY);
       })
       .finally(() => {
@@ -233,7 +215,7 @@ export function useDashboardHistoricalData({
     !historicalLoading,
     historicalPowerByCell,
     historicalTerosByCell,
-    historicalSensorByKey
+    historicalSensorByKey,
   );
 
   return {
