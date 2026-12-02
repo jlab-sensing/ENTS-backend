@@ -798,7 +798,7 @@ function Dashboard() {
         setHistoricalDatesReady(true);
       }
     }
-  };
+  }; 
 
   useEffect(() => {
     if (selectedCells.length === 0 || panelOrder.length > 0) {
