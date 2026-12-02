@@ -1,11 +1,18 @@
-import { panelIdToUnifiedType, isSensorPanelEntry, sensorPanelIdToSensorId } from './dashboardCatalog';
-import { measurementMatches } from '../components/unifiedChartUtils';
-import { extractCellStreamRefs, isDerivedLayoutEntry } from '../equation/equationParser';
-import { resolveStreamSpec } from '../equation/equationStreams';
-import { CHART_CONFIGS } from '../components/chartConfigs';
-import { getPowerData } from '../../../services/power';
-import { getTerosData } from '../../../services/teros';
-import { getSensorData } from '../../../services/sensor';
+import {
+  panelIdToUnifiedType,
+  isSensorPanelEntry,
+  sensorPanelIdToSensorId,
+} from "./dashboardCatalog";
+import { measurementMatches } from "../components/unifiedChartUtils";
+import {
+  extractCellStreamRefs,
+  isDerivedLayoutEntry,
+} from "../equation/equationParser";
+import { resolveStreamSpec } from "../equation/equationStreams";
+import { CHART_CONFIGS } from "../components/chartConfigs";
+import { getPowerData } from "../../../services/power";
+import { getTerosData } from "../../../services/teros";
+import { getSensorData } from "../../../services/sensor";
 
 export { measurementMatches };
 
@@ -59,7 +66,10 @@ export function collectEquationRefsFromPanelOrder(panelOrder) {
  */
 export function cellsForHistoricalFetch(cells, panelOrder) {
   const byId = new Map(
-    cells.map((cell) => [String(cell.id), { id: cell.id, name: cell.name ?? `Cell-${cell.id}` }]),
+    cells.map((cell) => [
+      String(cell.id),
+      { id: cell.id, name: cell.name ?? `Cell-${cell.id}` },
+    ])
   );
 
   collectEquationRefsFromPanelOrder(panelOrder).forEach((ref) => {
@@ -92,9 +102,13 @@ export function collectEquationSensorRequests(panelOrder) {
   collectEquationRefsFromPanelOrder(panelOrder).forEach((ref) => {
     const parsed = parseCellStreamRef(ref);
     const spec = parsed && resolveStreamSpec(parsed.streamKey);
-    if (!spec || spec.source !== 'sensor') return;
+    if (!spec || spec.source !== "sensor") return;
 
-    const cacheKey = sensorDataCacheKey(parsed.cellId, spec.sensorName, spec.measurement);
+    const cacheKey = sensorDataCacheKey(
+      parsed.cellId,
+      spec.sensorName,
+      spec.measurement
+    );
     if (seen.has(cacheKey)) return;
     seen.add(cacheKey);
     requests.push({
@@ -113,9 +127,12 @@ export function collectEquationSensorRequests(panelOrder) {
  * @param {{ sensor_name: string, measurements: string[] }} config
  */
 export function resolveSensorsToFetch(cellSensors, config) {
-  const relevantSensors = (Array.isArray(cellSensors) ? cellSensors : []).filter(
+  const relevantSensors = (
+    Array.isArray(cellSensors) ? cellSensors : []
+  ).filter(
     (sensor) =>
-      sensor?.name === config.sensor_name && measurementMatches(sensor?.measurement, config.measurements),
+      sensor?.name === config.sensor_name &&
+      measurementMatches(sensor?.measurement, config.measurements)
   );
 
   const seenMeasurements = new Set();
@@ -130,21 +147,28 @@ export function resolveSensorsToFetch(cellSensors, config) {
     return uniqueSensors;
   }
 
-  return config.measurements.map((meas) => ({ name: config.sensor_name, measurement: meas }));
+  return config.measurements.map((meas) => ({
+    name: config.sensor_name,
+    measurement: meas,
+  }));
 }
 
 export function panelOrderNeedsPower(panelOrder) {
-  if (panelOrder.some((panelId) => panelId === 'power-vi' || panelId === 'power-p')) {
+  if (
+    panelOrder.some(
+      (panelId) => panelId === "power-vi" || panelId === "power-p"
+    )
+  ) {
     return true;
   }
-  return equationRefsNeedSource(panelOrder, 'power');
+  return equationRefsNeedSource(panelOrder, "power");
 }
 
 export function panelOrderNeedsTeros(panelOrder) {
-  if (panelOrder.some((panelId) => panelId === 'teros' || panelId === 'temp')) {
+  if (panelOrder.some((panelId) => panelId === "teros" || panelId === "temp")) {
     return true;
   }
-  return equationRefsNeedSource(panelOrder, 'teros');
+  return equationRefsNeedSource(panelOrder, "teros");
 }
 
 /**
@@ -152,7 +176,11 @@ export function panelOrderNeedsTeros(panelOrder) {
  * @param {Array<{ id: string|number }>} cells
  * @param {Record<string, unknown[]>} cellSensorsById
  */
-export function collectUnifiedSensorRequests(panelOrder, cells, cellSensorsById) {
+export function collectUnifiedSensorRequests(
+  panelOrder,
+  cells,
+  cellSensorsById
+) {
   const requests = [];
   const seen = new Set();
 
@@ -169,7 +197,11 @@ export function collectUnifiedSensorRequests(panelOrder, cells, cellSensorsById)
       const sensorsToFetch = resolveSensorsToFetch(cellSensors, config);
 
       sensorsToFetch.forEach((sensor) => {
-        const cacheKey = sensorDataCacheKey(cellId, sensor.name, sensor.measurement);
+        const cacheKey = sensorDataCacheKey(
+          cellId,
+          sensor.name,
+          sensor.measurement
+        );
         if (seen.has(cacheKey)) return;
         seen.add(cacheKey);
         requests.push({
@@ -190,7 +222,11 @@ export function collectUnifiedSensorRequests(panelOrder, cells, cellSensorsById)
  * @param {Array<{ id: string|number }>} cells
  * @param {Record<string, unknown[]>} cellSensorsById
  */
-export function collectDbSensorPanelRequests(panelOrder, cells, cellSensorsById) {
+export function collectDbSensorPanelRequests(
+  panelOrder,
+  cells,
+  cellSensorsById
+) {
   const requests = [];
   const seen = new Set();
 
@@ -204,11 +240,15 @@ export function collectDbSensorPanelRequests(panelOrder, cells, cellSensorsById)
       const hasMatchingSensor = cellSensors.some(
         (row) =>
           row?.name === sensor.name &&
-          measurementMatches(row?.measurement, [sensor.measurement]),
+          measurementMatches(row?.measurement, [sensor.measurement])
       );
       if (!hasMatchingSensor) return;
 
-      const cacheKey = sensorDataCacheKey(cell.id, sensor.name, sensor.measurement);
+      const cacheKey = sensorDataCacheKey(
+        cell.id,
+        sensor.name,
+        sensor.measurement
+      );
       if (seen.has(cacheKey)) return;
       seen.add(cacheKey);
       requests.push({
@@ -235,7 +275,7 @@ export function buildUnifiedChartDataFromCache(
   unifiedType,
   cellSensorsById,
   historicalSensorByKey,
-  sensorSpec = null,
+  sensorSpec = null
 ) {
   const config = sensorSpec
     ? {
@@ -246,10 +286,17 @@ export function buildUnifiedChartDataFromCache(
   if (!config) return {};
 
   const entries = cells.map(({ id, name }) => {
-    const sensorsToFetch = resolveSensorsToFetch(cellSensorsById[String(id)], config);
+    const sensorsToFetch = resolveSensorsToFetch(
+      cellSensorsById[String(id)],
+      config
+    );
     const measEntries = sensorsToFetch
       .map((sensor) => {
-        const cacheKey = sensorDataCacheKey(id, sensor.name, sensor.measurement);
+        const cacheKey = sensorDataCacheKey(
+          id,
+          sensor.name,
+          sensor.measurement
+        );
         const payload = historicalSensorByKey[cacheKey];
         return payload ? [sensor.measurement, payload] : null;
       })
@@ -283,7 +330,7 @@ export async function fetchDashboardHistoricalData({
   startDate,
   endDate,
   cellSensorsById,
-  resample = 'hour',
+  resample = "hour",
 }) {
   if (!cells.length || !panelOrder.length) {
     return {
@@ -302,10 +349,18 @@ export async function fetchDashboardHistoricalData({
     tasks.push(
       Promise.all(
         fetchCells.map(async ({ id, name }) => {
-          const powerData = await getPowerData(id, startHTTP, endHTTP, resample);
+          const powerData = await getPowerData(
+            id,
+            startHTTP,
+            endHTTP,
+            resample
+          );
           return [id, { name, powerData }];
-        }),
-      ).then((entries) => ({ kind: 'power', data: Object.fromEntries(entries) })),
+        })
+      ).then((entries) => ({
+        kind: "power",
+        data: Object.fromEntries(entries),
+      }))
     );
   }
 
@@ -313,10 +368,18 @@ export async function fetchDashboardHistoricalData({
     tasks.push(
       Promise.all(
         fetchCells.map(async ({ id, name }) => {
-          const terosData = await getTerosData(id, startHTTP, endHTTP, resample);
+          const terosData = await getTerosData(
+            id,
+            startHTTP,
+            endHTTP,
+            resample
+          );
           return [id, { name, terosData }];
-        }),
-      ).then((entries) => ({ kind: 'teros', data: Object.fromEntries(entries) })),
+        })
+      ).then((entries) => ({
+        kind: "teros",
+        data: Object.fromEntries(entries),
+      }))
     );
   }
 
@@ -334,11 +397,23 @@ export async function fetchDashboardHistoricalData({
   if (dedupedSensorRequests.length > 0) {
     tasks.push(
       Promise.all(
-        dedupedSensorRequests.map(async ({ cacheKey, cellId, name, measurement }) => {
-          const payload = await getSensorData(name, cellId, measurement, startHTTP, endHTTP, resample);
-          return [cacheKey, payload];
-        }),
-      ).then((entries) => ({ kind: 'sensor', data: Object.fromEntries(entries) })),
+        dedupedSensorRequests.map(
+          async ({ cacheKey, cellId, name, measurement }) => {
+            const payload = await getSensorData(
+              name,
+              cellId,
+              measurement,
+              startHTTP,
+              endHTTP,
+              resample
+            );
+            return [cacheKey, payload];
+          }
+        )
+      ).then((entries) => ({
+        kind: "sensor",
+        data: Object.fromEntries(entries),
+      }))
     );
   }
 
@@ -348,16 +423,20 @@ export async function fetchDashboardHistoricalData({
   const historicalSensorByKey = {};
 
   results.forEach((result) => {
-    if (result.kind === 'power') {
+    if (result.kind === "power") {
       Object.assign(historicalPowerByCell, result.data);
-    } else if (result.kind === 'teros') {
+    } else if (result.kind === "teros") {
       Object.assign(historicalTerosByCell, result.data);
-    } else if (result.kind === 'sensor') {
+    } else if (result.kind === "sensor") {
       Object.assign(historicalSensorByKey, result.data);
     }
   });
 
-  return { historicalPowerByCell, historicalTerosByCell, historicalSensorByKey };
+  return {
+    historicalPowerByCell,
+    historicalTerosByCell,
+    historicalSensorByKey,
+  };
 }
 
 /**
@@ -368,7 +447,7 @@ export async function fetchDashboardPowerTerosData({
   panelOrder,
   startDate,
   endDate,
-  resample = 'hour',
+  resample = "hour",
 }) {
   if (!cells.length || !panelOrder.length) {
     return { historicalPowerByCell: {}, historicalTerosByCell: {} };
@@ -383,10 +462,18 @@ export async function fetchDashboardPowerTerosData({
     tasks.push(
       Promise.all(
         fetchCells.map(async ({ id, name }) => {
-          const powerData = await getPowerData(id, startHTTP, endHTTP, resample);
+          const powerData = await getPowerData(
+            id,
+            startHTTP,
+            endHTTP,
+            resample
+          );
           return [id, { name, powerData }];
-        }),
-      ).then((entries) => ({ kind: 'power', data: Object.fromEntries(entries) })),
+        })
+      ).then((entries) => ({
+        kind: "power",
+        data: Object.fromEntries(entries),
+      }))
     );
   }
 
@@ -394,10 +481,18 @@ export async function fetchDashboardPowerTerosData({
     tasks.push(
       Promise.all(
         fetchCells.map(async ({ id, name }) => {
-          const terosData = await getTerosData(id, startHTTP, endHTTP, resample);
+          const terosData = await getTerosData(
+            id,
+            startHTTP,
+            endHTTP,
+            resample
+          );
           return [id, { name, terosData }];
-        }),
-      ).then((entries) => ({ kind: 'teros', data: Object.fromEntries(entries) })),
+        })
+      ).then((entries) => ({
+        kind: "teros",
+        data: Object.fromEntries(entries),
+      }))
     );
   }
 
@@ -406,9 +501,9 @@ export async function fetchDashboardPowerTerosData({
   const historicalTerosByCell = {};
 
   results.forEach((result) => {
-    if (result.kind === 'power') {
+    if (result.kind === "power") {
       Object.assign(historicalPowerByCell, result.data);
-    } else if (result.kind === 'teros') {
+    } else if (result.kind === "teros") {
       Object.assign(historicalTerosByCell, result.data);
     }
   });
@@ -425,7 +520,7 @@ export async function fetchDashboardSensorData({
   startDate,
   endDate,
   cellSensorsById,
-  resample = 'hour',
+  resample = "hour",
 }) {
   if (!cells.length || !panelOrder.length) {
     return { historicalSensorByKey: {} };
@@ -450,10 +545,19 @@ export async function fetchDashboardSensorData({
   }
 
   const entries = await Promise.all(
-    dedupedSensorRequests.map(async ({ cacheKey, cellId, name, measurement }) => {
-      const payload = await getSensorData(name, cellId, measurement, startHTTP, endHTTP, resample);
-      return [cacheKey, payload];
-    }),
+    dedupedSensorRequests.map(
+      async ({ cacheKey, cellId, name, measurement }) => {
+        const payload = await getSensorData(
+          name,
+          cellId,
+          measurement,
+          startHTTP,
+          endHTTP,
+          resample
+        );
+        return [cacheKey, payload];
+      }
+    )
   );
 
   return { historicalSensorByKey: Object.fromEntries(entries) };

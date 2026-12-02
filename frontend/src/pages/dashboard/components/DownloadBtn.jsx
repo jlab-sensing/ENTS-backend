@@ -1,10 +1,10 @@
-import { Button } from '@mui/material';
-import PropTypes from 'prop-types';
-import { useState } from 'react';
+import { Button } from "@mui/material";
+import PropTypes from "prop-types";
+import { useState } from "react";
 import {
   buildDashboardCsvExports,
   triggerCsvDownload,
-} from '../catalog/dashboardCsv';
+} from "../catalog/dashboardCsv";
 
 /** Stagger multi-file downloads so browsers do not collapse them into one save. */
 const MULTI_DOWNLOAD_STAGGER_MS = 150;
@@ -27,7 +27,8 @@ function DownloadBtn({
 
   const exportToCsv = (event) => {
     event.preventDefault();
-    if (disabled || historicalLoading || downloadStatus || !cells?.length) return;
+    if (disabled || historicalLoading || downloadStatus || !cells?.length)
+      return;
 
     setDownloadStatus(true);
     try {
@@ -54,17 +55,20 @@ function DownloadBtn({
         }, index * MULTI_DOWNLOAD_STAGGER_MS);
       });
     } catch (error) {
-      console.error('CSV export failed', error);
+      console.error("CSV export failed", error);
       setDownloadStatus(false);
     }
   };
 
-  const isDisabled = disabled || historicalLoading || downloadStatus || !cells?.length;
+  const isDisabled =
+    disabled || historicalLoading || downloadStatus || !cells?.length;
 
   return (
-    <div className='DownloadBtn'>
-      <Button disabled={isDisabled} variant='outlined' onClick={exportToCsv}>
-        {downloadStatus || historicalLoading ? 'DOWNLOADING...' : 'Export to CSV'}
+    <div className="DownloadBtn">
+      <Button disabled={isDisabled} variant="outlined" onClick={exportToCsv}>
+        {downloadStatus || historicalLoading
+          ? "DOWNLOADING..."
+          : "Export to CSV"}
       </Button>
     </div>
   );

@@ -1,32 +1,34 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import DashboardPanelGrid from './DashboardPanelGrid';
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import DashboardPanelGrid from "./DashboardPanelGrid";
 
-vi.mock('./PowerCharts', () => ({
+vi.mock("./PowerCharts", () => ({
   default: () => <div>Power chart panel</div>,
 }));
 
-vi.mock('./TerosCharts', () => ({
+vi.mock("./TerosCharts", () => ({
   default: () => <div>TEROS chart panel</div>,
 }));
 
-vi.mock('./UnifiedChart', () => ({
+vi.mock("./UnifiedChart", () => ({
   default: ({ type, sensorSpec }) => (
     <div>
       {sensorSpec
-        ? `DB sensor chart: ${sensorSpec.sensor_name}/${sensorSpec.measurements.join(',')}`
+        ? `DB sensor chart: ${
+            sensorSpec.sensor_name
+          }/${sensorSpec.measurements.join(",")}`
         : `Unified chart panel: ${type}`}
     </div>
   ),
 }));
 
-vi.mock('./DerivedEquationChart', () => ({
+vi.mock("./DerivedEquationChart", () => ({
   default: ({ expression }) => <div>Derived chart: {expression}</div>,
 }));
 
-describe('DashboardPanelGrid', () => {
+describe("DashboardPanelGrid", () => {
   const chartProps = {
-    cells: [{ id: 1, name: 'Cell A' }],
+    cells: [{ id: 1, name: "Cell A" }],
     startDate: null,
     endDate: null,
     stream: false,
@@ -36,31 +38,36 @@ describe('DashboardPanelGrid', () => {
     processedSensors: {},
     cellSensorsById: {},
     historicalLoading: false,
-    centralHistoricalActive: { power: true, teros: false, sensors: false, equations: false },
+    centralHistoricalActive: {
+      power: true,
+      teros: false,
+      sensors: false,
+      equations: false,
+    },
     onPowerDataStatusChange: vi.fn(),
     onTerosDataStatusChange: vi.fn(),
   };
 
-  it('renders panels for known panel ids', () => {
+  it("renders panels for known panel ids", () => {
     render(
       <DashboardPanelGrid
-        panelOrder={['power-vi', 'u:co2']}
+        panelOrder={["power-vi", "u:co2"]}
         onPanelOrderChange={vi.fn()}
         onRemovePanel={vi.fn()}
         panelColumns={2}
         chartProps={chartProps}
         canRemove
-      />,
+      />
     );
 
-    expect(screen.getByText('Power chart panel')).toBeInTheDocument();
-    expect(screen.getByText('Unified chart panel: co2')).toBeInTheDocument();
+    expect(screen.getByText("Power chart panel")).toBeInTheDocument();
+    expect(screen.getByText("Unified chart panel: co2")).toBeInTheDocument();
   });
 
-  it('renders db sensor panels via UnifiedChart sensorSpec', () => {
+  it("renders db sensor panels via UnifiedChart sensorSpec", () => {
     render(
       <DashboardPanelGrid
-        panelOrder={['s:37']}
+        panelOrder={["s:37"]}
         onPanelOrderChange={vi.fn()}
         onRemovePanel={vi.fn()}
         panelColumns={2}
@@ -70,51 +77,55 @@ describe('DashboardPanelGrid', () => {
             1: [
               {
                 id: 37,
-                name: 'rocketlogger',
-                measurement: 'soil_moisture',
-                unit: '%',
+                name: "rocketlogger",
+                measurement: "soil_moisture",
+                unit: "%",
               },
             ],
           },
         }}
-      />,
+      />
     );
 
-    expect(screen.getByText('DB sensor chart: rocketlogger/soil_moisture')).toBeInTheDocument();
+    expect(
+      screen.getByText("DB sensor chart: rocketlogger/soil_moisture")
+    ).toBeInTheDocument();
   });
 
-  it('shows a placeholder when a db sensor panel has no metadata', () => {
+  it("shows a placeholder when a db sensor panel has no metadata", () => {
     render(
       <DashboardPanelGrid
-        panelOrder={['s:37']}
+        panelOrder={["s:37"]}
         onPanelOrderChange={vi.fn()}
         onRemovePanel={vi.fn()}
         panelColumns={2}
         chartProps={chartProps}
-      />,
+      />
     );
 
     expect(
-      screen.getByText('No data for the selected cells or date range.'),
+      screen.getByText("No data for the selected cells or date range.")
     ).toBeInTheDocument();
   });
 
-  it('renders derived equation panels', () => {
+  it("renders derived equation panels", () => {
     render(
       <DashboardPanelGrid
-        panelOrder={['1:vwc / 1:temp']}
+        panelOrder={["1:vwc / 1:temp"]}
         onPanelOrderChange={vi.fn()}
         onRemovePanel={vi.fn()}
         onEditEquation={vi.fn()}
         panelColumns={2}
         chartProps={chartProps}
-      />,
+      />
     );
 
-    expect(screen.getByText('Derived chart: 1:vwc / 1:temp')).toBeInTheDocument();
+    expect(
+      screen.getByText("Derived chart: 1:vwc / 1:temp")
+    ).toBeInTheDocument();
   });
 
-  it('returns null when panel order is empty', () => {
+  it("returns null when panel order is empty", () => {
     const { container } = render(
       <DashboardPanelGrid
         panelOrder={[]}
@@ -123,7 +134,7 @@ describe('DashboardPanelGrid', () => {
         panelColumns={2}
         chartProps={chartProps}
         canRemove
-      />,
+      />
     );
 
     expect(container.firstChild).toBeNull();

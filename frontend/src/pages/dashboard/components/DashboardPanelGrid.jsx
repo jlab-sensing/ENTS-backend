@@ -4,23 +4,27 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
-} from '@dnd-kit/core';
-import { SortableContext, arrayMove, rectSortingStrategy } from '@dnd-kit/sortable';
-import { Box } from '@mui/material';
-import PropTypes from 'prop-types';
-import { useCallback, useMemo } from 'react';
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  rectSortingStrategy,
+} from "@dnd-kit/sortable";
+import { Box } from "@mui/material";
+import PropTypes from "prop-types";
+import { useCallback, useMemo } from "react";
 import {
   panelIdToUnifiedType,
   isDerivedPanelEntry,
   isSensorPanelEntry,
   sensorPanelIdToSensorId,
-} from '../catalog/dashboardCatalog';
-import ChartPanelPlaceholder from './ChartPanelPlaceholder';
-import DerivedEquationChart from './DerivedEquationChart';
-import PowerCharts from './PowerCharts';
-import SortableChartPanel from './SortableChartPanel';
-import TerosCharts from './TerosCharts';
-import UnifiedChart from './UnifiedChart';
+} from "../catalog/dashboardCatalog";
+import ChartPanelPlaceholder from "./ChartPanelPlaceholder";
+import DerivedEquationChart from "./DerivedEquationChart";
+import PowerCharts from "./PowerCharts";
+import SortableChartPanel from "./SortableChartPanel";
+import TerosCharts from "./TerosCharts";
+import UnifiedChart from "./UnifiedChart";
 
 function findSensorByPanelId(cellSensorsById, panelId) {
   const sensorId = sensorPanelIdToSensorId(panelId);
@@ -70,7 +74,7 @@ function DashboardPanelContent({ panelId, chartProps }) {
         sensorSpec={{
           sensor_name: sensor.name,
           measurements: [sensor.measurement],
-          units: [sensor.unit || ''],
+          units: [sensor.unit || ""],
           chartId: `db-sensor-${sensor.id}`,
         }}
         cells={chartProps.cells}
@@ -111,11 +115,11 @@ function DashboardPanelContent({ panelId, chartProps }) {
   }
 
   switch (panelId) {
-    case 'power-vi':
+    case "power-vi":
       return (
         <PowerCharts
           {...shared}
-          variant='voltage'
+          variant="voltage"
           processedData={chartProps.processedPower}
           onDataStatusChange={chartProps.onPowerDataStatusChange}
           historicalPowerByCell={chartProps.historicalPowerByCell}
@@ -123,11 +127,11 @@ function DashboardPanelContent({ panelId, chartProps }) {
           historicalLoading={chartProps.historicalLoading}
         />
       );
-    case 'power-p':
+    case "power-p":
       return (
         <PowerCharts
           {...shared}
-          variant='power'
+          variant="power"
           processedData={chartProps.processedPower}
           onDataStatusChange={chartProps.onPowerDataStatusChange}
           historicalPowerByCell={chartProps.historicalPowerByCell}
@@ -135,11 +139,11 @@ function DashboardPanelContent({ panelId, chartProps }) {
           historicalLoading={chartProps.historicalLoading}
         />
       );
-    case 'teros':
+    case "teros":
       return (
         <TerosCharts
           {...shared}
-          variant='vwc'
+          variant="vwc"
           processedData={chartProps.processedTeros}
           onDataStatusChange={chartProps.onTerosDataStatusChange}
           historicalTerosByCell={chartProps.historicalTerosByCell}
@@ -147,11 +151,11 @@ function DashboardPanelContent({ panelId, chartProps }) {
           historicalLoading={chartProps.historicalLoading}
         />
       );
-    case 'temp':
+    case "temp":
       return (
         <TerosCharts
           {...shared}
-          variant='temp'
+          variant="temp"
           processedData={chartProps.processedTeros}
           onDataStatusChange={chartProps.onTerosDataStatusChange}
           historicalTerosByCell={chartProps.historicalTerosByCell}
@@ -209,7 +213,7 @@ export default function DashboardPanelGrid({
   const dndSensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 8 },
-    }),
+    })
   );
 
   const handleDragEnd = useCallback(
@@ -224,7 +228,7 @@ export default function DashboardPanelGrid({
         return arrayMove(items, oldIndex, newIndex);
       });
     },
-    [onPanelOrderChange],
+    [onPanelOrderChange]
   );
 
   const canRemovePanels = panelOrder.length > 1;
@@ -242,7 +246,14 @@ export default function DashboardPanelGrid({
           canRemove={canRemovePanels}
         />
       )),
-    [panelOrder, chartProps, onRemovePanel, onEditEquation, panelColumns, canRemovePanels],
+    [
+      panelOrder,
+      chartProps,
+      onRemovePanel,
+      onEditEquation,
+      panelColumns,
+      canRemovePanels,
+    ]
   );
 
   if (panelOrder.length === 0) {
@@ -250,17 +261,22 @@ export default function DashboardPanelGrid({
   }
 
   return (
-    <DndContext sensors={dndSensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+    <DndContext
+      sensors={dndSensors}
+      collisionDetection={closestCenter}
+      onDragEnd={handleDragEnd}
+    >
       <SortableContext items={panelOrder} strategy={rectSortingStrategy}>
         <Box
           sx={{
-            display: 'grid',
-            gridTemplateColumns: panelColumns === 1 ? '1fr' : { xs: '1fr', md: '1fr 1fr' },
+            display: "grid",
+            gridTemplateColumns:
+              panelColumns === 1 ? "1fr" : { xs: "1fr", md: "1fr 1fr" },
             gap: 3,
-            width: '100%',
-            alignItems: 'stretch',
-            justifyContent: 'space-evenly',
-            '& > *': { minWidth: 0 },
+            width: "100%",
+            alignItems: "stretch",
+            justifyContent: "space-evenly",
+            "& > *": { minWidth: 0 },
           }}
         >
           {visiblePanels}
@@ -290,7 +306,7 @@ DashboardPanelGrid.propTypes = {
     historicalTerosByCell: PropTypes.object,
     historicalSensorByKey: PropTypes.object,
     historicalLoading: PropTypes.bool,
-    resample: PropTypes.oneOf(['none', 'hour', 'day']),
+    resample: PropTypes.oneOf(["none", "hour", "day"]),
     onResampleChange: PropTypes.func,
     centralHistoricalActive: PropTypes.shape({
       power: PropTypes.bool,

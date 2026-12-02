@@ -1,10 +1,13 @@
-import { DateTime } from 'luxon';
-import { CHART_CONFIGS } from '../components/chartConfigs';
-import { isSensorPanelEntry, panelIdToUnifiedType } from './dashboardCatalog';
-import { findSensorByPanelId, sensorDataCacheKey } from './historicalDataLoader';
+import { DateTime } from "luxon";
+import { CHART_CONFIGS } from "../components/chartConfigs";
+import { isSensorPanelEntry, panelIdToUnifiedType } from "./dashboardCatalog";
+import {
+  findSensorByPanelId,
+  sensorDataCacheKey,
+} from "./historicalDataLoader";
 
 /** Missing aligned values in exported rows (per mentor CSV format). */
-export const CSV_MISSING = 'NAN';
+export const CSV_MISSING = "NAN";
 
 /**
  * @typedef {object} CsvColumn
@@ -33,13 +36,13 @@ function resolveCellEntry(cellMap, cellId) {
  */
 export function timestampsToMillis(timestamps) {
   return (Array.isArray(timestamps) ? timestamps : []).map((raw) => {
-    if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+    if (typeof raw === "number" && Number.isFinite(raw)) return raw;
     const text = String(raw);
     const http = DateTime.fromHTTP(text);
     if (http.isValid) return http.toMillis();
-    const iso = DateTime.fromISO(text, { zone: 'utc' });
+    const iso = DateTime.fromISO(text, { zone: "utc" });
     if (iso.isValid) return iso.toMillis();
-    const sql = DateTime.fromSQL(text, { zone: 'utc' });
+    const sql = DateTime.fromSQL(text, { zone: "utc" });
     return sql.isValid ? sql.toMillis() : Number.NaN;
   });
 }
@@ -54,7 +57,7 @@ export function seriesToValueMap(timestampsMs, values) {
   timestampsMs.forEach((ts, idx) => {
     if (ts == null || Number.isNaN(ts)) return;
     const raw = values?.[idx];
-    if (raw == null || raw === '') {
+    if (raw == null || raw === "") {
       map.set(ts, null);
       return;
     }
@@ -92,9 +95,9 @@ function addPowerColumns(columnsByKey, cell, powerData, fields, multiCell) {
   if (!powerData?.timestamp?.length) return;
   const timestampsMs = timestampsToMillis(powerData.timestamp);
   const specs = {
-    v: { name: 'Voltage', unit: 'mV', type: 'POWER_VOLTAGE' },
-    i: { name: 'Current', unit: 'uA', type: 'POWER_CURRENT' },
-    p: { name: 'Power', unit: 'uW', type: 'POWER' },
+    v: { name: "Voltage", unit: "mV", type: "POWER_VOLTAGE" },
+    i: { name: "Current", unit: "uA", type: "POWER_CURRENT" },
+    p: { name: "Power", unit: "uW", type: "POWER" },
   };
 
   fields.forEach((field) => {
@@ -115,24 +118,24 @@ function addTerosColumns(columnsByKey, cell, terosData, fields, multiCell) {
   const timestampsMs = timestampsToMillis(terosData.timestamp);
   const specs = {
     vwc: {
-      name: 'Volumetric Water Content',
-      unit: terosData.vwc_unit || '%',
-      type: 'TEROS12_VWC',
+      name: "Volumetric Water Content",
+      unit: terosData.vwc_unit || "%",
+      type: "TEROS12_VWC",
     },
     ec: {
-      name: 'Electrical Conductivity',
-      unit: 'uS/cm',
-      type: 'TEROS12_EC',
+      name: "Electrical Conductivity",
+      unit: "uS/cm",
+      type: "TEROS12_EC",
     },
     temp: {
-      name: 'Temperature',
-      unit: 'C',
-      type: 'TEROS12_TEMP',
+      name: "Temperature",
+      unit: "C",
+      type: "TEROS12_TEMP",
     },
     raw_vwc: {
-      name: 'Volumetric Water Content (Raw)',
-      unit: terosData.raw_vwc_unit || 'raw',
-      type: 'TEROS12_VWC_RAW',
+      name: "Volumetric Water Content (Raw)",
+      unit: terosData.raw_vwc_unit || "raw",
+      type: "TEROS12_VWC_RAW",
     },
   };
 
@@ -149,22 +152,35 @@ function addTerosColumns(columnsByKey, cell, terosData, fields, multiCell) {
   });
 }
 
-function addSensorColumns(columnsByKey, cell, config, historicalSensorByKey, multiCell) {
+function addSensorColumns(
+  columnsByKey,
+  cell,
+  config,
+  historicalSensorByKey,
+  multiCell
+) {
   if (!config?.sensor_name || !Array.isArray(config.measurements)) return;
 
   config.measurements.forEach((measurement, idx) => {
-    const cacheKey = sensorDataCacheKey(cell.id, config.sensor_name, measurement);
+    const cacheKey = sensorDataCacheKey(
+      cell.id,
+      config.sensor_name,
+      measurement
+    );
     const payload = historicalSensorByKey?.[cacheKey];
     if (!payload?.timestamp?.length) return;
 
-    const unit = config.units?.[idx] || payload.unit || '';
+    const unit = config.units?.[idx] || payload.unit || "";
     const type = String(config.sensor_name || measurement).toUpperCase();
     addColumn(columnsByKey, {
       key: `${cell.id}:sensor:${config.sensor_name}:${measurement}`,
       name: columnDisplayName(measurement, cell.name, multiCell),
       unit,
       type,
-      valuesByTs: seriesToValueMap(timestampsToMillis(payload.timestamp), payload.data || []),
+      valuesByTs: seriesToValueMap(
+        timestampsToMillis(payload.timestamp),
+        payload.data || []
+      ),
     });
   });
 }
@@ -175,7 +191,7 @@ function addDbSensorPanelColumn(
   panelId,
   cellSensorsById,
   historicalSensorByKey,
-  multiCell,
+  multiCell
 ) {
   const sensor = findSensorByPanelId(cellSensorsById, panelId);
   if (!sensor?.name || !sensor?.measurement) return;
@@ -192,9 +208,12 @@ function addDbSensorPanelColumn(
   addColumn(columnsByKey, {
     key: `${cell.id}:db-sensor:${sensor.id}`,
     name: columnDisplayName(label, cell.name, multiCell),
-    unit: sensor.unit || payload.unit || '',
+    unit: sensor.unit || payload.unit || "",
     type,
-    valuesByTs: seriesToValueMap(timestampsToMillis(payload.timestamp), payload.data || []),
+    valuesByTs: seriesToValueMap(
+      timestampsToMillis(payload.timestamp),
+      payload.data || []
+    ),
   });
 }
 
@@ -228,24 +247,42 @@ export function collectExportColumns({
 
   panels.forEach((panelId) => {
     loadCells.forEach((cell) => {
-      if (panelId === 'power-vi') {
+      if (panelId === "power-vi") {
         const entry = resolveCellEntry(historicalPowerByCell, cell.id);
-        addPowerColumns(columnsByKey, cell, entry?.powerData, ['v', 'i'], multiCell);
+        addPowerColumns(
+          columnsByKey,
+          cell,
+          entry?.powerData,
+          ["v", "i"],
+          multiCell
+        );
         return;
       }
-      if (panelId === 'power-p') {
+      if (panelId === "power-p") {
         const entry = resolveCellEntry(historicalPowerByCell, cell.id);
-        addPowerColumns(columnsByKey, cell, entry?.powerData, ['p'], multiCell);
+        addPowerColumns(columnsByKey, cell, entry?.powerData, ["p"], multiCell);
         return;
       }
-      if (panelId === 'teros') {
+      if (panelId === "teros") {
         const entry = resolveCellEntry(historicalTerosByCell, cell.id);
-        addTerosColumns(columnsByKey, cell, entry?.terosData, ['vwc', 'ec'], multiCell);
+        addTerosColumns(
+          columnsByKey,
+          cell,
+          entry?.terosData,
+          ["vwc", "ec"],
+          multiCell
+        );
         return;
       }
-      if (panelId === 'temp') {
+      if (panelId === "temp") {
         const entry = resolveCellEntry(historicalTerosByCell, cell.id);
-        addTerosColumns(columnsByKey, cell, entry?.terosData, ['temp'], multiCell);
+        addTerosColumns(
+          columnsByKey,
+          cell,
+          entry?.terosData,
+          ["temp"],
+          multiCell
+        );
         return;
       }
 
@@ -256,7 +293,7 @@ export function collectExportColumns({
           panelId,
           cellSensorsById,
           historicalSensorByKey,
-          multiCell,
+          multiCell
         );
         return;
       }
@@ -265,7 +302,13 @@ export function collectExportColumns({
       if (!unifiedType) return;
       const config = CHART_CONFIGS[unifiedType];
       if (!config) return;
-      addSensorColumns(columnsByKey, cell, config, historicalSensorByKey, multiCell);
+      addSensorColumns(
+        columnsByKey,
+        cell,
+        config,
+        historicalSensorByKey,
+        multiCell
+      );
     });
   });
 
@@ -286,14 +329,14 @@ export function buildDashboardCsv(params) {
   });
   const sortedTimestamps = [...allTimestamps].sort((a, b) => a - b);
 
-  const nameRow = ['timestamp', ...columns.map((column) => column.name)];
-  const unitRow = ['s', ...columns.map((column) => column.unit)];
-  const typeRow = ['TIME', ...columns.map((column) => column.type)];
+  const nameRow = ["timestamp", ...columns.map((column) => column.name)];
+  const unitRow = ["s", ...columns.map((column) => column.unit)];
+  const typeRow = ["TIME", ...columns.map((column) => column.type)];
 
   const lines = [
-    nameRow.map(escapeCsvField).join(','),
-    unitRow.map(escapeCsvField).join(','),
-    typeRow.map(escapeCsvField).join(','),
+    nameRow.map(escapeCsvField).join(","),
+    unitRow.map(escapeCsvField).join(","),
+    typeRow.map(escapeCsvField).join(","),
   ];
 
   sortedTimestamps.forEach((ts) => {
@@ -302,10 +345,12 @@ export function buildDashboardCsv(params) {
       const value = column.valuesByTs.get(ts);
       return value == null || Number.isNaN(value) ? CSV_MISSING : String(value);
     });
-    lines.push([String(Math.floor(ts / 1000)), ...values].map(escapeCsvField).join(','));
+    lines.push(
+      [String(Math.floor(ts / 1000)), ...values].map(escapeCsvField).join(",")
+    );
   });
 
-  return `${lines.join('\n')}\n`;
+  return `${lines.join("\n")}\n`;
 }
 
 /**
@@ -313,9 +358,9 @@ export function buildDashboardCsv(params) {
  * @returns {string}
  */
 export function csvFilenameForCell(cell) {
-  if (!cell) return 'cell.csv';
+  if (!cell) return "cell.csv";
   const raw = String(cell.name || `cell_${cell.id}`);
-  const safe = raw.replace(/[^\w.-]+/g, '_');
+  const safe = raw.replace(/[^\w.-]+/g, "_");
   return `${safe || `cell_${cell.id}`}.csv`;
 }
 
@@ -324,9 +369,9 @@ export function csvFilenameForCell(cell) {
  * @returns {string}
  */
 export function defaultCsvFilename(cells) {
-  if (!Array.isArray(cells) || cells.length === 0) return 'dirtviz-export.csv';
+  if (!Array.isArray(cells) || cells.length === 0) return "dirtviz-export.csv";
   if (cells.length === 1) return csvFilenameForCell(cells[0]);
-  return 'dirtviz-export.csv';
+  return "dirtviz-export.csv";
 }
 
 /**
@@ -353,9 +398,9 @@ export function buildDashboardCsvExports(params) {
  * @param {string} csvText
  */
 export function triggerCsvDownload(filename, csvText) {
-  const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" });
   const url = window.URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
+  const anchor = document.createElement("a");
   anchor.download = filename;
   anchor.href = url;
   document.body.appendChild(anchor);

@@ -1,25 +1,31 @@
-import React from 'react';
-import { render, screen } from '@testing-library/react';
+import React from "react";
+import { render, screen } from "@testing-library/react";
 // import { waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 // import AccountInfo from '../pages/profile/components/AccountInfo';
-import DeleteCellModal from '../pages/profile/components/DeleteCellModal';
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { updateCell, getCells, deleteCell, getUserCells, getCellSensors } from '../services/cell';
-import { useOutletContext } from 'react-router-dom';
-import axios from 'axios';
-vi.mock('axios');
-import CellsList from '../pages/profile/components/CellsList';
-import { AuthContext } from '../auth/AuthContextProvider';
+import DeleteCellModal from "../pages/profile/components/DeleteCellModal";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import {
+  updateCell,
+  getCells,
+  deleteCell,
+  getUserCells,
+  getCellSensors,
+} from "../services/cell";
+import { useOutletContext } from "react-router-dom";
+import axios from "axios";
+vi.mock("axios");
+import CellsList from "../pages/profile/components/CellsList";
+import { AuthContext } from "../auth/AuthContextProvider";
 
 // Mock the entire react-router-dom module
-vi.mock('react-router-dom', () => ({
-  ...vi.importActual('react-router-dom'),
+vi.mock("react-router-dom", () => ({
+  ...vi.importActual("react-router-dom"),
   useOutletContext: vi.fn(),
 }));
 
 // Mock the service that fetches cells
-vi.mock('../services/cell', () => ({
+vi.mock("../services/cell", () => ({
   useUserCells: vi.fn(),
 }));
 
@@ -52,31 +58,33 @@ vi.mock('../services/cell', () => ({
 // //   return { ...actual, getCells: vi.fn().mockResolvedValue([{ id: 1, name: "Mock Cell" }]) };
 // // });
 
-vi.mock('../services/cell', async () => {
-  const actual = await vi.importActual('../services/cell');
+vi.mock("../services/cell", async () => {
+  const actual = await vi.importActual("../services/cell");
 
   return {
     ...actual,
-    getCells: vi.fn().mockResolvedValue([{ id: 1, name: 'Mock Cell' }]),
-    deleteCell: vi.fn().mockResolvedValue('Mock Cell Deleted'),
-    getUserCells: vi.fn().mockResolvedValue([{ id: 1, name: 'Mock User Cell' }]),
+    getCells: vi.fn().mockResolvedValue([{ id: 1, name: "Mock Cell" }]),
+    deleteCell: vi.fn().mockResolvedValue("Mock Cell Deleted"),
+    getUserCells: vi
+      .fn()
+      .mockResolvedValue([{ id: 1, name: "Mock User Cell" }]),
   };
 });
 
 // Mock the AddCellModal component
-vi.mock('../pages/profile/components/AddCellModal', () => ({
+vi.mock("../pages/profile/components/AddCellModal", () => ({
   __esModule: true,
-  default: () => <div data-testid='add-cell-modal'>AddCellModal</div>,
+  default: () => <div data-testid="add-cell-modal">AddCellModal</div>,
 }));
 
-vi.mock('../pages/profile/components/DeleteCellModal', () => ({
+vi.mock("../pages/profile/components/DeleteCellModal", () => ({
   __esModule: true,
-  default: () => <div data-testid='delete-cell-modal'>DeleteCellModal</div>,
+  default: () => <div data-testid="delete-cell-modal">DeleteCellModal</div>,
 }));
 
-vi.mock('../pages/profile/components/CellsList', () => ({
+vi.mock("../pages/profile/components/CellsList", () => ({
   __esModule: true,
-  default: () => <div data-testid='cells-list'>CellsList</div>,
+  default: () => <div data-testid="cells-list">CellsList</div>,
 }));
 
 // Create a query client
@@ -99,7 +107,7 @@ const renderCellsList = () =>
       <QueryClientProvider client={queryClient}>
         <CellsList />
       </QueryClientProvider>
-    </AuthContext.Provider>,
+    </AuthContext.Provider>
   );
 
 // const renderAccountInfo = () =>
@@ -115,12 +123,12 @@ const renderDeleteCellModal = () =>
   render(
     <QueryClientProvider client={queryClient}>
       <DeleteCellModal />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
 
 //Test cases
 
-describe('CellsList Component', () => {
+describe("CellsList Component", () => {
   afterEach(() => {
     vi.clearAllMocks();
   });
@@ -178,11 +186,11 @@ describe('CellsList Component', () => {
   //   expect(screen.getByText('Location')).toBeInTheDocument();
   // });
 
-  it('does not render CellsList if no user is present', () => {
+  it("does not render CellsList if no user is present", () => {
     vi.mocked(useOutletContext).mockReturnValue([null, vi.fn()]);
     renderCellsList();
 
-    expect(screen.queryByText('Your Cells')).toBeNull();
+    expect(screen.queryByText("Your Cells")).toBeNull();
   });
 
   // it('renders CellsList if user is present', () => {
@@ -236,27 +244,32 @@ describe('CellsList Component', () => {
 // });
 // });
 
-describe('DeleteCellModal component', () => {
+describe("DeleteCellModal component", () => {
   afterEach(() => {
     vi.clearAllMocks();
   });
 
-  it('doesnt render when user is null', () => {
+  it("doesnt render when user is null", () => {
     vi.mocked(useOutletContext).mockReturnValue([null, vi.fn()]);
     renderDeleteCellModal();
 
-    expect(screen.queryByText('Delete Cell ')).toBeNull();
+    expect(screen.queryByText("Delete Cell ")).toBeNull();
   });
 });
 
-describe('updateCell', () => {
+describe("updateCell", () => {
   afterEach(() => {
     vi.clearAllMocks();
   });
 
-  it('successfully updates a cell', async () => {
+  it("successfully updates a cell", async () => {
     const mockCellId = 42;
-    const mockUpdatedData = { name: 'New Cell Name', location: 'Updated Location', lat: '12.34', long: '56.78' };
+    const mockUpdatedData = {
+      name: "New Cell Name",
+      location: "Updated Location",
+      lat: "12.34",
+      long: "56.78",
+    };
     const mockResponse = { id: mockCellId, ...mockUpdatedData };
 
     axios.put.mockResolvedValueOnce({ data: mockResponse });
@@ -266,17 +279,17 @@ describe('updateCell', () => {
     expect(axios.put).toHaveBeenCalledWith(
       expect.stringContaining(`/api/cell/${mockCellId}`),
       mockUpdatedData,
-      expect.any(Object),
+      expect.any(Object)
     );
     expect(result).toEqual(mockResponse);
   });
 
-  it('throws an error when the update fails', async () => {
+  it("throws an error when the update fails", async () => {
     const mockCellId = 42;
-    const mockUpdatedData = { name: 'Bad Cell Update' };
+    const mockUpdatedData = { name: "Bad Cell Update" };
     const mockError = {
       response: {
-        data: { error: 'Update failed' },
+        data: { error: "Update failed" },
       },
     };
 
@@ -287,7 +300,7 @@ describe('updateCell', () => {
   });
 });
 
-describe('Cell Service API Functions', () => {
+describe("Cell Service API Functions", () => {
   afterEach(() => {
     vi.clearAllMocks();
   });
@@ -306,8 +319,8 @@ describe('Cell Service API Functions', () => {
   //     })
   //   );
   // });
-  it('fetches cells successfully', async () => {
-    const mockResponse = [{ id: 1, name: 'Mock Cell' }];
+  it("fetches cells successfully", async () => {
+    const mockResponse = [{ id: 1, name: "Mock Cell" }];
     axios.get.mockResolvedValue({ data: mockResponse });
 
     const data = await getCells(); // Call actual function
@@ -321,38 +334,42 @@ describe('Cell Service API Functions', () => {
   //   expect(getCells).toHaveBeenCalledTimes(1);
   // });
 
-  it('delete cell (mocked)', async () => {
+  it("delete cell (mocked)", async () => {
     const data = await deleteCell();
-    expect(data).toEqual('Mock Cell Deleted'); // Uses partial mock
+    expect(data).toEqual("Mock Cell Deleted"); // Uses partial mock
     expect(deleteCell).toHaveBeenCalledTimes(1);
   });
 
-  it('get User Cells', async () => {
+  it("get User Cells", async () => {
     const data = await getUserCells();
-    expect(data).toEqual([{ id: 1, name: 'Mock User Cell' }]); // Uses partial mock
+    expect(data).toEqual([{ id: 1, name: "Mock User Cell" }]); // Uses partial mock
     expect(getUserCells).toHaveBeenCalledTimes(1);
   });
 
-  it('get cell sensors', async () => {
-    const mockResponse = [{ id: 1, name: 'Mock Cell' }];
-    axios.get.mockResolvedValue({ data: mockResponse});
+  it("get cell sensors", async () => {
+    const mockResponse = [{ id: 1, name: "Mock Cell" }];
+    axios.get.mockResolvedValue({ data: mockResponse });
     const data = await getCellSensors(1);
     expect(data).toEqual(mockResponse);
-    expect(axios.get).toHaveBeenCalledWith(`${process.env.PUBLIC_URL}/api/cell/1/sensors`);
+    expect(axios.get).toHaveBeenCalledWith(
+      `${process.env.PUBLIC_URL}/api/cell/1/sensors`
+    );
   });
 
-  it ('returns error when get cell sensors fails', async () =>{
+  it("returns error when get cell sensors fails", async () => {
     const mockError = {
       response: {
-        data: { error: 'Error getting cell sensors'},
+        data: { error: "Error getting cell sensors" },
       },
     };
 
     axios.get.mockRejectedValueOnce(mockError);
     const data = await getCellSensors(1);
     expect(data).toEqual([]);
-    expect(axios.get).toHaveBeenCalledWith(`${process.env.PUBLIC_URL}/api/cell/1/sensors`);
-  })
+    expect(axios.get).toHaveBeenCalledWith(
+      `${process.env.PUBLIC_URL}/api/cell/1/sensors`
+    );
+  });
 
   // it('fetches cell data', async () => {
   //   const mockData = { result: 'Mock Cell Data' };

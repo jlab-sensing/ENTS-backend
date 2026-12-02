@@ -1,7 +1,7 @@
-import { React, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import axios from '../api/axios';
-import useAuth from './hooks/useAuth';
+import { React, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import axios from "../api/axios";
+import useAuth from "./hooks/useAuth";
 
 const Callback = () => {
   const called = useRef(false);
@@ -14,17 +14,19 @@ const Callback = () => {
           if (called.current) return; // prevent rerender caused by StrictMode
           called.current = true;
           const data = await axios
-            .get(`${process.env.PUBLIC_URL}/auth/token${window.location.search}`)
+            .get(
+              `${process.env.PUBLIC_URL}/auth/token${window.location.search}`
+            )
             .then((resp) => resp.data);
           setAuth({ accessToken: data });
           setLoggedIn(true);
-          navigate('/');
+          navigate("/");
         } catch (err) {
           console.error(err);
-          navigate('/');
+          navigate("/");
         }
       } else if (loggedIn === true) {
-        navigate('/');
+        navigate("/");
       }
     })();
   }, [loggedIn, setAuth, setLoggedIn, navigate]);

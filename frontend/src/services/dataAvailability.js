@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios from "axios";
 
 /**
  * Get data availability information for specified cells
@@ -6,12 +6,14 @@ import axios from 'axios';
  * @returns {Promise} Promise resolving to data availability information
  */
 export const getDataAvailability = (cellIds) => {
-  const cellIdsParam = cellIds.join(',');
+  const cellIdsParam = cellIds.join(",");
   return axios
-    .get(`${process.env.PUBLIC_URL}/api/data-availability/?cell_ids=${cellIdsParam}`)
+    .get(
+      `${process.env.PUBLIC_URL}/api/data-availability/?cell_ids=${cellIdsParam}`
+    )
     .then((res) => res.data)
     .catch((error) => {
-      console.error('Error fetching data availability:', error);
+      console.error("Error fetching data availability:", error);
       throw error;
     });
 };

@@ -1,48 +1,50 @@
-import { CHART_CONFIGS } from '../components/chartConfigs';
-import { getSensorCatalog } from '../../../services/catalog';
-import { getCellSensors } from '../../../services/cell';
-import { measurementMatches } from '../components/unifiedChartUtils';
-import { isDerivedLayoutEntry } from '../equation/equationParser';
+import { CHART_CONFIGS } from "../components/chartConfigs";
+import { getSensorCatalog } from "../../../services/catalog";
+import { getCellSensors } from "../../../services/cell";
+import { measurementMatches } from "../components/unifiedChartUtils";
+import { isDerivedLayoutEntry } from "../equation/equationParser";
 import {
   BUILTIN_CATALOG,
   UNIFIED_CATALOG,
   isKnownPanelId,
   isSensorPanelEntry,
-} from './dashboardCatalog';
-import { findSensorByPanelId } from './historicalDataLoader';
+} from "./dashboardCatalog";
+import { findSensorByPanelId } from "./historicalDataLoader";
 
 /** Map UnifiedChart config keys to dashboard panel IDs. */
 const CHART_TYPE_TO_PANEL_ID = {
-  power_voltage: 'power-vi',
-  power_current: 'power-vi',
-  teros12_vwc: 'teros',
-  teros12_vwc_adj: 'teros',
-  teros12_ec: 'teros',
-  teros12_temp: 'temp',
-  co2: 'u:co2',
-  presHum: 'u:presHum',
-  bme280Pressure: 'u:bme280Pressure',
-  soilPot: 'u:soilPot',
-  soilHum: 'u:soilHum',
-  waterPress: 'u:waterPress',
-  waterFlow: 'u:waterFlow',
-  sensor: 'u:sensor',
-  temperature: 'u:temperature',
-  bme280Temperature: 'u:temperature',
+  power_voltage: "power-vi",
+  power_current: "power-vi",
+  teros12_vwc: "teros",
+  teros12_vwc_adj: "teros",
+  teros12_ec: "teros",
+  teros12_temp: "temp",
+  co2: "u:co2",
+  presHum: "u:presHum",
+  bme280Pressure: "u:bme280Pressure",
+  soilPot: "u:soilPot",
+  soilHum: "u:soilHum",
+  waterPress: "u:waterPress",
+  waterFlow: "u:waterFlow",
+  sensor: "u:sensor",
+  temperature: "u:temperature",
+  bme280Temperature: "u:temperature",
 };
 
 const BUILTIN_PANEL_ORDER = BUILTIN_CATALOG.map((e) => e.panelId);
 
 function withoutRedundantPanels(panelIds) {
   const next = new Set(panelIds);
-  if (next.has('u:presHum')) {
-    next.delete('u:bme280Pressure');
+  if (next.has("u:presHum")) {
+    next.delete("u:bme280Pressure");
   }
   return next;
 }
 
 function normalizeChartKey(value) {
-  return String(value || '').trim().toLowerCase();
+  return String(value || "")
+    .trim()
+    .toLowerCase();
 }
 
 /**
@@ -62,12 +64,13 @@ export function unifiedPanelIdForSensor(sensor) {
   const match = Object.entries(CHART_CONFIGS).find(
     ([, config]) =>
       sensor.name === config.sensor_name &&
-      measurementMatches(sensor.measurement, config.measurements),
+      measurementMatches(sensor.measurement, config.measurements)
   );
   if (!match) return null;
 
   const panelId = CHART_TYPE_TO_PANEL_ID[match[0]];
-  if (!panelId || !isKnownPanelId(panelId) || !panelId.startsWith('u:')) return null;
+  if (!panelId || !isKnownPanelId(panelId) || !panelId.startsWith("u:"))
+    return null;
   return panelId;
 }
 
@@ -81,7 +84,7 @@ export function unifiedPanelIdForSensor(sensor) {
  * @returns {string}
  */
 export function chartIdentityForPanel(panelId, cellSensorsById) {
-  if (!panelId) return '';
+  if (!panelId) return "";
   if (isDerivedLayoutEntry(panelId)) return `eq:${panelId}`;
   if (!isSensorPanelEntry(panelId)) return panelId;
 
@@ -90,7 +93,9 @@ export function chartIdentityForPanel(panelId, cellSensorsById) {
 
   const unified = unifiedPanelIdForSensor(sensor);
   if (unified) return unified;
-  return `sensor:${normalizeChartKey(sensor.name)}:${normalizeChartKey(sensor.measurement)}`;
+  return `sensor:${normalizeChartKey(sensor.name)}:${normalizeChartKey(
+    sensor.measurement
+  )}`;
 }
 
 /**
@@ -98,15 +103,17 @@ export function chartIdentityForPanel(panelId, cellSensorsById) {
  * @returns {string}
  */
 export function chartIdentityForCatalogEntry(entry) {
-  if (!entry?.panelId) return '';
-  if (entry.kind === 'sensor' || isSensorPanelEntry(entry.panelId)) {
+  if (!entry?.panelId) return "";
+  if (entry.kind === "sensor" || isSensorPanelEntry(entry.panelId)) {
     if (entry.sensorName) {
       const unified = unifiedPanelIdForSensor({
         name: entry.sensorName,
         measurement: entry.measurement,
       });
       if (unified) return unified;
-      return `sensor:${normalizeChartKey(entry.sensorName)}:${normalizeChartKey(entry.measurement)}`;
+      return `sensor:${normalizeChartKey(entry.sensorName)}:${normalizeChartKey(
+        entry.measurement
+      )}`;
     }
   }
   return entry.panelId;
@@ -155,13 +162,14 @@ export function panelIdsFromCellSensors(cellSensorsById, selectedCellIds) {
     Object.entries(CHART_CONFIGS).forEach(([chartType, config]) => {
       const matches = sensors.some(
         (sensor) =>
-          sensor?.name === config.sensor_name && measurementMatches(sensor?.measurement, config.measurements),
+          sensor?.name === config.sensor_name &&
+          measurementMatches(sensor?.measurement, config.measurements)
       );
       if (matches) {
         const panelId = CHART_TYPE_TO_PANEL_ID[chartType];
         // Only auto-add UnifiedChart panels. Builtin power/teros come from the
         // catalog when legacy PowerData/TEROSData rows exist.
-        if (panelId && isKnownPanelId(panelId) && panelId.startsWith('u:')) {
+        if (panelId && isKnownPanelId(panelId) && panelId.startsWith("u:")) {
           panelIds.add(panelId);
         }
       }
@@ -178,12 +186,12 @@ export function panelIdsFromCellSensors(cellSensorsById, selectedCellIds) {
 export function sortPanelIds(panelSet) {
   const ordered = [];
 
-  if (panelSet.has('power-vi')) {
-    ordered.push('power-vi');
+  if (panelSet.has("power-vi")) {
+    ordered.push("power-vi");
   }
 
   BUILTIN_PANEL_ORDER.forEach((panelId) => {
-    if (panelId !== 'power-vi' && panelSet.has(panelId)) {
+    if (panelId !== "power-vi" && panelSet.has(panelId)) {
       ordered.push(panelId);
     }
   });
@@ -195,7 +203,9 @@ export function sortPanelIds(panelSet) {
   });
 
   [...panelSet]
-    .filter((panelId) => isSensorPanelEntry(panelId) && !ordered.includes(panelId))
+    .filter(
+      (panelId) => isSensorPanelEntry(panelId) && !ordered.includes(panelId)
+    )
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
     .forEach((panelId) => ordered.push(panelId));
 
@@ -213,7 +223,7 @@ export async function fetchCellSensorsForCells(cellIds) {
     cellIds.map(async (cellId) => {
       const sensors = await getCellSensors(cellId);
       return [String(cellId), Array.isArray(sensors) ? sensors : []];
-    }),
+    })
   );
 
   return Object.fromEntries(entries);
@@ -229,9 +239,11 @@ export async function fetchCatalogPanelIdsForCells(cellIds) {
   const lists = await Promise.all(
     cellIds.map((cellId) =>
       getSensorCatalog(cellId).then((entries) =>
-        Array.isArray(entries) ? entries.map((e) => e.panel_id).filter(isKnownPanelId) : [],
-      ),
-    ),
+        Array.isArray(entries)
+          ? entries.map((e) => e.panel_id).filter(isKnownPanelId)
+          : []
+      )
+    )
   );
 
   const seen = new Set();
@@ -248,7 +260,11 @@ export async function fetchCatalogPanelIdsForCells(cellIds) {
  * @param {string[]} catalogPanelIds
  * @returns {string[]}
  */
-export function defaultPanelOrderFromFetched(cellSensorsById, cellIds, catalogPanelIds = []) {
+export function defaultPanelOrderFromFetched(
+  cellSensorsById,
+  cellIds,
+  catalogPanelIds = []
+) {
   const fromSensors = panelIdsFromCellSensors(cellSensorsById, cellIds);
   const panelSet = withoutRedundantPanels([...catalogPanelIds, ...fromSensors]);
   return dedupeEquivalentPanels(sortPanelIds(panelSet), cellSensorsById);
@@ -261,7 +277,11 @@ export async function buildDefaultPanelOrder(cellIds) {
   ]);
 
   return {
-    panelOrder: defaultPanelOrderFromFetched(cellSensorsById, cellIds, catalogOrder),
+    panelOrder: defaultPanelOrderFromFetched(
+      cellSensorsById,
+      cellIds,
+      catalogOrder
+    ),
     cellSensorsById,
   };
 }
@@ -272,7 +292,11 @@ export async function buildDefaultPanelOrder(cellIds) {
  * @param {string[]} catalogPanelIds
  * @returns {Set<string>}
  */
-export function availablePanelIdsForCells(cellSensorsById, cellIds, catalogPanelIds = []) {
+export function availablePanelIdsForCells(
+  cellSensorsById,
+  cellIds,
+  catalogPanelIds = []
+) {
   const fromSensors = panelIdsFromCellSensors(cellSensorsById, cellIds);
   return new Set([...catalogPanelIds, ...fromSensors]);
 }
@@ -287,7 +311,11 @@ export function availablePanelIdsForCells(cellSensorsById, cellIds, catalogPanel
  * @param {object} sensors - cellSensorsById map (passed to dedupeEquivalentPanels)
  * @returns {string[]}
  */
-export function mergePanelsForAddedCells(prevOrder, newAvailablePanelIds, sensors) {
+export function mergePanelsForAddedCells(
+  prevOrder,
+  newAvailablePanelIds,
+  sensors
+) {
   const merged = [...prevOrder];
   newAvailablePanelIds.forEach((panelId) => {
     if (!merged.includes(panelId)) {
@@ -342,6 +370,7 @@ export function isInteractiveCellAdd(prevCellIds, nextCellIds) {
  */
 export function panelsMissingForCells(panelOrder, availablePanelIds) {
   return panelOrder.filter(
-    (panelId) => !isDerivedLayoutEntry(panelId) && !availablePanelIds.has(panelId),
+    (panelId) =>
+      !isDerivedLayoutEntry(panelId) && !availablePanelIds.has(panelId)
   );
 }

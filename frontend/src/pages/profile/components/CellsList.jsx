@@ -1,11 +1,11 @@
-import { Box, Typography } from '@mui/material';
-import { DataGrid } from '@mui/x-data-grid';
-import { useOutletContext } from 'react-router-dom';
-import AddCellModal from './AddCellModal';
-import DeleteCellModal from './DeleteCellModal';
-import EditCellModal from './EditCellModal';
-import { React, useState } from 'react';
-import ShareButton from './ShareButton';
+import { Box, Typography } from "@mui/material";
+import { DataGrid } from "@mui/x-data-grid";
+import { useOutletContext } from "react-router-dom";
+import AddCellModal from "./AddCellModal";
+import DeleteCellModal from "./DeleteCellModal";
+import EditCellModal from "./EditCellModal";
+import { React, useState } from "react";
+import ShareButton from "./ShareButton";
 
 function CellsList() {
   let data = useOutletContext();
@@ -29,15 +29,15 @@ function CellsList() {
   }
 
   const columns = [
-    { field: 'id', headerName: 'Cell ID', width: 90 },
-    { field: 'name', headerName: 'Name', width: 150 },
-    { field: 'location', headerName: 'Location', width: 150 },
-    { field: 'lat', headerName: 'Latitude', width: 150 },
-    { field: 'long', headerName: 'Longitude', width: 150 },
-    { field: 'archive', headerName: 'Archive', width: 150 },
+    { field: "id", headerName: "Cell ID", width: 90 },
+    { field: "name", headerName: "Name", width: 150 },
+    { field: "location", headerName: "Location", width: 150 },
+    { field: "lat", headerName: "Latitude", width: 150 },
+    { field: "long", headerName: "Longitude", width: 150 },
+    { field: "archive", headerName: "Archive", width: 150 },
     {
-      field: 'edit',
-      headerName: '',
+      field: "edit",
+      headerName: "",
       sortable: false,
       filterable: false,
       disableColumnMenu: true,
@@ -64,36 +64,36 @@ function CellsList() {
   return (
     <Box
       sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        bgcolor: '#A0A0A0',
-        width: { xs: '100%', sm: '95%', md: '90%' },
-        maxWidth: '1400px',
-        minHeight: { xs: 'calc(100vh - 80px)', md: '100vh' },
+        display: "flex",
+        flexDirection: "column",
+        bgcolor: "#A0A0A0",
+        width: { xs: "100%", sm: "95%", md: "90%" },
+        maxWidth: "1400px",
+        minHeight: { xs: "calc(100vh - 80px)", md: "100vh" },
         p: { xs: 1, sm: 1.5, md: 2 },
-        borderRadius: '10px',
+        borderRadius: "10px",
         flexGrow: 1,
-        boxSizing: 'border-box',
+        boxSizing: "border-box",
       }}
     >
       <Box
         sx={{
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row' },
-          bgcolor: '#A0A0A0',
+          display: "flex",
+          flexDirection: { xs: "column", sm: "row" },
+          bgcolor: "#A0A0A0",
           p: 1,
-          justifyContent: 'space-between',
+          justifyContent: "space-between",
           gap: { xs: 1, sm: 0 },
         }}
       >
         <Typography
-          variant='h5'
+          variant="h5"
           sx={{
-            textAlign: { xs: 'left', sm: 'center' },
-            color: '#588157',
-            fontWeight: 'bold',
-            flex: { xs: 'unset', sm: 1 },
-            marginRight: { xs: 0, sm: '-8.5%' },
+            textAlign: { xs: "left", sm: "center" },
+            color: "#588157",
+            fontWeight: "bold",
+            flex: { xs: "unset", sm: 1 },
+            marginRight: { xs: 0, sm: "-8.5%" },
             mb: { xs: 1, sm: 0 },
           }}
         >
@@ -101,9 +101,9 @@ function CellsList() {
         </Typography>
         <Box
           sx={{
-            display: 'flex',
+            display: "flex",
             gap: 1,
-            flexWrap: 'wrap',
+            flexWrap: "wrap",
           }}
         >
           <ShareButton ids={selectedRowsId} />
@@ -116,10 +116,10 @@ function CellsList() {
       <Box
         sx={{
           flexGrow: 1,
-          height: '100%',
-          overflowX: 'auto',
-          overflowY: 'auto',
-          width: '100%',
+          height: "100%",
+          overflowX: "auto",
+          overflowY: "auto",
+          width: "100%",
         }}
       >
         <DataGrid
@@ -130,7 +130,7 @@ function CellsList() {
           autoHeight
           onRowSelectionModelChange={handleRowSelection}
           sx={{
-            minWidth: { xs: '600px', sm: 'unset' },
+            minWidth: { xs: "600px", sm: "unset" },
           }}
         />
       </Box>

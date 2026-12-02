@@ -1,12 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
 
 export const getCells = () => {
   return axios
     .get(`${process.env.PUBLIC_URL}/api/cell/id`)
     .then((res) => res.data)
     .catch((error) => {
-      console.log('Error getting cells:', error.response ? error.response.data : error.message);
+      console.log(
+        "Error getting cells:",
+        error.response ? error.response.data : error.message
+      );
     });
 };
 
@@ -15,7 +18,10 @@ export const getCellSensors = (cellId) => {
     .get(`${process.env.PUBLIC_URL}/api/cell/${cellId}/sensors`)
     .then((res) => res.data)
     .catch((error) => {
-      console.log('Error getting cell sensors:', error.response ? error.response.data : error.message);
+      console.log(
+        "Error getting cell sensors:",
+        error.response ? error.response.data : error.message
+      );
       return [];
     });
 };
@@ -26,11 +32,21 @@ export const getCellsWithTags = () => {
     .get(`${process.env.PUBLIC_URL}/api/cell/`)
     .then((res) => res.data)
     .catch((error) => {
-      console.log('Error getting cells with tags:', error.response ? error.response.data : error.message);
+      console.log(
+        "Error getting cells with tags:",
+        error.response ? error.response.data : error.message
+      );
     });
 };
 
-export const addCell = (cellName, location, longitude, latitude, archive, email) => {
+export const addCell = (
+  cellName,
+  location,
+  longitude,
+  latitude,
+  archive,
+  email
+) => {
   return axios
     .post(`${process.env.PUBLIC_URL}/api/cell/`, {
       name: cellName,
@@ -51,7 +67,7 @@ export const updateCell = async (cellId, updatedData, accessToken) => {
   return axios
     .put(`${process.env.PUBLIC_URL}/api/cell/${cellId}`, updatedData, {
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
         Authorization: `Bearer ${accessToken}`,
       },
     })
@@ -85,39 +101,44 @@ export const shareCell = async (cellId, email, accessToken) => {
       { email },
       {
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
           Authorization: `Bearer ${accessToken}`,
         },
-      },
+      }
     );
     return response.data;
   } catch (error) {
-    console.error('Error sharing cell:', error.response ? error.response.data : error.message);
+    console.error(
+      "Error sharing cell:",
+      error.response ? error.response.data : error.message
+    );
     throw error;
   }
 };
 
 export const getUserCells = (axiosPrivate) => {
-  return axiosPrivate.get(`${process.env.PUBLIC_URL}/cell/?user=True`).then((res) => res.data);
+  return axiosPrivate
+    .get(`${process.env.PUBLIC_URL}/cell/?user=True`)
+    .then((res) => res.data);
 };
 
 export const useCells = () =>
   useQuery({
-    queryKey: ['cell info'],
+    queryKey: ["cell info"],
     queryFn: () => getCells(),
     refetchOnWindowFocus: true,
   });
 
 export const useCellsWithTags = () =>
   useQuery({
-    queryKey: ['cells with tags'],
+    queryKey: ["cells with tags"],
     queryFn: getCellsWithTags,
     refetchOnWindowFocus: true,
   });
 
 export const useUserCells = (axiosPrivate) =>
   useQuery({
-    queryKey: ['user cell info'],
+    queryKey: ["user cell info"],
     queryFn: () => getUserCells(axiosPrivate),
     refetchOnWindowFocus: true,
   });
@@ -125,10 +146,17 @@ export const useUserCells = (axiosPrivate) =>
 export const setCellArchive = async (cellId, archive) => {
   const url = `${process.env.PUBLIC_URL}/api/cell/${cellId}`;
   try {
-    const response = await axios.put(url, { archive }, { headers: { 'Content-Type': 'application/json' } });
+    const response = await axios.put(
+      url,
+      { archive },
+      { headers: { "Content-Type": "application/json" } }
+    );
     return response.data;
   } catch (error) {
-    console.error('Error setting cell archive:', error.response ? error.response.data : error.message);
+    console.error(
+      "Error setting cell archive:",
+      error.response ? error.response.data : error.message
+    );
     throw error;
   }
 };
@@ -139,10 +167,10 @@ export const useSetCellArchive = () => {
     mutationFn: ({ cellId, archive }) => setCellArchive(cellId, archive),
     onSuccess: () => {
       // Invalidate or refetch the cells query to get updated data
-      queryClient.invalidateQueries(['cell info']);
+      queryClient.invalidateQueries(["cell info"]);
     },
     onError: (error) => {
-      console.error('Error setting cell archive:', error);
+      console.error("Error setting cell archive:", error);
     },
   });
 };

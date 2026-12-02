@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios from "axios";
 
 /**
  * @typedef {object} CatalogApiEntry
@@ -21,12 +21,18 @@ import axios from 'axios';
  */
 export async function getSensorCatalog(cellId) {
   try {
-    const res = await axios.get(`${process.env.PUBLIC_URL}/api/catalog/sensors`, {
-      params: { cell_id: cellId },
-    });
+    const res = await axios.get(
+      `${process.env.PUBLIC_URL}/api/catalog/sensors`,
+      {
+        params: { cell_id: cellId },
+      }
+    );
     return res.data?.entries ?? [];
   } catch (error) {
-    console.error('Error getting sensor catalog:', error.response ? error.response.data : error.message);
+    console.error(
+      "Error getting sensor catalog:",
+      error.response ? error.response.data : error.message
+    );
     return [];
   }
 }

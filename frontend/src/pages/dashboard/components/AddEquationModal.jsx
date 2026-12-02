@@ -1,4 +1,4 @@
-import CloseIcon from '@mui/icons-material/Close';
+import CloseIcon from "@mui/icons-material/Close";
 import {
   Alert,
   Box,
@@ -12,32 +12,42 @@ import {
   Stack,
   TextField,
   Typography,
-} from '@mui/material';
-import PropTypes from 'prop-types';
-import { useEffect, useState } from 'react';
-import { listEquationStreamKeys } from '../equation/equationStreams';
-import { validateEquationExpression } from '../equation/equationParser';
-import { validateEquationOnServer } from '../../../services/equation';
+} from "@mui/material";
+import PropTypes from "prop-types";
+import { useEffect, useState } from "react";
+import { listEquationStreamKeys } from "../equation/equationStreams";
+import { validateEquationExpression } from "../equation/equationParser";
+import { validateEquationOnServer } from "../../../services/equation";
 
-const DEFAULT_EXAMPLES = ['1:vwc / 1:temp', '1:co2 * 2', '1:pressure - 1013', '1:vwc ^ 2'];
+const DEFAULT_EXAMPLES = [
+  "1:vwc / 1:temp",
+  "1:co2 * 2",
+  "1:pressure - 1013",
+  "1:vwc ^ 2",
+];
 
 function examplesForCell(cellId) {
   if (cellId == null) return DEFAULT_EXAMPLES;
   const id = String(cellId);
-  return [`${id}:vwc / ${id}:temp`, `${id}:co2 * 2`, `${id}:pressure - 1013`, `${id}:vwc ^ 2`];
+  return [
+    `${id}:vwc / ${id}:temp`,
+    `${id}:co2 * 2`,
+    `${id}:pressure - 1013`,
+    `${id}:vwc ^ 2`,
+  ];
 }
 
-const QUICK_STREAMS = ['vwc', 'temp', 'co2', 'bme280', 'pressure'];
+const QUICK_STREAMS = ["vwc", "temp", "co2", "bme280", "pressure"];
 
 function AddEquationModal({
   open,
   onClose,
   onSave,
   selectedCells = [],
-  initialExpression = '',
-  mode = 'add',
+  initialExpression = "",
+  mode = "add",
 }) {
-  const [expression, setExpression] = useState('');
+  const [expression, setExpression] = useState("");
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
 
@@ -67,17 +77,19 @@ function AddEquationModal({
       onSave(trimmed);
       onClose();
     } catch {
-      setError('Could not validate expression with the server.');
+      setError("Could not validate expression with the server.");
     } finally {
       setSaving(false);
     }
   };
 
-  const streamHint = listEquationStreamKeys().slice(0, 12).join(', ');
+  const streamHint = listEquationStreamKeys().slice(0, 12).join(", ");
   const exampleCellId = selectedCells[0]?.id ?? null;
   const exampleExpressions = examplesForCell(exampleCellId);
   const placeholder =
-    exampleCellId != null ? `${exampleCellId}:vwc / ${exampleCellId}:temp` : '1:vwc / 1:temp';
+    exampleCellId != null
+      ? `${exampleCellId}:vwc / ${exampleCellId}:temp`
+      : "1:vwc / 1:temp";
 
   const insertToken = (token) => {
     setExpression((prev) => (prev.trim() ? `${prev.trim()} ${token}` : token));
@@ -87,11 +99,11 @@ function AddEquationModal({
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ pr: 6 }}>
-        {mode === 'edit' ? 'Edit equation' : 'Add equation'}
+        {mode === "edit" ? "Edit equation" : "Add equation"}
         <IconButton
           aria-label="Close"
           onClick={onClose}
-          sx={{ position: 'absolute', right: 8, top: 8 }}
+          sx={{ position: "absolute", right: 8, top: 8 }}
         >
           <CloseIcon />
         </IconButton>
@@ -99,8 +111,9 @@ function AddEquationModal({
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 0.5 }}>
           <Typography variant="body2" color="text.secondary">
-            Use <strong>cellId:stream</strong> (e.g. <code>2:vwc</code> = VWC on cell 2). Operators:{' '}
-            <code>+ − * / ^ ( )</code>. Saved in the same <code>layout=</code> param as catalog panels, e.g.{' '}
+            Use <strong>cellId:stream</strong> (e.g. <code>2:vwc</code> = VWC on
+            cell 2). Operators: <code>+ − * / ^ ( )</code>. Saved in the same{" "}
+            <code>layout=</code> param as catalog panels, e.g.{" "}
             <code>layout=v1:vwc,temp,2:vwc + 2:bme280</code>.
           </Typography>
 
@@ -109,20 +122,24 @@ function AddEquationModal({
               severity="info"
               sx={{
                 py: 0.75,
-                alignItems: 'flex-start',
-                '& .MuiAlert-message': {
-                  width: '100%',
+                alignItems: "flex-start",
+                "& .MuiAlert-message": {
+                  width: "100%",
                 },
               }}
             >
-              <Typography variant="caption" component="div" sx={{ fontWeight: 600, mb: 0.5 }}>
+              <Typography
+                variant="caption"
+                component="div"
+                sx={{ fontWeight: 600, mb: 0.5 }}
+              >
                 Selected cells ({selectedCells.length}) — use the id in formulas
               </Typography>
               <Box
                 sx={{
                   maxHeight: 140,
-                  overflowY: 'auto',
-                  overflowX: 'hidden',
+                  overflowY: "auto",
+                  overflowX: "hidden",
                   pr: 0.5,
                   mt: 0.5,
                 }}
@@ -131,47 +148,57 @@ function AddEquationModal({
                   <Box
                     key={cell.id}
                     sx={{
-                      display: 'grid',
-                      gridTemplateColumns: 'minmax(0, 1fr) auto',
-                      alignItems: 'center',
-                      width: '100%',
+                      display: "grid",
+                      gridTemplateColumns: "minmax(0, 1fr) auto",
+                      alignItems: "center",
+                      width: "100%",
                       gap: 1,
                       py: 0.75,
                       px: 1,
                       mb: 0.75,
                       borderRadius: 1,
-                      bgcolor: 'rgba(255,255,255,0.35)',
+                      bgcolor: "rgba(255,255,255,0.35)",
                     }}
                   >
                     <Typography
                       variant="caption"
                       sx={{
                         minWidth: 0,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
                         fontWeight: 600,
-                        color: 'text.primary',
+                        color: "text.primary",
                       }}
                     >
-                      {cell.name || 'Unnamed'}
+                      {cell.name || "Unnamed"}
                     </Typography>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.35, flexShrink: 0 }}>
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 0.35,
+                        flexShrink: 0,
+                      }}
+                    >
                       <Box
                         sx={{
                           px: 0.9,
                           py: 0.25,
                           borderRadius: 999,
-                          bgcolor: 'info.main',
-                          color: 'info.contrastText',
-                          fontSize: '0.72rem',
+                          bgcolor: "info.main",
+                          color: "info.contrastText",
+                          fontSize: "0.72rem",
                           fontWeight: 700,
                           lineHeight: 1.4,
                         }}
                       >
                         {cell.id}
                       </Box>
-                      <Typography variant="caption" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                      <Typography
+                        variant="caption"
+                        sx={{ color: "text.secondary", whiteSpace: "nowrap" }}
+                      >
                         e.g. {cell.id}:vwc
                       </Typography>
                     </Box>
@@ -181,7 +208,8 @@ function AddEquationModal({
             </Alert>
           ) : (
             <Alert severity="warning" sx={{ py: 0.5 }}>
-              Select a cell in the toolbar first — examples below use id 1 until you pick a cell.
+              Select a cell in the toolbar first — examples below use id 1 until
+              you pick a cell.
             </Alert>
           )}
 
@@ -202,13 +230,17 @@ function AddEquationModal({
               error ||
               (exampleCellId != null
                 ? `Layout example: v1:vwc,temp,${exampleCellId}:vwc / ${exampleCellId}:temp`
-                : 'Layout example: v1:vwc,temp,47:vwc / 47:temp')
+                : "Layout example: v1:vwc,temp,47:vwc / 47:temp")
             }
           />
 
           {exampleCellId != null && (
             <Box>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75 }}>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ display: "block", mb: 0.75 }}
+              >
                 Insert stream token for cell {exampleCellId}
               </Typography>
               <Stack direction="row" flexWrap="wrap" gap={0.75}>
@@ -219,7 +251,7 @@ function AddEquationModal({
                     size="small"
                     variant="outlined"
                     onClick={() => insertToken(`${exampleCellId}:${stream}`)}
-                    sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}
+                    sx={{ fontFamily: "monospace", fontSize: "0.75rem" }}
                   />
                 ))}
               </Stack>
@@ -227,8 +259,13 @@ function AddEquationModal({
           )}
 
           <Box>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75 }}>
-              Examples{exampleCellId != null ? ` for cell ${exampleCellId}` : ''}
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ display: "block", mb: 0.75 }}
+            >
+              Examples
+              {exampleCellId != null ? ` for cell ${exampleCellId}` : ""}
             </Typography>
             <Stack direction="row" flexWrap="wrap" gap={0.75}>
               {exampleExpressions.map((ex) => (
@@ -241,7 +278,7 @@ function AddEquationModal({
                     setExpression(ex);
                     setError(null);
                   }}
-                  sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}
+                  sx={{ fontFamily: "monospace", fontSize: "0.75rem" }}
                 />
               ))}
             </Stack>
@@ -257,7 +294,11 @@ function AddEquationModal({
           Cancel
         </Button>
         <Button variant="contained" onClick={handleSave} disabled={saving}>
-          {saving ? 'Validating…' : mode === 'edit' ? 'Save changes' : 'Add equation'}
+          {saving
+            ? "Validating…"
+            : mode === "edit"
+            ? "Save changes"
+            : "Add equation"}
         </Button>
       </DialogActions>
     </Dialog>
@@ -272,10 +313,10 @@ AddEquationModal.propTypes = {
     PropTypes.shape({
       id: PropTypes.number.isRequired,
       name: PropTypes.string,
-    }),
+    })
   ),
   initialExpression: PropTypes.string,
-  mode: PropTypes.oneOf(['add', 'edit']),
+  mode: PropTypes.oneOf(["add", "edit"]),
 };
 
 export default AddEquationModal;

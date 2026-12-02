@@ -1,50 +1,58 @@
-import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import CloseIcon from '@mui/icons-material/Close';
-import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import { Box, IconButton, Tooltip } from '@mui/material';
-import { alpha } from '@mui/material/styles';
-import PropTypes from 'prop-types';
-import { useCallback, useRef, useState } from 'react';
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import CloseIcon from "@mui/icons-material/Close";
+import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import { Box, IconButton, Tooltip } from "@mui/material";
+import { alpha } from "@mui/material/styles";
+import PropTypes from "prop-types";
+import { useCallback, useRef, useState } from "react";
 
 const baseHandleSx = {
-  position: 'absolute',
+  position: "absolute",
   top: 8,
   left: 8,
   zIndex: 2,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
   width: 26,
   height: 26,
   p: 0,
-  border: '1px solid transparent',
-  borderRadius: '6px',
+  border: "1px solid transparent",
+  borderRadius: "6px",
   bgcolor: (theme) => alpha(theme.palette.text.primary, 0.06),
-  color: 'text.secondary',
-  cursor: 'grab',
-  transition: 'opacity 0.18s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease',
-  '&:hover': {
+  color: "text.secondary",
+  cursor: "grab",
+  transition:
+    "opacity 0.18s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease",
+  "&:hover": {
     bgcolor: (theme) => alpha(theme.palette.text.primary, 0.1),
-    borderColor: 'divider',
-    color: 'text.primary',
-    boxShadow: (theme) => `0 1px 3px ${alpha(theme.palette.common.black, 0.12)}`,
+    borderColor: "divider",
+    color: "text.primary",
+    boxShadow: (theme) =>
+      `0 1px 3px ${alpha(theme.palette.common.black, 0.12)}`,
   },
-  '&:focus-visible': {
-    outline: '2px solid',
-    outlineColor: 'primary.main',
+  "&:focus-visible": {
+    outline: "2px solid",
+    outlineColor: "primary.main",
     outlineOffset: 2,
   },
-  '&:active': {
-    cursor: 'grabbing',
+  "&:active": {
+    cursor: "grabbing",
   },
 };
 
 /**
  * Minimal sortable wrapper: hover-revealed ≡ handle top-left (Grafana/Linear-style).
  */
-function SortableChartPanelInner({ id, children, onRemove, onEdit, panelColumns }) {
+function SortableChartPanelInner({
+  id,
+  children,
+  onRemove,
+  onEdit,
+  panelColumns,
+}) {
   const {
     attributes,
     listeners,
@@ -64,7 +72,9 @@ function SortableChartPanelInner({ id, children, onRemove, onEdit, panelColumns 
     setHovered(false);
     const related = event.relatedTarget;
     const leftPanel =
-      related == null || !(related instanceof Node) || !event.currentTarget.contains(related);
+      related == null ||
+      !(related instanceof Node) ||
+      !event.currentTarget.contains(related);
     if (leftPanel) {
       setHandleFocused(false);
       handleRef.current?.blur();
@@ -87,20 +97,25 @@ function SortableChartPanelInner({ id, children, onRemove, onEdit, panelColumns 
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       sx={{
-        position: 'relative',
-        display: 'flex',
-        flexDirection: 'column',
-        width: '100%',
+        position: "relative",
+        display: "flex",
+        flexDirection: "column",
+        width: "100%",
         minWidth: 0,
         height:
           panelColumns === 1
-            ? { xs: '320px', md: '360px' }
-            : { xs: '400px', md: '450px' },
+            ? { xs: "320px", md: "360px" }
+            : { xs: "400px", md: "450px" },
         p: 3,
-        boxSizing: 'border-box',
+        boxSizing: "border-box",
       }}
     >
-      <Tooltip title="Drag to reorder" placement="right" enterDelay={400} disableInteractive>
+      <Tooltip
+        title="Drag to reorder"
+        placement="right"
+        enterDelay={400}
+        disableInteractive
+      >
         <Box
           ref={handleRef}
           component="button"
@@ -113,16 +128,16 @@ function SortableChartPanelInner({ id, children, onRemove, onEdit, panelColumns 
           sx={{
             ...baseHandleSx,
             opacity: showHandle ? 1 : 0,
-            pointerEvents: showHandle ? 'auto' : 'none',
-            '@media (hover: none)': {
+            pointerEvents: showHandle ? "auto" : "none",
+            "@media (hover: none)": {
               opacity: showHandle ? 1 : 0.55,
-              pointerEvents: 'auto',
+              pointerEvents: "auto",
             },
             ...(isDragging && {
-              cursor: 'grabbing',
+              cursor: "grabbing",
               bgcolor: (theme) => alpha(theme.palette.primary.main, 0.08),
-              borderColor: 'primary.light',
-              color: 'primary.main',
+              borderColor: "primary.light",
+              color: "primary.main",
             }),
           }}
           {...attributes}
@@ -133,7 +148,12 @@ function SortableChartPanelInner({ id, children, onRemove, onEdit, panelColumns 
       </Tooltip>
 
       {onEdit && (
-        <Tooltip title="Edit equation" placement="left" enterDelay={400} disableInteractive>
+        <Tooltip
+          title="Edit equation"
+          placement="left"
+          enterDelay={400}
+          disableInteractive
+        >
           <IconButton
             type="button"
             className="panel-edit-btn"
@@ -144,19 +164,19 @@ function SortableChartPanelInner({ id, children, onRemove, onEdit, panelColumns 
               onEdit(id);
             }}
             sx={{
-              position: 'absolute',
+              position: "absolute",
               top: 8,
               right: 40,
               zIndex: 2,
               width: 26,
               height: 26,
               opacity: showHandle ? 1 : 0,
-              pointerEvents: showHandle ? 'auto' : 'none',
-              transition: 'opacity 0.18s ease',
+              pointerEvents: showHandle ? "auto" : "none",
+              transition: "opacity 0.18s ease",
               bgcolor: (theme) => alpha(theme.palette.text.primary, 0.06),
-              '@media (hover: none)': {
+              "@media (hover: none)": {
                 opacity: showHandle ? 1 : 0.55,
-                pointerEvents: 'auto',
+                pointerEvents: "auto",
               },
             }}
           >
@@ -166,7 +186,12 @@ function SortableChartPanelInner({ id, children, onRemove, onEdit, panelColumns 
       )}
 
       {onRemove && (
-        <Tooltip title="Remove panel" placement="left" enterDelay={400} disableInteractive>
+        <Tooltip
+          title="Remove panel"
+          placement="left"
+          enterDelay={400}
+          disableInteractive
+        >
           <IconButton
             type="button"
             className="panel-remove-btn"
@@ -177,19 +202,19 @@ function SortableChartPanelInner({ id, children, onRemove, onEdit, panelColumns 
               onRemove(id);
             }}
             sx={{
-              position: 'absolute',
+              position: "absolute",
               top: 8,
               right: 8,
               zIndex: 2,
               width: 26,
               height: 26,
               opacity: showHandle ? 1 : 0,
-              pointerEvents: showHandle ? 'auto' : 'none',
-              transition: 'opacity 0.18s ease',
+              pointerEvents: showHandle ? "auto" : "none",
+              transition: "opacity 0.18s ease",
               bgcolor: (theme) => alpha(theme.palette.text.primary, 0.06),
-              '@media (hover: none)': {
+              "@media (hover: none)": {
                 opacity: showHandle ? 1 : 0.55,
-                pointerEvents: 'auto',
+                pointerEvents: "auto",
               },
             }}
           >
@@ -201,7 +226,7 @@ function SortableChartPanelInner({ id, children, onRemove, onEdit, panelColumns 
       <Box
         sx={{
           flex: 1,
-          width: '100%',
+          width: "100%",
           minWidth: 0,
           minHeight: 0,
         }}
@@ -220,13 +245,24 @@ SortableChartPanelInner.propTypes = {
   panelColumns: PropTypes.oneOf([1, 2]),
 };
 
-export default function SortableChartPanel({ id, children, onRemove, onEdit, panelColumns = 2 }) {
+export default function SortableChartPanel({
+  id,
+  children,
+  onRemove,
+  onEdit,
+  panelColumns = 2,
+}) {
   if (children == null) {
     return null;
   }
 
   return (
-    <SortableChartPanelInner id={id} onRemove={onRemove} onEdit={onEdit} panelColumns={panelColumns}>
+    <SortableChartPanelInner
+      id={id}
+      onRemove={onRemove}
+      onEdit={onEdit}
+      panelColumns={panelColumns}
+    >
       {children}
     </SortableChartPanelInner>
   );
