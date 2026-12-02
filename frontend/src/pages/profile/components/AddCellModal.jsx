@@ -108,7 +108,7 @@ function AddCellModal() {
                   position: 'relative',
                   mb: 0,
                 }}
-                error={{
+                error_header={{
                   backgroundColor: '#d32f2f',
                   padding: '1.5rem 2rem',
                   position: 'relative',
@@ -127,7 +127,7 @@ function AddCellModal() {
                   size='small'
                   onClick={handleClose}
                 >
-                  <CloseIcon fontSize='small' />
+                <CloseIcon fontSize='small' />
                 </IconButton>
                 <Typography
                   variant='h5'
@@ -284,7 +284,8 @@ function AddCellModal() {
                         refetch();
                       } catch (error) {
                         setError(error);
-                        console.error(error);
+                        console.error(error_header);
+
                       }
                     }}
                     disabled={
