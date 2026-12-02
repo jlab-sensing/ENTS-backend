@@ -103,7 +103,7 @@ function AddCellModal() {
               {/* Header Section */}
               <Box
                 sx={{
-                  backgroundColor: '#588157',
+                  backgroundColor: '#a82988', //588157
                   padding: '1.5rem 2rem',
                   position: 'relative',
                   mb: 0,
@@ -121,7 +121,7 @@ function AddCellModal() {
                     top: '0.75rem',
                     right: '0.75rem',
                     color: 'white',
-                    '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.1)' }, //look at this
+                    '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.1)' },
                   }}
                   aria-label='close'
                   size='small'
@@ -243,7 +243,7 @@ function AddCellModal() {
                     onClick={getLocation}
                     sx={{
                       borderColor: '#ddd',
-                      color: '#666', //gray 666
+                      color: '#666',
                       '&:hover': {
                         borderColor: '#bbb',
                         backgroundColor: '#f5f5f5',
@@ -258,7 +258,7 @@ function AddCellModal() {
                     onClick={handleClose}
                     sx={{
                       borderColor: '#ddd',
-                      color: '#666', //gray 666
+                      color: '#666',
                       '&:hover': {
                         borderColor: '#bbb', 
                         backgroundColor: '#f5f5f5',
@@ -285,7 +285,6 @@ function AddCellModal() {
                       } catch (error) {
                         setError(error);
                         console.error(error_header);
-
                       }
                     }}
                     disabled={
