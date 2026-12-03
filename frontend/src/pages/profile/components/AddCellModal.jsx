@@ -1,11 +1,13 @@
 import AddCircleIcon from '@mui/icons-material/AddCircle';
 import CloseIcon from '@mui/icons-material/Close';
-import { Alert, Box, Button, Chip, IconButton, Modal, TextField, Typography } from '@mui/material';
+import { Box, Button, IconButton, Modal, TextField, Typography } from '@mui/material';
 import { React, useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { addCell } from '../../../services/cell';
 import { useAssignCellTags } from '../../../services/tag';
 import TagSelector from '../../../components/TagSelector';
+import MetadataEditor from '../../../components/MetadataEditor';
+import { rowsToMetadata } from '../../../components/metadataUtils';
 
 function AddCellModal() {
   let data = useOutletContext();
@@ -19,12 +21,14 @@ function AddCellModal() {
   const [long, setLong] = useState('');
   const [lat, setLat] = useState('');
   const [selectedTags, setSelectedTags] = useState([]);
+  const [metadataRows, setMetadataRows] = useState([]);
   const archive = false;
   const [response, setResponse] = useState(null);
   const [error, setError] = useState(null);
   const [IsSubmitted, setIsSubmitted] = useState(null);
 
   const assignCellTagsMutation = useAssignCellTags();
+  const { metadata, rowErrors: metadataErrors, hasError: hasMetadataError } = rowsToMetadata(metadataRows);
 
   const handleOpen = () => {
     setOpen(true);
@@ -42,6 +46,7 @@ function AddCellModal() {
     setLong('');
     setLat('');
     setSelectedTags([]);
+    setMetadataRows([]);
   };
 
   const handleClose = () => {
@@ -54,6 +59,7 @@ function AddCellModal() {
     setLong('');
     setLat('');
     setSelectedTags([]);
+    setMetadataRows([]);
   };
 
   const getLocation = () => {
@@ -90,26 +96,30 @@ function AddCellModal() {
             top: '50%',
             left: '50%',
             transform: 'translate(-50%, -50%)',
-            width: 450,
+            width: 480,
+            maxWidth: '92vw',
+            maxHeight: '90vh',
+            display: 'flex',
+            flexDirection: 'column',
             bgcolor: 'white',
             borderRadius: '12px',
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12)', // look at this
+            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12)',
             border: 'none',
             overflow: 'hidden',
           }}
           component='form'
         >
+          {error == null && response == null && (
             <>
               {/* Header Section */}
               <Box
                 sx={{
-                  backgroundColor: '#588157', 
+                  backgroundColor: '#588157',
                   padding: '1.5rem 2rem',
                   position: 'relative',
                   mb: 0,
                 }}
               >
-              
                 <IconButton
                   sx={{
                     position: 'absolute',
@@ -122,7 +132,7 @@ function AddCellModal() {
                   size='small'
                   onClick={handleClose}
                 >
-                <CloseIcon fontSize='small' />
+                  <CloseIcon fontSize='small' />
                 </IconButton>
                 <Typography
                   variant='h5'
@@ -147,7 +157,7 @@ function AddCellModal() {
               </Box>
 
               {/* Form Section */}
-              <Box sx={{ padding: '2rem' }}>
+              <Box sx={{ padding: '2rem', overflowY: 'auto' }}>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                   <TextField
                     label='Cell Name'
@@ -159,6 +169,7 @@ function AddCellModal() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder='e.g., Forest Station A'
+                    InputLabelProps={{ shrink: true }}
                     sx={{
                       '& .MuiOutlinedInput-root': {
                         borderRadius: '8px',
@@ -175,6 +186,7 @@ function AddCellModal() {
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
                     placeholder='e.g., North Campus Field'
+                    InputLabelProps={{ shrink: true }}
                     sx={{
                       '& .MuiOutlinedInput-root': {
                         borderRadius: '8px',
@@ -188,10 +200,10 @@ function AddCellModal() {
                     required
                     error={(lat.length === 0 && IsSubmitted) || isNaN(Number(lat))}
                     helperText={!(lat.length) && (IsSubmitted) ? 'Latitude is required' : isNaN(Number(lat)) ? 'Please enter a valid number' : ''}
-
                     value={lat}
                     onChange={(e) => setLat(e.target.value)}
                     placeholder='e.g., 36.9741'
+                    InputLabelProps={{ shrink: true }}
                     sx={{
                       '& .MuiOutlinedInput-root': {
                         borderRadius: '8px',
@@ -205,10 +217,10 @@ function AddCellModal() {
                     required
                     error={(long.length === 0 && IsSubmitted) || isNaN(Number(long))}
                     helperText={!(long.length) && (IsSubmitted) ? 'Longitude is required' : isNaN(Number(long)) ? 'Please enter a valid number' : ''}
-
                     value={long}
                     onChange={(e) => setLong(e.target.value)}
                     placeholder='e.g., -122.0308'
+                    InputLabelProps={{ shrink: true }}
                     sx={{
                       '& .MuiOutlinedInput-root': {
                         borderRadius: '8px',
@@ -217,6 +229,8 @@ function AddCellModal() {
                   />
 
                   <TagSelector selectedTags={selectedTags} onTagsChange={setSelectedTags} axiosPrivate={axiosPrivate} />
+
+                  <MetadataEditor rows={metadataRows} rowErrors={metadataErrors} onRowsChange={setMetadataRows} />
                 </Box>
 
                 {/* Action Buttons */}
@@ -255,7 +269,7 @@ function AddCellModal() {
                       borderColor: '#ddd',
                       color: '#666',
                       '&:hover': {
-                        borderColor: '#bbb', 
+                        borderColor: '#bbb',
                         backgroundColor: '#f5f5f5',
                       },
                     }}
@@ -266,8 +280,11 @@ function AddCellModal() {
                     variant='contained'
                     onClick={async () => {
                       setIsSubmitted(true);
+                      if (hasMetadataError) {
+                        return;
+                      }
                       try {
-                        const res = await addCell(name, location, long, lat, archive, user.email);
+                        const res = await addCell(name, location, long, lat, archive, user.email, metadata);
 
                         // Assign tags to the newly created cell if any tags are selected
                         if (selectedTags.length > 0 && res.id) {
@@ -277,9 +294,9 @@ function AddCellModal() {
 
                         setResponse(res);
                         refetch();
-                      } catch (error) {
-                        setError(error);
-                        console.error(error);
+                      } catch (err) {
+                        setError(err);
+                        console.error(err);
                       }
                     }}
                     disabled={
@@ -288,14 +305,15 @@ function AddCellModal() {
                       !lat.trim() ||
                       !long.trim() ||
                       isNaN(Number(lat)) ||
-                      isNaN(Number(long))
+                      isNaN(Number(long)) ||
+                      hasMetadataError
                     }
                     sx={{
                       backgroundColor: '#588157',
                       '&:hover': { backgroundColor: '#3a5a40' },
                       '&:disabled': {
-                        backgroundColor: '#f5f5f5', //extra white? ccc
-                        color: '#888', //gray 888
+                        backgroundColor: '#ccc',
+                        color: '#888',
                       },
                       borderRadius: '8px',
                       px: '1.5rem',
@@ -305,13 +323,24 @@ function AddCellModal() {
                   </Button>
                 </Box>
               </Box>
-            </> 
-             <Alert icon={<CheckIcon fontSize="inherit" />} severity="success">
-                success
+            </>
+          )}
+          {error ? (
+            <>
+              {/* Error message */}
+              <Alert icon={<CheckIcon fontSize="inherit" />} severity="error">
+                bad.
               </Alert>
-            <Alert icon={<CheckIcon fontSize="inherit" />} severity="error">
-                uh oh...something is wrong
-              </Alert>
+          ) : (
+            response && (
+              <>
+                {/* Success message */}
+                <Alert icon={<CheckIcon fontSize="inherit" />} severity="success">
+                good.
+                </Alert>
+              </>
+            )
+          )} 
         </Box>
       </Modal>
     </>
