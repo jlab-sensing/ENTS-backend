@@ -328,7 +328,7 @@ function AddCellModal() {
           {error ? (
             <>
               {/* Error message */}
-              <Alert icon={<CheckIcon fontSize="inherit" />} severity="error">
+              <Alert severity="error">
                 bad.
               </Alert>
           </>
@@ -336,7 +336,7 @@ function AddCellModal() {
             response && (
               <>
                 {/* Success message */}
-                <Alert icon={<CheckIcon fontSize="inherit" />} severity="success">
+                <Alert severity="success">
                 good.
                 </Alert>
               </>
