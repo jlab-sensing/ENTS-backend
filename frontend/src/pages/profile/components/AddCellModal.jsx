@@ -8,6 +8,7 @@ import { useAssignCellTags } from '../../../services/tag';
 import TagSelector from '../../../components/TagSelector';
 import MetadataEditor from '../../../components/MetadataEditor';
 import { rowsToMetadata } from '../../../components/metadataUtils';
+import useAuth from '../../../auth/hooks/useAuth';
 
 function AddCellModal() {
   let data = useOutletContext();
@@ -15,6 +16,7 @@ function AddCellModal() {
   const user = data[4];
   const axiosPrivate = data[6];
   data = data[0];
+  const { auth } = useAuth();
   const [isOpen, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
@@ -289,7 +291,11 @@ function AddCellModal() {
                         // Assign tags to the newly created cell if any tags are selected
                         if (selectedTags.length > 0 && res.id) {
                           const tagIds = selectedTags.map((tag) => tag.id);
-                          await assignCellTagsMutation.mutateAsync({ cellId: res.id, tagIds });
+                          await assignCellTagsMutation.mutateAsync({
+                            cellId: res.id,
+                            tagIds,
+                            accessToken: auth?.accessToken,
+                          });
                         }
 
                         setResponse(res);

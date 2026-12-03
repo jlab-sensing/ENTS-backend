@@ -22,6 +22,10 @@ vi.mock('../components/TagSelector', () => ({
   default: () => null,
 }));
 
+vi.mock('../auth/hooks/useAuth', () => ({
+  default: () => ({ auth: { accessToken: 'test-token' } }),
+}));
+
 describe('AddCellModal success screen endpoints', () => {
   beforeEach(() => {
     addCell.mockResolvedValue({ id: 42, name: 'Test Cell' });
