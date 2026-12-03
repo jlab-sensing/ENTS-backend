@@ -13,6 +13,9 @@ import zoomOut from '../assets/zoom-out.svg';
 import downsample from '../assets/downsample.svg';
 import downloadIcon from '../assets/download.svg';
 
+import { Interaction } from 'chart.js';
+import { getRelativePosition } from 'chart.js/helpers';
+
 import {
   Chart as ChartJS,
   LineController,
@@ -28,6 +31,27 @@ import zoomPlugin from 'chartjs-plugin-zoom';
 import { Line } from 'react-chartjs-2';
 import usePrevious from '../hooks/usePrevious';
 ChartJS.register(LineController, LineElement, PointElement, LinearScale, chartTooltip, Legend, TimeScale, zoomPlugin);
+
+
+
+Interaction.modes.relevantPoints = function(chart, e, options, useFinalPosition) {
+
+  const itemsProcessed = [];
+  const axis = options.axis || 'x';
+  const position = getRelativePosition(e, chart);
+  const displayedData = [];
+  const range = options.threshold || 2;
+  Interaction.evaluateInteractionItems(chart, axis, position, (element, datasetIndex, index) => {
+    const center = element.getCenterPoint(useFinalPosition);
+    if (!displayedData.includes(datasetIndex)) {
+      displayedData.push(datasetIndex);
+      if ((Math.abs(position.x - center.x) < range) ) {
+        itemsProcessed.push({ element, datasetIndex, index });
+      }
+    }
+  });
+  return itemsProcessed;
+};
 
 //** Wrapper for chart functionality and state */
 function ChartWrapper({ id, data, options, stream, onResampleChange, resample = 'hour' }) {
@@ -130,8 +154,9 @@ function ChartWrapper({ id, data, options, stream, onResampleChange, resample = 
   const globalChartOpts = {
     interaction: {
       intersect: false,
-      mode: 'nearest',
-      axis: 'x'
+      mode: 'relevantPoints',
+      axis: 'x',
+      threshold: 1,
     },
   };
 
