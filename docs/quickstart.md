@@ -113,9 +113,10 @@ The backend reads its configuration from a `.env` file in the root of the reposi
 Logging in to the web interface uses Google accounts, and you need to be logged in to create cells and loggers. You must create your own Google OAuth credentials in the [Google Cloud Console](https://console.cloud.google.com/):
 
 1. Create a new project (or select an existing one).
-2. Go to **Google Auth Platform → Clients** and create a new **Web application** client.
-3. Under **Authorized redirect URIs**, add `http://localhost:3000/auth/callback`.
-4. Copy the client ID and client secret into `.env`:
+2. Go to **Google Auth Platform → Clients** and create a new client.
+3. Save/record your Client ID and Client Secret
+4. Under **Authorized redirect URIs**, add `http://localhost:3000/auth/callback`.
+5. Copy the client ID and client secret into `.env`:
 
     ```bash
     GOOGLE_CLIENT_ID=<your client ID>
