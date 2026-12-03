@@ -103,7 +103,7 @@ The backend reads its configuration from a `.env` file in the root of the reposi
 
     ```powershell
     # Windows PowerShell
-    Copy-Item .env.example .env
+    Copy-Item -Path .env.example -Destination .env
     ```
 
 2. Open `.env` in a text editor and fill in the values below.
