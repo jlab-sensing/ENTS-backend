@@ -109,6 +109,7 @@ function AddCellModal() {
                   mb: 0,
                 }}
               >
+              
                 <IconButton
                   sx={{
                     position: 'absolute',
@@ -304,10 +305,13 @@ function AddCellModal() {
                   </Button>
                 </Box>
               </Box>
-            </>
-            <Alert icon={<CheckIcon fontSize="inherit" />} severity="success">
-                Here is a gentle confirmation that your action was successful.
-          </Alert> 
+            </> 
+             <Alert icon={<CheckIcon fontSize="inherit" />} severity="success">
+                success
+              </Alert>
+            <Alert icon={<CheckIcon fontSize="inherit" />} severity="error">
+                uh oh...something is wrong
+              </Alert>
         </Box>
       </Modal>
     </>
