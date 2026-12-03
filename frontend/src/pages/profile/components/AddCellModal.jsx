@@ -109,7 +109,7 @@ function AddCellModal() {
           }}
           component='form'
         >
-          {error == null && response == null && (
+          {(
             <>
               {/* Header Section */}
               <Box
@@ -327,10 +327,16 @@ function AddCellModal() {
           )}
           {error ? (
             <>
-              {/* Error message */}
-              <Alert severity="error">
-                bad.
-              </Alert>
+              {/* Sucess message */}
+              <Button onClick={handleClick(Fade)}>Fade Transition</Button>
+              <Snackbar
+              open={state.open}
+              onClose={handleClose}
+              slots={{ transition: state.Transition }}
+              message="Success"
+              key={state.Transition.name}
+              autoHideDuration={1200}
+              />
           </>
           ) : (
             response && (
