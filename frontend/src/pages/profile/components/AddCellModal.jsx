@@ -331,6 +331,7 @@ function AddCellModal() {
               <Alert icon={<CheckIcon fontSize="inherit" />} severity="error">
                 bad.
               </Alert>
+          </>
           ) : (
             response && (
               <>
@@ -340,7 +341,8 @@ function AddCellModal() {
                 </Alert>
               </>
             )
-          )} 
+
+          )}
         </Box>
       </Modal>
     </>
