@@ -203,6 +203,38 @@ describe('buildDashboardCsv', () => {
     expect(lines[3]).toContain('12.5');
   });
 
+  it('exports every cell on a db sensor panel shared across different sensor ids (#842)', () => {
+    const timestamp = ['Thu, 01 Oct 2026 00:00:00 GMT'];
+    const sensorRow = {
+      name: 'WATERMARK200TS_SOIL_TEMPERATURE',
+      measurement: 'Soil Temperature',
+      unit: 'C',
+    };
+    const cacheKey = (cellId) => `${cellId}:${sensorRow.name}:${sensorRow.measurement}`.toLowerCase();
+
+    const exports = buildDashboardCsvExports({
+      cells: [
+        { id: 3033, name: 'West' },
+        { id: 3036, name: 'Center' },
+      ],
+      // Equivalent panels are deduped, so only the first cell's sensor id is in the layout.
+      panelOrder: ['s:2928'],
+      cellSensorsById: {
+        3033: [{ id: 2928, ...sensorRow }],
+        3036: [{ id: 2929, ...sensorRow }],
+      },
+      historicalSensorByKey: {
+        [cacheKey(3033)]: { timestamp, data: [18.5] },
+        [cacheKey(3036)]: { timestamp, data: [19.25] },
+      },
+    });
+
+    expect(exports.map(({ csvText }) => csvText.trim().split('\n').slice(1))).toEqual([
+      ['s,C', 'TIME,WATERMARK200TS_SOIL_TEMPERATURE', '1790812800,18.5'],
+      ['s,C', 'TIME,WATERMARK200TS_SOIL_TEMPERATURE', '1790812800,19.25'],
+    ]);
+  });
+
   it('fills NAN when power and teros timestamps are intentionally misaligned', () => {
     const csv = buildDashboardCsv({
       cells: [{ id: 1, name: 'Cell A' }],
