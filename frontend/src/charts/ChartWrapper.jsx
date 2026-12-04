@@ -13,8 +13,6 @@ import zoomOut from '../assets/zoom-out.svg';
 import downsample from '../assets/downsample.svg';
 import downloadIcon from '../assets/download.svg';
 
-import { Interaction } from 'chart.js';
-import { getRelativePosition } from 'chart.js/helpers';
 
 import {
   Chart as ChartJS,
@@ -25,7 +23,9 @@ import {
   Tooltip as chartTooltip,
   Legend,
   TimeScale,
+  Interaction
 } from 'chart.js';
+import { getRelativePosition } from 'chart.js/helpers';
 import 'chartjs-adapter-luxon';
 import zoomPlugin from 'chartjs-plugin-zoom';
 import { Line } from 'react-chartjs-2';
