@@ -128,7 +128,8 @@ def process_measurement(data: bytes):
     associated table. Upon successful insertion, a 200 response is sent back. On
     failure when the server does not know how to handle a measurement type, a
     501 response is sent. Both cases have serialized response messages sent
-    back.
+    back. If the data cannot be decoded, a 400 response is sent with the error
+    message.
 
     Args
         data: Encoded measurement message
@@ -138,7 +139,14 @@ def process_measurement(data: bytes):
     """
 
     # decode binary protobuf data
-    meas = decode_measurement(data, raw=False)
+    try:
+        meas = decode_measurement(data, raw=False)
+    except Exception as e:
+        resp = Response()
+        resp.status_code = 400
+        resp.data = f"Error decoding measurement: {e}"
+        return resp
+
     return process_measurement_dict(meas)
 
 
