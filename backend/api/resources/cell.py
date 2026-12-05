@@ -16,6 +16,7 @@ add_cell_schema = AddCellSchema()
 class Cell(Resource):
     method_decorators = {
         "get": [authenticate_apikey_or_jwt],
+        "post": [authenticate_apikey_or_jwt],
         "put": [authenticate_apikey_or_jwt],
         "delete": [authenticate_apikey_or_jwt],
     }
@@ -58,14 +59,13 @@ class Cell(Resource):
 
         return cells_schema.dump(cells)
 
-    def post(self):
+    def post(self, user):
         json_data = request.json
         cell_data = add_cell_schema.load(json_data)
         cell_name = cell_data["name"]
         location = cell_data["location"]
         lat = cell_data["latitude"]
         long = cell_data["longitude"]
-        userEmail = cell_data["userEmail"]
         tag_ids = cell_data.get("tag_ids", [])
         metadata = (
             cell_data.get("metadata")
@@ -74,10 +74,8 @@ class Cell(Resource):
             or {}
         )
 
-        # FIXME:
-        # migrate user email to include authenticated user
-        # if userEmail["userEmail"] is None:
-        #     userEmail = cell_data["userEmail"]
+        # The owner is always the authenticated user. A userEmail in the request
+        # body is ignored so cells cannot be created on behalf of someone else.
         if cell_data["archive"] is None:
             archive = False
         else:
@@ -88,7 +86,7 @@ class Cell(Resource):
 
         try:
             new_cell = CellModel.add_cell_by_user_email(
-                cell_name, location, lat, long, archive, userEmail, metadata=metadata
+                cell_name, location, lat, long, archive, user.email, metadata=metadata
             )
 
             if new_cell and tag_ids:

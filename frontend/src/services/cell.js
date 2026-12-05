@@ -30,17 +30,24 @@ export const getCellsWithTags = () => {
     });
 };
 
-export const addCell = (cellName, location, longitude, latitude, archive, email, metadata = {}) => {
+export const addCell = (cellName, location, longitude, latitude, archive, metadata = {}, accessToken) => {
   return axios
-    .post(`${process.env.PUBLIC_URL}/api/cell/`, {
-      name: cellName,
-      location: location,
-      longitude: longitude,
-      latitude: latitude,
-      archive: archive,
-      userEmail: email,
-      metadata: metadata,
-    })
+    .post(
+      `${process.env.PUBLIC_URL}/api/cell/`,
+      {
+        name: cellName,
+        location: location,
+        longitude: longitude,
+        latitude: latitude,
+        archive: archive,
+        metadata: metadata,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+    )
     .then((res) => res.data)
     .catch((error) => {
       console.log(error);
