@@ -116,7 +116,7 @@ class SensorData(Resource):
                 # get payload
                 payload_str = uplink_json["uplink_message"]["frm_payload"]
                 try:
-                    payload = base64.b64decode(payload_str)
+                    payload = base64.b64decode(payload_str, validate=True)
                 except ValueError as e:
                     resp = Response()
                     resp.status_code = 400
@@ -128,7 +128,7 @@ class SensorData(Resource):
             elif uplink_json["uplink_message"]["f_port"] == 2:
                 payload_str = uplink_json["uplink_message"]["frm_payload"]
                 try:
-                    payload = base64.b64decode(payload_str)
+                    payload = base64.b64decode(payload_str, validate=True)
                 except ValueError as e:
                     resp = Response()
                     resp.status_code = 400
