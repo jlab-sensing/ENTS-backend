@@ -310,7 +310,7 @@ describe('Cell Service API Functions', () => {
     const mockResponse = { id: 10, name: 'New Cell', metadata: { sand: 0.4 } };
     axios.post.mockResolvedValueOnce({ data: mockResponse });
 
-    const data = await addCell('New Cell', 'Location', '10.0', '20.0', false, 'test@example.com', { sand: 0.4 });
+    const data = await addCell('New Cell', 'Location', '10.0', '20.0', false, { sand: 0.4 }, 'test-token');
 
     expect(data).toEqual(mockResponse);
     expect(axios.post).toHaveBeenCalledWith(
@@ -320,7 +320,9 @@ describe('Cell Service API Functions', () => {
         location: 'Location',
         metadata: { sand: 0.4 },
       }),
+      { headers: { Authorization: 'Bearer test-token' } },
     );
+    expect(axios.post.mock.calls[0][1]).not.toHaveProperty('userEmail');
   });
 
   it('fetches cells successfully', async () => {

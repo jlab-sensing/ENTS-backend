@@ -106,8 +106,8 @@ describe('Cell Modals with Metadata', () => {
         '-122.03',
         '36.97',
         false,
-        'researcher@example.com',
         { sand: 0.4 },
+        'test-token',
       );
     });
     expect(refetch).toHaveBeenCalled();

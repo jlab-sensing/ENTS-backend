@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useOutletContext } from 'react-router-dom';
 import AddCellModal from '../pages/profile/components/AddCellModal';
 import { addCell } from '../services/cell';
+import { AuthContext } from '../auth/AuthContextProvider';
 
 vi.mock('react-router-dom', async () => ({
   ...(await vi.importActual('react-router-dom')),
@@ -37,7 +38,11 @@ describe('AddCellModal success screen endpoints', () => {
   });
 
   it('shows the sensor upload endpoint without a sensor id', async () => {
-    render(<AddCellModal />);
+    render(
+      <AuthContext.Provider value={{ auth: { accessToken: 'test-token' } }}>
+        <AddCellModal />
+      </AuthContext.Provider>,
+    );
 
     fireEvent.click(screen.getByRole('button'));
 

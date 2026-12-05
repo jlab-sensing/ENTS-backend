@@ -8,8 +8,10 @@ import { useAssignCellTags } from '../../../services/tag';
 import TagSelector from '../../../components/TagSelector';
 import MetadataEditor from '../../../components/MetadataEditor';
 import { rowsToMetadata } from '../../../components/metadataUtils';
+import useAuth from '../../../auth/hooks/useAuth';
 
 function AddCellModal() {
+  const { auth } = useAuth();
   let data = useOutletContext();
   const refetch = data[3];
   const user = data[4];
@@ -284,7 +286,7 @@ function AddCellModal() {
                         return;
                       }
                       try {
-                        const res = await addCell(name, location, long, lat, archive, user.email, metadata);
+                        const res = await addCell(name, location, long, lat, archive, metadata, auth?.accessToken);
 
                         // Assign tags to the newly created cell if any tags are selected
                         if (selectedTags.length > 0 && res.id) {

@@ -220,10 +220,10 @@ Retrieves a specific cell by its ID.
 ```
 POST /api/cell/
 ```
-Creates a new cell.
+Creates a new cell owned by the authenticated user.
 
 **Headers:**
-- `Authorization: Bearer {access_token}`
+- `Authorization: Bearer {access_token}` or `X-API-Key: {api_key}`
 - `Content-Type: application/json`
 
 **Request Body:**
@@ -234,12 +234,22 @@ Creates a new cell.
   "latitude": 40.7260,
   "longitude": -73.9897,
   "archive": false,
-  "owner": "user@example.com",
-  "tags": ["indoor", "battery"]
+  "tag_ids": [1, 2]
 }
 ```
 
-**Response:** Created cell object
+The owner is always the authenticated user. A `userEmail` field is accepted for
+backwards compatibility but ignored. Requests without valid credentials return
+`401` or `403`.
+
+**Response:**
+```json
+{
+  "message": "Successfully added cell",
+  "id": 2,
+  "name": "Cell-002"
+}
+```
 
 #### Update Cell
 ```
