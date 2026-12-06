@@ -10,7 +10,7 @@ class AddCellSchema(ma.SQLAlchemySchema):
     latitude = ma.Float()
     # Deprecated: accepted so older clients do not fail validation, but ignored.
     # The owner is the authenticated user.
-    userEmail = ma.Email(load_only=True)
+    userEmail = ma.Email(load_only=True, allow_none=True)
     archive = ma.Boolean(dump_default=False)
     tag_ids = ma.List(ma.Integer(), dump_default=[])
     metadata = ma.Dict(dump_default={})

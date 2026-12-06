@@ -85,8 +85,8 @@ class Cell(Resource):
             return {"message": "Duplicate cell name"}, 400
 
         try:
-            new_cell = CellModel.add_cell_by_user_email(
-                cell_name, location, lat, long, archive, user.email, metadata=metadata
+            new_cell = CellModel.add_cell_for_user(
+                cell_name, location, lat, long, archive, user, metadata=metadata
             )
 
             if new_cell and tag_ids:

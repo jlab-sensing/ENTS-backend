@@ -8,14 +8,12 @@ import { useAssignCellTags } from '../../../services/tag';
 import TagSelector from '../../../components/TagSelector';
 import MetadataEditor from '../../../components/MetadataEditor';
 import { rowsToMetadata } from '../../../components/metadataUtils';
-import useAuth from '../../../auth/hooks/useAuth';
 
 function AddCellModal() {
-  const { auth } = useAuth();
   let data = useOutletContext();
   const refetch = data[3];
   const user = data[4];
-  const axiosPrivate = data[6];
+  const axiosPrivate = data[10];
   data = data[0];
   const [isOpen, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -31,6 +29,14 @@ function AddCellModal() {
 
   const assignCellTagsMutation = useAssignCellTags();
   const { metadata, rowErrors: metadataErrors, hasError: hasMetadataError } = rowsToMetadata(metadataRows);
+
+  const errorStatus = error?.response?.status;
+  const errorMessage =
+    errorStatus === 401 || errorStatus === 403
+      ? 'Your session has expired or you are not signed in. Please sign in again and retry.'
+      : errorStatus === 400
+        ? 'Duplicate cell names are not allowed. Please try again with a different name.'
+        : 'Something went wrong while creating the cell. Please try again.';
 
   const handleOpen = () => {
     setOpen(true);
@@ -286,7 +292,7 @@ function AddCellModal() {
                         return;
                       }
                       try {
-                        const res = await addCell(name, location, long, lat, archive, metadata, auth?.accessToken);
+                        const res = await addCell(name, location, long, lat, archive, metadata, axiosPrivate);
 
                         // Assign tags to the newly created cell if any tags are selected
                         if (selectedTags.length > 0 && res.id) {
@@ -368,7 +374,7 @@ function AddCellModal() {
               {/* Error Content */}
               <Box sx={{ padding: '2rem' }}>
                 <Typography variant='body1' sx={{ mb: 3, color: '#666', lineHeight: 1.6 }}>
-                  Duplicate cell names are not allowed. Please try again with a different name.
+                  {errorMessage}
                 </Typography>
                 <Button
                   variant='contained'

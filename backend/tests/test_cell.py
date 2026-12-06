@@ -108,7 +108,7 @@ def test_cell_post_requires_authentication(init_database):
         content_type="application/json",
     )
 
-    assert response.status_code in (401, 403)
+    assert response.status_code == 401
     assert Cell.find_by_name("unauth_cell") is None
 
 
@@ -125,8 +125,25 @@ def test_cell_post_rejects_invalid_token(init_database):
         content_type="application/json",
     )
 
-    assert response.status_code in (401, 403)
+    assert response.status_code == 403
     assert Cell.find_by_name("bad_token_cell") is None
+
+
+def test_cell_post_rejects_invalid_api_key(init_database):
+    """
+    GIVEN an X-API-Key that does not belong to any user
+    WHEN posting to /api/cell/
+    THEN the request is rejected with 401 and no cell is created
+    """
+    response = init_database.post(
+        "/api/cell/",
+        json=_cell_payload("bad_key_cell"),
+        headers={"X-API-Key": "not-a-real-key"},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 401
+    assert Cell.find_by_name("bad_key_cell") is None
 
 
 def test_cell_post_sets_owner_from_authenticated_user(init_database):
@@ -148,17 +165,19 @@ def test_cell_post_sets_owner_from_authenticated_user(init_database):
     data = response.get_json()
     assert data["message"] == "Successfully added cell"
     assert data["name"] == "owned_cell"
-    assert Cell.get(data["id"]).user_id == user.id
+    cell = Cell.get(data["id"])
+    assert cell.user_id == user.id
+    assert user in cell.users
 
 
-def test_cell_post_accepts_jwt(init_database):
+def test_cell_post_accepts_jwt(init_database, monkeypatch):
     """
     GIVEN a user with a valid JWT
     WHEN posting to /api/cell/
     THEN the cell is created for that user
     """
     user = _make_user("celljwt@example.com", "cell-jwt-key")
-    config["accessToken"] = "test_access_token_secret_32_characters"
+    monkeypatch.setitem(config, "accessToken", "test_access_token_secret_32_characters")
     token = jwt.encode({"uid": str(user.id)}, config["accessToken"], algorithm="HS256")
 
     response = init_database.post(
@@ -169,7 +188,9 @@ def test_cell_post_accepts_jwt(init_database):
     )
 
     assert response.status_code == 200
-    assert Cell.get(response.get_json()["id"]).user_id == user.id
+    cell = Cell.get(response.get_json()["id"])
+    assert cell.user_id == user.id
+    assert user in cell.users
 
 
 def test_cell_post_ignores_user_email_in_body(init_database):
@@ -192,3 +213,24 @@ def test_cell_post_ignores_user_email_in_body(init_database):
     cell = Cell.get(response.get_json()["id"])
     assert cell.user_id == caller.id
     assert cell.user_id != victim.id
+    assert caller in cell.users
+    assert victim not in cell.users
+
+
+def test_cell_post_accepts_null_user_email(init_database):
+    """
+    GIVEN a legacy client that sends "userEmail": null
+    WHEN posting to /api/cell/
+    THEN validation passes and the authenticated user owns the cell
+    """
+    user = _make_user("cellnullemail@example.com", "cell-null-email-key")
+
+    response = init_database.post(
+        "/api/cell/",
+        json=_cell_payload("null_email_cell", userEmail=None),
+        headers={"X-API-Key": user.api_key},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 200
+    assert Cell.get(response.get_json()["id"]).user_id == user.id

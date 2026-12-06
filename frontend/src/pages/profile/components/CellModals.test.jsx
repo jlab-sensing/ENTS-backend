@@ -53,6 +53,7 @@ function renderWithProviders(ui) {
 
 describe('Cell Modals with Metadata', () => {
   const refetch = vi.fn();
+  const axiosPrivate = { post: vi.fn() };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -73,7 +74,11 @@ describe('Cell Modals with Metadata', () => {
       refetch,
       { email: 'researcher@example.com' },
       vi.fn(),
+      [],
+      false,
+      false,
       vi.fn(),
+      axiosPrivate,
     ]);
   });
 
@@ -107,7 +112,7 @@ describe('Cell Modals with Metadata', () => {
         '36.97',
         false,
         { sand: 0.4 },
-        'test-token',
+        axiosPrivate,
       );
     });
     expect(refetch).toHaveBeenCalled();
