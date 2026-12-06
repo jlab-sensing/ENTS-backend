@@ -213,7 +213,7 @@ describe('Dashboard reset layout', () => {
     mockUseMediaQuery.mockReturnValue(true);
     renderDashboard();
 
-    const button = await screen.findByRole('button', { name: /^Reset$/i });
+    const button = await screen.findByRole('button', { name: /^Reset Layout$/i });
     expect(button).toBeDisabled();
   });
 
@@ -221,7 +221,7 @@ describe('Dashboard reset layout', () => {
     mockUseMediaQuery.mockReturnValue(true);
     renderDashboard(['/dashboard?cell_id=1']);
 
-    const button = await screen.findByRole('button', { name: /^Reset$/i });
+    const button = await screen.findByRole('button', { name: /^Reset Layout$/i });
     expect(button).toBeEnabled();
   });
 
