@@ -68,3 +68,19 @@ def test_upload_ttn_invalid_base64(init_database):
 
     assert resp.status_code == 400
     assert b"Error decoding payload" in resp.data
+
+
+def test_upload_ttn_generic_invalid_base64(init_database):
+    """TTN generic uplink (f_port 2) with invalid base64 returns 400."""
+
+    uplink = {
+        "uplink_message": {
+            "f_port": 2,
+            "frm_payload": "AAAA!",
+        }
+    }
+
+    resp = init_database.post("/api/sensor/", json=uplink)
+
+    assert resp.status_code == 400
+    assert b"Error decoding payload" in resp.data
