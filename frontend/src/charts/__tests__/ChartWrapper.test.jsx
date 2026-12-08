@@ -918,14 +918,14 @@ describe('legend state in fullscreen', () => {
     expect(chart.scales.x.max).toBe(xMax);
   });
 
-  it('keeps hidden legend labels hidden when new data is streamed', async () => {
+  it.each([true, false])('keeps hidden legend labels hidden when new data arrives (stream: %s)', async (stream) => {
     const { rerender } = render(
       <MockChartWrapper
         id='vwc'
         data={data}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
-        stream={true}
+        stream={stream}
       />,
     );
     const chartElement = await screen.findByTestId(/chart-container/i);
@@ -946,7 +946,7 @@ describe('legend state in fullscreen', () => {
         data={streamedData}
         streamChartOptions={streamChartOptions}
         chartOptions={chartOptions}
-        stream={true}
+        stream={stream}
       />,
     );
     expect(chart.data.datasets[0].data).toHaveLength(data.datasets[0].data.length + 1);
