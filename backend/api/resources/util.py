@@ -3,6 +3,7 @@
 author: John Madden <jmadden173@pm.me>
 """
 
+import logging
 import os
 from datetime import datetime
 
@@ -17,6 +18,37 @@ from ..models.sensor import Sensor
 from .. import socketio
 
 DEBUG_SOCKETIO = os.getenv("DEBUG_SOCKETIO", "False").lower() == "true"
+
+upload_logger = logging.getLogger("api.uploads")
+
+# Payloads are tiny (LoRa frames), but a binary POST can be any size
+MAX_LOGGED_PAYLOAD_BYTES = 512
+
+
+def log_upload_payload(source: str, payload: bytes) -> None:
+    """Log the raw hex of an uploaded payload
+
+    Logged before decoding so the bytes are available even when decoding fails.
+    The hex can be decoded offline with the `ents` python package.
+
+    Args:
+        source: Name of the processing path that received the payload
+        payload: Raw payload bytes
+    """
+    shown = payload[:MAX_LOGGED_PAYLOAD_BYTES].hex()
+    if len(payload) > MAX_LOGGED_PAYLOAD_BYTES:
+        shown += f"... ({len(payload)} bytes total)"
+    upload_logger.info("upload %s payload=%s", source, shown)
+
+
+def log_upload_decoded(source: str, decoded) -> None:
+    """Log the decoded contents of an uploaded measurement
+
+    Args:
+        source: Name of the processing path that received the measurement
+        decoded: Decoded measurement (dict or list of dicts)
+    """
+    upload_logger.info("upload %s decoded=%s", source, decoded)
 
 
 def process_generic_measurement_json(meas: dict) -> Response:
@@ -110,13 +142,18 @@ def process_generic_measurement(data: bytes) -> Response:
         Flask response with status code and protobuf encoded response.
     """
 
+    log_upload_payload("generic", data)
+
     try:
         meas = parse_sensor_measurement(data)
     except Exception as e:
+        upload_logger.warning("upload generic decode failed: %s", e)
         resp = Response()
         resp.status_code = 400
         resp.data = f"Error parsing sensor measurements: {e}"
         return resp
+
+    log_upload_decoded("generic", meas)
 
     return process_generic_measurement_json(meas["measurements"])
 
@@ -137,6 +174,8 @@ def process_measurement(data: bytes):
     Returns:
         Flask response with status code and protobuf encoded response.
     """
+
+    log_upload_payload("measurement", data)
 
     # decode binary protobuf data
     try:
@@ -164,6 +203,8 @@ def process_measurement_json(data: dict):
 
 
 def process_measurement_dict(meas: dict):
+    log_upload_decoded("measurement", meas)
+
     obj_list = []
 
     # power measurement
