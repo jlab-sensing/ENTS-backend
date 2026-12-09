@@ -125,6 +125,31 @@ Once the data stream starts, graphs should appear on the website similar to the 
 
 ![Example screenshot of ENTS backend](../.github/assets/img/dashboard.png)
 
+### Debugging Uploads
+
+Every sensor upload to `/api/sensor/` or `/api/sensor_json/` is logged by the backend, in development and in production. Each upload prints the raw payload as hex, followed by the decoded measurement:
+
+```bash
+docker compose logs -f backend
+```
+
+```
+[2026-12-05 10:15:02,114] api.uploads: upload generic payload=0a1a0a0c...
+[2026-12-05 10:15:02,115] api.uploads: upload generic decoded={'measurements': [...]}
+```
+
+The payload is logged before it is decoded, so the hex is still available when decoding fails (the log also shows a `decode failed` line). Payloads over 512 bytes are truncated. Uploads carry no credentials, only the measurement and its logger/cell ids.
+
+To decode a logged payload offline with the [ents](https://pypi.org/project/ents/) package:
+
+```python
+from ents.proto.sensor import parse_sensor_measurement
+
+print(parse_sensor_measurement(bytes.fromhex("<payload hex>")))
+```
+
+Uploads from `SensorVersion: 2` (and TTN `f_port` 2) use `parse_sensor_measurement`. Older uploads use `ents.proto.decode_measurement(data, raw=False)`.
+
 ### Migrate Database
 
 Alembic is used to manage database migrations. Alembic is a python package and acts as a complement to sqlalchemy which is used to query the database. The following will upgrade the database to the most recent version and should be done any time the database schema changes.
