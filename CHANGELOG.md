@@ -19,6 +19,7 @@ When adding a new entry, please use the following format:
 ## Log
 
 - [2026-12-09] feat: add API key copy button [#889](https://github.com/jlab-sensing/ENTS-backend/issues/889)
+- [2026-12-05] fix: sensor uploads that cannot be decoded now return 400 with an error message instead of 500 [#498](https://github.com/jlab-sensing/ENTS-backend/issues/498)
 - [2026-12-05] feat: log the raw hex payload and decoded measurement of every sensor upload to help debug upload errors [#603](https://github.com/jlab-sensing/ENTS-backend/issues/603)
 - [2026-12-04] fix: CSV export includes data for every selected cell sharing a sensor type, instead of only the first [#842](https://github.com/jlab-sensing/ENTS-backend/issues/842)
 - [2026-11-30] fix: hidden legend labels now stay hidden when entering and leaving the fullscreen chart [#415](https://github.com/jlab-sensing/ENTS-backend/issues/415)

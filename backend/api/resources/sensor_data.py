@@ -115,13 +115,25 @@ class SensorData(Resource):
             if uplink_json["uplink_message"]["f_port"] == 1:
                 # get payload
                 payload_str = uplink_json["uplink_message"]["frm_payload"]
-                payload = base64.b64decode(payload_str)
+                try:
+                    payload = base64.b64decode(payload_str, validate=True)
+                except ValueError as e:
+                    resp = Response()
+                    resp.status_code = 400
+                    resp.data = f"Error decoding payload: {e}"
+                    return resp
 
                 resp = process_measurement(payload)
 
             elif uplink_json["uplink_message"]["f_port"] == 2:
                 payload_str = uplink_json["uplink_message"]["frm_payload"]
-                payload = base64.b64decode(payload_str)
+                try:
+                    payload = base64.b64decode(payload_str, validate=True)
+                except ValueError as e:
+                    resp = Response()
+                    resp.status_code = 400
+                    resp.data = f"Error decoding payload: {e}"
+                    return resp
 
                 resp = process_generic_measurement(payload)
 
