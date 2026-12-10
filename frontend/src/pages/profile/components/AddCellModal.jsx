@@ -335,7 +335,7 @@ function AddCellModal() {
               autoHideDuration={6000}
               onClose={CloseIcon}>
             <Alert
-              onClose={CloseIcon}
+              onClose={handleClose}
               severity="error"
               variant="filled"
               sx={{ width: '100%' }}
@@ -353,7 +353,7 @@ function AddCellModal() {
               autoHideDuration={6000}
               onClose={CloseIcon}>
             <Alert
-              onClose={CloseIcon}
+              onClose={handleClose}
               severity="success"
               variant="filled"
               sx={{ width: '100%' }}
