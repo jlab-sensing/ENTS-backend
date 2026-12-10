@@ -325,27 +325,14 @@ function AddCellModal() {
               </Box>
             </>
           )}
-          {error ? (
-            <>
-              {/* Sucess message */}
-              <Button onClick={handleClick(Fade)}>Open Snackbar</Button>
-
-          </>
-          ) : (
-            response && (
-              <>
-                {/* Success message */}
-              <Snackbar
-              open={state.open}
-              onClose={handleClose}
-              slots={{ transition: state.Transition }}
-              message="Success"
-              key={state.Transition.name}
-              autoHideDuration={1200}
-              />
-              </>
-            )
-          )}
+          <Button onClick={handleClick}>Open Snackbar</Button>
+          <Snackbar
+           open={open}
+           autoHideDuration={6000}
+           onClose={handleClose}
+           message="Note archived"
+            action={action}
+          />
         </Box>
       </Modal>
     </>
