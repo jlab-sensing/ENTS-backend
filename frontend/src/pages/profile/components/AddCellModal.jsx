@@ -339,10 +339,9 @@ function AddCellModal() {
               variant="filled"
               sx={{ width: '100%' }}
              >
-             Error
+             Error!
              </Alert>
             </Snackbar>
-              />
           </>
           ) : (
             response && (
