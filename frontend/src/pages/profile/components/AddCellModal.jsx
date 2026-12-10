@@ -333,7 +333,7 @@ function AddCellModal() {
               <Snackbar
               open={open}
               autoHideDuration={6000}
-              //onClose={handleClose}
+              onClose={handleClose}
               >
             <Alert
               onClose={handleClose}
@@ -352,7 +352,7 @@ function AddCellModal() {
               <Snackbar
               open={open}
               autoHideDuration={6000}
-              //</>onClose={handleClose}
+              onClose={handleClose}
               >
             <Alert
               onClose={handleClose}
@@ -360,7 +360,7 @@ function AddCellModal() {
               variant="filled"
               sx={{ width: '100%' }}
              >
-             Sucess!
+             Success!
              </Alert>
             </Snackbar>
               </>
