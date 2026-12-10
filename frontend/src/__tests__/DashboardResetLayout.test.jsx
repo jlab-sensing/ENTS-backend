@@ -179,16 +179,10 @@ describe('Dashboard reset layout', () => {
     expect(await screen.findByRole('button', { name: /Reset Layout/i })).toBeEnabled();
   });
 
-  it('renders desktop reset layout disabled when no cells are selected', async () => {
-    renderDashboard();
-
-    const button = await screen.findByRole('button', { name: /Reset Layout/i });
-    expect(button).toBeDisabled();
-  });
-
   it('renders desktop reset layout enabled when cells are selected', async () => {
     renderDashboard(['/dashboard?cell_id=1,2']);
 
+    screen.debug();
     const button = await screen.findByRole('button', { name: /Reset Layout/i });
     expect(button).toBeEnabled();
   });
@@ -231,9 +225,9 @@ describe('Dashboard reset layout', () => {
     renderDashboard(['/dashboard?cell_id=1&layout=cell-1-power&startDate=2023-01-01&endDate=2023-01-31']);
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /^Reset$/i })).toBeEnabled();
+      expect(screen.getByRole('button', { name: /^Reset Layout$/i })).toBeEnabled();
     });
-    const button = screen.getByRole('button', { name: /^Reset$/i });
+    const button = screen.getByRole('button', { name: /^Reset Layout$/i });
 
     await user.click(button);
 

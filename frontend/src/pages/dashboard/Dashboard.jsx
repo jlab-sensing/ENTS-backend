@@ -922,7 +922,7 @@ useEffect(() => {
                   axiosPrivate={axiosPrivate}
                 />
               </Box>
-              <Button variant='outlined' color='primary' startIcon={<RestartAltIcon />} onClick={handleResetLayout} disabled={selectedCells.length === 0} sx={{ height: 40 }}>Reset Dates</Button>
+              <Button variant='outlined' color='primary' startIcon={<RestartAltIcon />} onClick={handleResetLayout} disabled={selectedCells.length === 0} sx={{ height: 40 }}>Reset Layout</Button>
               <Box display='flex' justifyContent='center' alignItems='center'>
                 {!stream ? (
                   <DateRangeSel
