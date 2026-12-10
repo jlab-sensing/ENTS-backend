@@ -13,6 +13,16 @@ export default defineConfig(({ mode }) => {
   };
   return {
     define: processEnvValues,
+    // Redirect @mui/icons-material subpath imports to its native ESM build so
+    // Vite 8 / Rolldown (with "type": "module") does not wrap CJS __esModule exports.
+    resolve: {
+      alias: [
+        {
+          find: /^@mui\/icons-material\/(?!esm\/)(.+)$/,
+          replacement: '@mui/icons-material/esm/$1',
+        },
+      ],
+    },
     server: {
       proxy: {
         '^/api': {
