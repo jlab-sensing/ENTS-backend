@@ -1,6 +1,6 @@
 import AddCircleIcon from '@mui/icons-material/AddCircle';
 import CloseIcon from '@mui/icons-material/Close';
-import { Box, Button, IconButton, Modal, TextField, Typography, Snackbar, Alert } from '@mui/material';
+import { Box, Button, IconButton, Modal, TextField, Typography, Snackbar} from '@mui/material';
 import { React, useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { addCell } from '../../../services/cell';
@@ -325,13 +325,12 @@ function AddCellModal() {
               </Box>
             </>
           )}
-          <Button onClick={handleClick}>Open Snackbar</Button>
           <Snackbar
            open={open}
            autoHideDuration={6000}
            onClose={handleClose}
            message="Note archived"
-            action={action}
+          action={action}
           />
         </Box>
       </Modal>
