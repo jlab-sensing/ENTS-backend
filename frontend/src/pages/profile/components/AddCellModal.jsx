@@ -8,6 +8,7 @@ import { useAssignCellTags } from '../../../services/tag';
 import TagSelector from '../../../components/TagSelector';
 import MetadataEditor from '../../../components/MetadataEditor';
 import { rowsToMetadata } from '../../../components/metadataUtils';
+import useAuth from '../../../auth/hooks/useAuth';
 
 function AddCellModal() {
   let data = useOutletContext();
@@ -15,6 +16,7 @@ function AddCellModal() {
   const user = data[4];
   const axiosPrivate = data[6];
   data = data[0];
+  const { auth } = useAuth();
   const [isOpen, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
@@ -25,6 +27,7 @@ function AddCellModal() {
   const archive = false;
   const [response, setResponse] = useState(null);
   const [error, setError] = useState(null);
+  const [tagsNotSaved, setTagsNotSaved] = useState(false);
   const [IsSubmitted, setIsSubmitted] = useState(null);
 
   const assignCellTagsMutation = useAssignCellTags();
@@ -34,6 +37,7 @@ function AddCellModal() {
     setOpen(true);
     setResponse(null);
     setError(null);
+    setTagsNotSaved(false);
   };
 
   const DoneButtonClose = () => {
@@ -41,6 +45,7 @@ function AddCellModal() {
     setOpen(false);
     setResponse(null);
     setError(null);
+    setTagsNotSaved(false);
     setName('');
     setLocation('');
     setLong('');
@@ -54,6 +59,7 @@ function AddCellModal() {
     // Reset states when closing via X button
     setResponse(null);
     setError(null);
+    setTagsNotSaved(false);
     setName('');
     setLocation('');
     setLong('');
@@ -286,10 +292,20 @@ function AddCellModal() {
                       try {
                         const res = await addCell(name, location, long, lat, archive, user.email, metadata);
 
-                        // Assign tags to the newly created cell if any tags are selected
+                        // Assign tags to the newly created cell if any tags are selected.
+                        // The cell already exists here, so a tag failure must not show the create error.
                         if (selectedTags.length > 0 && res.id) {
                           const tagIds = selectedTags.map((tag) => tag.id);
-                          await assignCellTagsMutation.mutateAsync({ cellId: res.id, tagIds });
+                          try {
+                            await assignCellTagsMutation.mutateAsync({
+                              cellId: res.id,
+                              tagIds,
+                              accessToken: auth?.accessToken,
+                            });
+                          } catch (tagErr) {
+                            setTagsNotSaved(true);
+                            console.error(tagErr);
+                          }
                         }
 
                         setResponse(res);
@@ -431,6 +447,12 @@ function AddCellModal() {
                     <Typography variant='h6' sx={{ mb: 2, color: '#2e7d32', fontWeight: 600 }}>
                       Cell: {response.name}
                     </Typography>
+
+                    {tagsNotSaved && (
+                      <Typography variant='body2' sx={{ mb: 2, color: '#d32f2f' }}>
+                        The cell was created, but its tags were not saved. You can add them with Edit Cell.
+                      </Typography>
+                    )}
 
                     {/* API Endpoints Section */}
                     <Typography variant='h6' sx={{ mb: 2, color: '#333', fontSize: '1.1rem' }}>
