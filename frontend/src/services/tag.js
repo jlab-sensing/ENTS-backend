@@ -55,18 +55,40 @@ export const getCellTags = (cellId) => {
 };
 
 // Assign tags to a cell (replaces existing tags)
-export const assignCellTags = (cellId, tagIds) => {
-  return axios.post(`${process.env.PUBLIC_URL}/api/cell/${cellId}/tags`, { tag_ids: tagIds }).then((res) => res.data);
+export const assignCellTags = (cellId, tagIds, accessToken) => {
+  return axios
+    .post(
+      `${process.env.PUBLIC_URL}/api/cell/${cellId}/tags`,
+      { tag_ids: tagIds },
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+    )
+    .then((res) => res.data);
 };
 
 // Add single tag to cell
-export const addTagToCell = (cellId, tagId) => {
-  return axios.put(`${process.env.PUBLIC_URL}/api/cell/${cellId}/tags/${tagId}`).then((res) => res.data);
+export const addTagToCell = (cellId, tagId, accessToken) => {
+  return axios
+    .put(`${process.env.PUBLIC_URL}/api/cell/${cellId}/tags/${tagId}`, null, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    })
+    .then((res) => res.data);
 };
 
 // Remove tag from cell
-export const removeTagFromCell = (cellId, tagId) => {
-  return axios.delete(`${process.env.PUBLIC_URL}/api/cell/${cellId}/tags/${tagId}`).then((res) => res.data);
+export const removeTagFromCell = (cellId, tagId, accessToken) => {
+  return axios
+    .delete(`${process.env.PUBLIC_URL}/api/cell/${cellId}/tags/${tagId}`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    })
+    .then((res) => res.data);
 };
 
 // Get cells by tag
@@ -133,7 +155,7 @@ export const useDeleteTag = () => {
 export const useAssignCellTags = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ cellId, tagIds }) => assignCellTags(cellId, tagIds),
+    mutationFn: ({ cellId, tagIds, accessToken }) => assignCellTags(cellId, tagIds, accessToken),
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries(['cell-tags', variables.cellId]);
       queryClient.invalidateQueries(['tags']);
@@ -144,7 +166,7 @@ export const useAssignCellTags = () => {
 export const useAddTagToCell = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ cellId, tagId }) => addTagToCell(cellId, tagId),
+    mutationFn: ({ cellId, tagId, accessToken }) => addTagToCell(cellId, tagId, accessToken),
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries(['cell-tags', variables.cellId]);
       queryClient.invalidateQueries(['tags']);
@@ -155,7 +177,7 @@ export const useAddTagToCell = () => {
 export const useRemoveTagFromCell = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ cellId, tagId }) => removeTagFromCell(cellId, tagId),
+    mutationFn: ({ cellId, tagId, accessToken }) => removeTagFromCell(cellId, tagId, accessToken),
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries(['cell-tags', variables.cellId]);
       queryClient.invalidateQueries(['tags']);

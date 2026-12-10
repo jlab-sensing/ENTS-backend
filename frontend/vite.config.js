@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => {
       port: 3000,
     },
     build: {
-      rollupOptions: {
+      rolldownOptions: {
         output: {
           manualChunks(id) {
             if (id.includes('node_modules')) {
@@ -38,11 +38,11 @@ export default defineConfig(({ mode }) => {
             }
           },
         },
+        treeshake: {
+          manualPureFunctions: mode === 'production' ? ['console.log'] : [],
+        },
       },
       outDir: 'build',
-    },
-    esbuild: {
-      pure: mode === 'production' ? ['console.log'] : [],
     },
     test: {
       environment: 'jsdom',
@@ -58,11 +58,8 @@ export default defineConfig(({ mode }) => {
           inline: ['vitest-canvas-mock'],
         },
       },
-      poolOptions: {
-        threads: {
-          singleThread: true,
-        },
-      },
+      pool: 'threads',
+      maxWorkers: 1,
       environmentOptions: {
         jsdom: {
           resources: 'usable',
