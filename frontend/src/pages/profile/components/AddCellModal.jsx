@@ -329,6 +329,12 @@ function AddCellModal() {
             <>
               {/* Sucess message */}
               <Button onClick={handleClick(Fade)}>Fade Transition</Button>
+
+          </>
+          ) : (
+            response && (
+              <>
+                {/* Success message */}
               <Snackbar
               open={state.open}
               onClose={handleClose}
@@ -337,14 +343,6 @@ function AddCellModal() {
               key={state.Transition.name}
               autoHideDuration={1200}
               />
-          </>
-          ) : (
-            response && (
-              <>
-                {/* Success message */}
-                <Alert severity="success">
-                good.
-                </Alert>
               </>
             )
           )}
