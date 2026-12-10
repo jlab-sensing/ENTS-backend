@@ -3,7 +3,7 @@ from time import monotonic
 
 from flask import current_app
 from flask_restful import Resource
-from sqlalchemy import func
+from sqlalchemy import func, text
 from .. import db
 from ..models.cell import Cell
 from ..models.data import Data
@@ -16,6 +16,28 @@ from ..models.user import User
 STATISTICS_CACHE_TTL_SECONDS = 30
 _statistics_cache = None
 _statistics_cache_time = 0.0
+
+# Below this many rows an exact count is cheap, and the estimate can be far off
+EXACT_COUNT_THRESHOLD = 100_000
+
+
+def _count_data_points(model):
+    """Count the rows of a data table, estimating when the table is large.
+
+    count(*) reads the whole table, which on a large database takes long enough
+    for the request to time out. PostgreSQL already keeps an approximate row
+    count in pg_class, refreshed by autovacuum and ANALYZE. It is -1 (0 before
+    PostgreSQL 14) for a table that has never been analyzed.
+    """
+    estimate = db.session.execute(
+        text("SELECT reltuples::bigint FROM pg_class WHERE oid = to_regclass(:name)"),
+        {"name": model.__tablename__},
+    ).scalar()
+
+    if estimate is None or estimate < EXACT_COUNT_THRESHOLD:
+        return db.session.query(func.count(model.id)).scalar() or 0
+
+    return estimate
 
 
 class Statistics(Resource):
@@ -51,9 +73,9 @@ class Statistics(Resource):
         total_users = db.session.query(func.count(User.id)).scalar() or 0
 
         # Data point metrics across tables
-        power_points = db.session.query(func.count(PowerData.id)).scalar() or 0
-        teros_points = db.session.query(func.count(TEROSData.id)).scalar() or 0
-        generic_points = db.session.query(func.count(Data.id)).scalar() or 0
+        power_points = _count_data_points(PowerData)
+        teros_points = _count_data_points(TEROSData)
+        generic_points = _count_data_points(Data)
 
         total_data_points = power_points + teros_points + generic_points
 
