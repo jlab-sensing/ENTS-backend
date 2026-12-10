@@ -16,6 +16,7 @@ import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import EmailIcon from '@mui/icons-material/Email';
 import PersonIcon from '@mui/icons-material/Person';
 import KeyIcon from '@mui/icons-material/Key';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import useAxiosPrivate from '../../../auth/hooks/useAxiosPrivate';
@@ -38,6 +39,8 @@ function AccountInfo() {
   const [apiKey, setApiKey] = useState(null);
   const [apiKeyLoading, setApiKeyLoading] = useState(false);
   const [apiKeyError, setApiKeyError] = useState(null);
+  const [apiKeyCopied, setApiKeyCopied] = useState(false);
+  const [apiKeyCopyError, setApiKeyCopyError] = useState(null);
 
   useEffect(() => {
     const fetchApiKey = async () => {
@@ -66,6 +69,7 @@ function AccountInfo() {
   const handleGenerateApiKey = async () => {
     setApiKeyLoading(true);
     setApiKeyError(null);
+    setApiKeyCopied(false);
 
     try {
       const response = await axiosPrivate.post('/apikey/');
@@ -85,6 +89,7 @@ function AccountInfo() {
   const handleDeleteApiKey = async () => {
     setApiKeyLoading(true);
     setApiKeyError(null);
+    setApiKeyCopied(false);
 
     try {
       await axiosPrivate.delete('/apikey/');
@@ -103,6 +108,7 @@ function AccountInfo() {
   const handleRegenerateApiKey = async () => {
     setApiKeyLoading(true);
     setApiKeyError(null);
+    setApiKeyCopied(false);
 
     try {
       await axiosPrivate.delete('/apikey/');
@@ -115,6 +121,18 @@ function AccountInfo() {
       setApiKeyLoading(false);
     }
   }
+
+  const handleCopyApiKey = async () => {
+    setApiKeyCopied(false);
+    setApiKeyCopyError(null);
+
+    try {
+      await navigator.clipboard.writeText(apiKey);
+      setApiKeyCopied(true);
+    } catch {
+      setApiKeyCopyError('Unable to copy API key. Please try again.');
+    }
+  };
 
   /**
    * Handles opening the edit form and initializes form data
@@ -391,30 +409,58 @@ function AccountInfo() {
                 )}
 
                 {apiKey ? (
-                  <Tooltip title={apiKey} placement='top-start'>
-                    <Typography
-                      variant='body1'
-                      sx={{
-                        color: '#333',
-                        fontFamily: 'monospace',
-                        fontSize: '0.875rem',
-                        backgroundColor: '#f8f9fa',
-                        border: '1px solid #e9ecef',
-                        borderRadius: '8px',
-                        p: 1.5,
-                        mt: 0.5,
-                        mb: 2,
-                        width: '100%',
-                        boxSizing: 'border-box',
-                        overflowWrap: 'anywhere',
-                        wordBreak: 'break-all',
-                        whiteSpace: 'normal',
-                        display: 'block'
-                      }}
+                  <>
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, mt: 0.5, mb: 2, width: '100%' }}>
+                      <Tooltip title={apiKey} placement='top-start'>
+                        <Typography
+                          variant='body1'
+                          sx={{
+                            color: '#333',
+                            fontFamily: 'monospace',
+                            fontSize: '0.875rem',
+                            backgroundColor: '#f8f9fa',
+                            border: '1px solid #e9ecef',
+                            borderRadius: '8px',
+                            p: 1.5,
+                            flex: '1 1 auto',
+                            minWidth: 0,
+                            boxSizing: 'border-box',
+                            overflowWrap: 'anywhere',
+                            wordBreak: 'break-all',
+                            whiteSpace: 'normal',
+                            display: 'block'
+                          }}
+                        >
+                          {apiKey}
+                        </Typography>
+                      </Tooltip>
+                      <Button
+                        variant='outlined'
+                        size='small'
+                        startIcon={<ContentCopyIcon />}
+                        onClick={handleCopyApiKey}
+                        aria-label='Copy API key'
+                        sx={{
+                          borderColor: '#588157',
+                          color: '#588157',
+                          flexShrink: 0,
+                          minHeight: 40,
+                          '&:hover': {
+                            borderColor: '#3a5a40',
+                            backgroundColor: 'rgba(88, 129, 87, 0.08)'
+                          },
+                          borderRadius: '8px'
+                        }}
                       >
-                        {apiKey}
-                      </Typography>
-                  </Tooltip>
+                        {apiKeyCopied ? 'Copied!' : 'Copy'}
+                      </Button>
+                    </Box>
+                    {apiKeyCopyError && (
+                      <Alert severity='error' sx={{ mb: 2 }}>
+                        {apiKeyCopyError}
+                      </Alert>
+                    )}
+                  </>
                 ) : (
                   <Typography
                     variant='body1'

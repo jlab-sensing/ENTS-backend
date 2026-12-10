@@ -1,4 +1,11 @@
-from api.resources.util import process_measurement_dict, process_generic_measurement
+import logging
+
+from api.resources.util import (
+    MAX_LOGGED_PAYLOAD_BYTES,
+    log_upload_payload,
+    process_generic_measurement,
+    process_measurement_dict,
+)
 from datetime import datetime
 from unittest.mock import patch
 from api.models.logger import Logger
@@ -227,3 +234,100 @@ def test_socketio_emit_error_handling():
             mock_socketio.emit("test", {}, room="test_room")
         except Exception as e:
             assert str(e) == "Connection error"
+
+
+def _upload_records(caplog):
+    return [r.getMessage() for r in caplog.records if r.name == "api.uploads"]
+
+
+def test_generic_upload_logs_hex_and_decoded(init_database, clear_data, caplog):
+    """Uploads log the payload hex and the decoded measurement."""
+    caplog.set_level(logging.INFO, logger="api.uploads")
+
+    cell = Cell("cell_upload_log")
+    cell.save()
+    logger = Logger("logger_upload_log")
+    logger.save()
+    meas = {
+        "meta": {"cellId": cell.id, "loggerId": logger.id, "ts": 1705176162},
+        "type": "POWER_VOLTAGE",
+        "unsignedInt": 100,
+    }
+    data = format_sensor_measurement([meas])
+
+    resp = process_generic_measurement(data)
+
+    assert resp.status_code == 200
+    messages = _upload_records(caplog)
+    assert any(f"payload={data.hex()}" in m for m in messages)
+    assert any("decoded=" in m and "POWER_VOLTAGE" in m for m in messages)
+
+
+def test_generic_upload_logs_hex_when_decode_fails(init_database, caplog):
+    """The raw bytes are logged even if the payload cannot be decoded."""
+    caplog.set_level(logging.INFO, logger="api.uploads")
+
+    resp = process_generic_measurement(b"\xff\xff\xff")
+
+    assert resp.status_code == 400
+    messages = _upload_records(caplog)
+    assert any("payload=ffffff" in m for m in messages)
+    assert any("decode failed" in m for m in messages)
+
+
+def test_measurement_dict_upload_logs_decoded(init_database, caplog):
+    """Decoded legacy measurements are logged."""
+    caplog.set_level(logging.INFO, logger="api.uploads")
+
+    logger = Logger("test_logger_upload_log", None, "")
+    logger.save()
+    cell = Cell("test_cell_upload_log", "", 1, 1, False, None)
+    cell.save()
+    measurement = {
+        "type": "power",
+        "loggerId": logger.id,
+        "cellId": cell.id,
+        "ts": datetime.now().timestamp(),
+        "data": {"voltage": 3.3, "current": 0.5},
+    }
+
+    process_measurement_dict(measurement)
+
+    messages = _upload_records(caplog)
+    assert any("decoded=" in m and "'voltage': 3.3" in m for m in messages)
+
+
+def test_sensor_endpoint_logs_binary_upload(init_database, clear_data, caplog):
+    """A binary POST to /api/sensor/ logs the payload."""
+    caplog.set_level(logging.INFO, logger="api.uploads")
+
+    cell = Cell("cell_endpoint_upload_log")
+    cell.save()
+    logger = Logger("logger_endpoint_upload_log")
+    logger.save()
+    meas = {
+        "meta": {"cellId": cell.id, "loggerId": logger.id, "ts": 1705176162},
+        "type": "POWER_VOLTAGE",
+        "unsignedInt": 100,
+    }
+    data = format_sensor_measurement([meas])
+
+    resp = init_database.post(
+        "/api/sensor/",
+        data=data,
+        headers={"Content-Type": "application/octet-stream", "SensorVersion": "2"},
+    )
+
+    assert resp.status_code == 200
+    assert any(f"payload={data.hex()}" in m for m in _upload_records(caplog))
+
+
+def test_log_upload_payload_truncates_large_payloads(caplog):
+    """Very large payloads are truncated in the log."""
+    caplog.set_level(logging.INFO, logger="api.uploads")
+
+    log_upload_payload("test", b"\x01" * (MAX_LOGGED_PAYLOAD_BYTES + 10))
+
+    message = _upload_records(caplog)[-1]
+    assert f"({MAX_LOGGED_PAYLOAD_BYTES + 10} bytes total)" in message
+    assert message.count("01") < (MAX_LOGGED_PAYLOAD_BYTES + 10)
