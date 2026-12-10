@@ -18,9 +18,17 @@ When adding a new entry, please use the following format:
 
 ## Log
 
-- [2026-11-11] fix: dashboard zoom tool selects a rectangle on both axes, and zoom in/out anchor on the most recent data point [#848](https://github.com/jlab-sensing/ENTS-backend/issues/848)
+- [2026-12-10] chore: backend tests drop their tables after each test module, and the outdated FIXMEs in `conftest.py` are removed [#722](https://github.com/jlab-sensing/ENTS-backend/issues/722)
+- [2026-12-10] fix: the landing page statistics load on large databases, using PostgreSQL's row estimate for big data tables instead of an exact count [#911](https://github.com/jlab-sensing/ENTS-backend/issues/911)
+- [2026-12-09] feat: add API key copy button [#889](https://github.com/jlab-sensing/ENTS-backend/issues/889)
+- [2026-12-05] fix: sensor uploads that cannot be decoded now return 400 with an error message instead of 500 [#498](https://github.com/jlab-sensing/ENTS-backend/issues/498)
+- [2026-12-05] feat: log the raw hex payload and decoded measurement of every sensor upload to help debug upload errors [#603](https://github.com/jlab-sensing/ENTS-backend/issues/603)
+- [2026-12-04] fix: CSV export includes data for every selected cell sharing a sensor type, instead of only the first [#842](https://github.com/jlab-sensing/ENTS-backend/issues/842)
+- [2026-12-03] fix: require a login token or API key to change a cell's tags (`POST /api/cell/<id>/tags`, `PUT` and `DELETE /api/cell/<id>/tags/<tag_id>`) [#728](https://github.com/jlab-sensing/ENTS-backend/issues/728)
+- [2026-11-30] fix: hidden legend labels now stay hidden when entering and leaving the fullscreen chart [#415](https://github.com/jlab-sensing/ENTS-backend/issues/415)
 - [2026-11-23] feat: add `GET /api/cell/<cell_id>/statistics` returning count, min, max, mean, median, std and latest value for each measurement of a cell [#874](https://github.com/jlab-sensing/ENTS-backend/issues/874)
 - [2026-10-30] feat: add platform statistics section to landing page [#855](https://github.com/jlab-sensing/ENTS-backend/pull/855)
+- [2026-11-11] fix: dashboard zoom tool selects a rectangle on both axes, and zoom in/out anchor on the most recent data point [#848](https://github.com/jlab-sensing/ENTS-backend/issues/848)
 - [2026-11-09] feat: remove Join EUI and App Key from logger creation; read TTN_JOIN_EUI/TTN_APP_KEY from .env [#851](https://github.com/jlab-sensing/ENTS-backend/issues/851)
 - [2026-11-05] fix: dashboard Export to CSV button no longer shows DOWNLOADING before it is pressed, is greyed out when the selected cells have no data, and turns green while a download is in progress [#849](https://github.com/jlab-sensing/ENTS-backend/issues/849)
 - [2026-11-03] fix: logger name field is no longer marked as an error when the Add Logger modal opens [#850](https://github.com/jlab-sensing/ENTS-backend/issues/850)

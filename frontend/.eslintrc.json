@@ -15,7 +15,14 @@
     "eslint-config-prettier"
   ],
   "ignorePatterns": ["node_modules", "build", "coverage", ".eslintrc.json", ".prettierrc.js"],
-  "overrides": [],
+  "overrides": [
+    {
+      "files": ["vite.config.js"],
+      "rules": {
+        "import/no-unresolved": ["error", { "ignore": ["^vite$", "^@vitejs/plugin-react$"] }]
+      }
+    }
+  ],
   "parserOptions": {
     "ecmaVersion": "latest",
     "sourceType": "module"

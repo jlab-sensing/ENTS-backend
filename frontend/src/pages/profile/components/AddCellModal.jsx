@@ -1,11 +1,14 @@
 import AddCircleIcon from '@mui/icons-material/AddCircle';
 import CloseIcon from '@mui/icons-material/Close';
-import { Box, Button, Chip, IconButton, Modal, TextField, Typography } from '@mui/material';
+import { Box, Button, IconButton, Modal, TextField, Typography } from '@mui/material';
 import { React, useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { addCell } from '../../../services/cell';
 import { useAssignCellTags } from '../../../services/tag';
 import TagSelector from '../../../components/TagSelector';
+import MetadataEditor from '../../../components/MetadataEditor';
+import { rowsToMetadata } from '../../../components/metadataUtils';
+import useAuth from '../../../auth/hooks/useAuth';
 
 function AddCellModal() {
   let data = useOutletContext();
@@ -13,23 +16,28 @@ function AddCellModal() {
   const user = data[4];
   const axiosPrivate = data[6];
   data = data[0];
+  const { auth } = useAuth();
   const [isOpen, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
   const [long, setLong] = useState('');
   const [lat, setLat] = useState('');
   const [selectedTags, setSelectedTags] = useState([]);
+  const [metadataRows, setMetadataRows] = useState([]);
   const archive = false;
   const [response, setResponse] = useState(null);
   const [error, setError] = useState(null);
+  const [tagsNotSaved, setTagsNotSaved] = useState(false);
   const [IsSubmitted, setIsSubmitted] = useState(null);
 
   const assignCellTagsMutation = useAssignCellTags();
+  const { metadata, rowErrors: metadataErrors, hasError: hasMetadataError } = rowsToMetadata(metadataRows);
 
   const handleOpen = () => {
     setOpen(true);
     setResponse(null);
     setError(null);
+    setTagsNotSaved(false);
   };
 
   const DoneButtonClose = () => {
@@ -37,11 +45,13 @@ function AddCellModal() {
     setOpen(false);
     setResponse(null);
     setError(null);
+    setTagsNotSaved(false);
     setName('');
     setLocation('');
     setLong('');
     setLat('');
     setSelectedTags([]);
+    setMetadataRows([]);
   };
 
   const handleClose = () => {
@@ -49,11 +59,13 @@ function AddCellModal() {
     // Reset states when closing via X button
     setResponse(null);
     setError(null);
+    setTagsNotSaved(false);
     setName('');
     setLocation('');
     setLong('');
     setLat('');
     setSelectedTags([]);
+    setMetadataRows([]);
   };
 
   const getLocation = () => {
@@ -90,7 +102,11 @@ function AddCellModal() {
             top: '50%',
             left: '50%',
             transform: 'translate(-50%, -50%)',
-            width: 450,
+            width: 480,
+            maxWidth: '92vw',
+            maxHeight: '90vh',
+            display: 'flex',
+            flexDirection: 'column',
             bgcolor: 'white',
             borderRadius: '12px',
             boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12)',
@@ -147,7 +163,7 @@ function AddCellModal() {
               </Box>
 
               {/* Form Section */}
-              <Box sx={{ padding: '2rem' }}>
+              <Box sx={{ padding: '2rem', overflowY: 'auto' }}>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                   <TextField
                     label='Cell Name'
@@ -159,6 +175,7 @@ function AddCellModal() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder='e.g., Forest Station A'
+                    InputLabelProps={{ shrink: true }}
                     sx={{
                       '& .MuiOutlinedInput-root': {
                         borderRadius: '8px',
@@ -175,6 +192,7 @@ function AddCellModal() {
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
                     placeholder='e.g., North Campus Field'
+                    InputLabelProps={{ shrink: true }}
                     sx={{
                       '& .MuiOutlinedInput-root': {
                         borderRadius: '8px',
@@ -188,10 +206,10 @@ function AddCellModal() {
                     required
                     error={(lat.length === 0 && IsSubmitted) || isNaN(Number(lat))}
                     helperText={!(lat.length) && (IsSubmitted) ? 'Latitude is required' : isNaN(Number(lat)) ? 'Please enter a valid number' : ''}
-
                     value={lat}
                     onChange={(e) => setLat(e.target.value)}
                     placeholder='e.g., 36.9741'
+                    InputLabelProps={{ shrink: true }}
                     sx={{
                       '& .MuiOutlinedInput-root': {
                         borderRadius: '8px',
@@ -205,10 +223,10 @@ function AddCellModal() {
                     required
                     error={(long.length === 0 && IsSubmitted) || isNaN(Number(long))}
                     helperText={!(long.length) && (IsSubmitted) ? 'Longitude is required' : isNaN(Number(long)) ? 'Please enter a valid number' : ''}
-
                     value={long}
                     onChange={(e) => setLong(e.target.value)}
                     placeholder='e.g., -122.0308'
+                    InputLabelProps={{ shrink: true }}
                     sx={{
                       '& .MuiOutlinedInput-root': {
                         borderRadius: '8px',
@@ -217,6 +235,8 @@ function AddCellModal() {
                   />
 
                   <TagSelector selectedTags={selectedTags} onTagsChange={setSelectedTags} axiosPrivate={axiosPrivate} />
+
+                  <MetadataEditor rows={metadataRows} rowErrors={metadataErrors} onRowsChange={setMetadataRows} />
                 </Box>
 
                 {/* Action Buttons */}
@@ -266,20 +286,33 @@ function AddCellModal() {
                     variant='contained'
                     onClick={async () => {
                       setIsSubmitted(true);
+                      if (hasMetadataError) {
+                        return;
+                      }
                       try {
-                        const res = await addCell(name, location, long, lat, archive, user.email);
+                        const res = await addCell(name, location, long, lat, archive, user.email, metadata);
 
-                        // Assign tags to the newly created cell if any tags are selected
+                        // Assign tags to the newly created cell if any tags are selected.
+                        // The cell already exists here, so a tag failure must not show the create error.
                         if (selectedTags.length > 0 && res.id) {
                           const tagIds = selectedTags.map((tag) => tag.id);
-                          await assignCellTagsMutation.mutateAsync({ cellId: res.id, tagIds });
+                          try {
+                            await assignCellTagsMutation.mutateAsync({
+                              cellId: res.id,
+                              tagIds,
+                              accessToken: auth?.accessToken,
+                            });
+                          } catch (tagErr) {
+                            setTagsNotSaved(true);
+                            console.error(tagErr);
+                          }
                         }
 
                         setResponse(res);
                         refetch();
-                      } catch (error) {
-                        setError(error);
-                        console.error(error);
+                      } catch (err) {
+                        setError(err);
+                        console.error(err);
                       }
                     }}
                     disabled={
@@ -288,7 +321,8 @@ function AddCellModal() {
                       !lat.trim() ||
                       !long.trim() ||
                       isNaN(Number(lat)) ||
-                      isNaN(Number(long))
+                      isNaN(Number(long)) ||
+                      hasMetadataError
                     }
                     sx={{
                       backgroundColor: '#588157',
@@ -414,15 +448,20 @@ function AddCellModal() {
                       Cell: {response.name}
                     </Typography>
 
+                    {tagsNotSaved && (
+                      <Typography variant='body2' sx={{ mb: 2, color: '#d32f2f' }}>
+                        The cell was created, but its tags were not saved. You can add them with Edit Cell.
+                      </Typography>
+                    )}
+
                     {/* API Endpoints Section */}
                     <Typography variant='h6' sx={{ mb: 2, color: '#333', fontSize: '1.1rem' }}>
                       API Endpoints
                     </Typography>
 
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                      {/* Power Data Endpoint */}
+                      {/* Data Endpoint */}
                       <Box>
-                        <Chip label='Power Data' color='primary' variant='outlined' size='small' sx={{ mb: 1 }} />
                         <Typography variant='body2' sx={{ mb: 1, color: '#666' }}>
                           Endpoint for uploading power data:
                         </Typography>
@@ -439,30 +478,7 @@ function AddCellModal() {
                             fontSize: '0.75rem',
                           }}
                         >
-                          https://dirtviz.jlab.ucsc.edu/api/sensor/{response.id}
-                        </Typography>
-                      </Box>
-
-                      {/* TEROS Data Endpoint */}
-                      <Box>
-                        <Chip label='TEROS Data' color='secondary' variant='outlined' size='small' sx={{ mb: 1 }} />
-                        <Typography variant='body2' sx={{ mb: 1, color: '#666' }}>
-                          Endpoint for uploading TEROS data:
-                        </Typography>
-                        <Typography
-                          variant='body2'
-                          sx={{
-                            fontFamily: 'monospace',
-                            backgroundColor: '#e8f5e8',
-                            color: '#2e7d32',
-                            p: 1,
-                            borderRadius: '4px',
-                            wordBreak: 'break-all',
-                            userSelect: 'all',
-                            fontSize: '0.75rem',
-                          }}
-                        >
-                          https://dirtviz.jlab.ucsc.edu/api/sensor/{response.id}
+                          https://dirtviz.jlab.ucsc.edu/api/sensor/
                         </Typography>
                       </Box>
                     </Box>

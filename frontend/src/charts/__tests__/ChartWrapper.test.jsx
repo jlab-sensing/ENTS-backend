@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ChartWrapper from '../ChartWrapper';
 import { getMaxAxisAndStepValues } from '../alignAxis';
@@ -1023,5 +1023,105 @@ describe('testing side button events', () => {
     expect(screen.getByText('None')).toBeInTheDocument();
     expect(screen.getByText('Hourly')).toBeInTheDocument();
     expect(screen.getByText('Daily')).toBeInTheDocument();
+  });
+});
+
+//** Clicks a legend label the same way Chart.js does, by calling the legend onClick option */
+function clickLegendLabel(chart, datasetIndex) {
+  const legendItem = chart.legend.legendItems.find((item) => item.datasetIndex === datasetIndex);
+  act(() => {
+    chart.options.plugins.legend.onClick.call(chart.legend, {}, legendItem, chart.legend);
+  });
+}
+
+describe('legend state in fullscreen', () => {
+  it('keeps hidden legend labels hidden when entering and leaving fullscreen', async () => {
+    const user = userEvent.setup();
+    render(
+      <MockChartWrapper
+        id='vwc'
+        data={data}
+        streamChartOptions={streamChartOptions}
+        chartOptions={chartOptions}
+        stream={false}
+      />,
+    );
+    const chartElement = await screen.findByTestId(/chart-container/i);
+    const chart = ChartJS.getChart(chartElement);
+
+    // hide the first dataset in the normal chart
+    clickLegendLabel(chart, 0);
+    expect(chart.isDatasetVisible(0)).toBe(false);
+    expect(chart.isDatasetVisible(1)).toBe(true);
+
+    // the fullscreen chart starts with the same dataset hidden
+    await user.click(await screen.findByLabelText(/Fullscreen/i));
+    const fullscreenChart = ChartJS.getChart(screen.getByTestId('fullscreen-modal').querySelector('canvas'));
+    expect(fullscreenChart.isDatasetVisible(0)).toBe(false);
+    expect(fullscreenChart.isDatasetVisible(1)).toBe(true);
+
+    // showing it again in fullscreen also shows it in the normal chart
+    clickLegendLabel(fullscreenChart, 0);
+    expect(fullscreenChart.isDatasetVisible(0)).toBe(true);
+    expect(chart.isDatasetVisible(0)).toBe(true);
+  });
+
+  it('keeps the zoom level when a legend label is clicked', async () => {
+    const user = userEvent.setup();
+    render(
+      <MockChartWrapper
+        id='vwc'
+        data={data}
+        streamChartOptions={streamChartOptions}
+        chartOptions={chartOptions}
+        stream={false}
+      />,
+    );
+    const chartElement = await screen.findByTestId(/chart-container/i);
+    const chart = ChartJS.getChart(chartElement);
+    await user.click(await screen.findByLabelText(/^Zoom In$/));
+    expect(chart.getZoomLevel()).toBe(1.11);
+    const xMax = chart.scales.x.max;
+
+    clickLegendLabel(chart, 1);
+    expect(chart.isDatasetVisible(1)).toBe(false);
+    expect(chart.getZoomLevel()).toBe(1.11);
+    expect(chart.scales.x.max).toBe(xMax);
+  });
+
+  it.each([true, false])('keeps hidden legend labels hidden when new data arrives (stream: %s)', async (stream) => {
+    const { rerender } = render(
+      <MockChartWrapper
+        id='vwc'
+        data={data}
+        streamChartOptions={streamChartOptions}
+        chartOptions={chartOptions}
+        stream={stream}
+      />,
+    );
+    const chartElement = await screen.findByTestId(/chart-container/i);
+    const chart = ChartJS.getChart(chartElement);
+    clickLegendLabel(chart, 0);
+    expect(chart.isDatasetVisible(0)).toBe(false);
+
+    const streamedData = {
+      ...data,
+      datasets: data.datasets.map((dataset) => ({
+        ...dataset,
+        data: [...dataset.data, { x: 1717192800000, y: dataset.data[dataset.data.length - 1].y }],
+      })),
+    };
+    rerender(
+      <MockChartWrapper
+        id='vwc'
+        data={streamedData}
+        streamChartOptions={streamChartOptions}
+        chartOptions={chartOptions}
+        stream={stream}
+      />,
+    );
+    expect(chart.data.datasets[0].data).toHaveLength(data.datasets[0].data.length + 1);
+    expect(chart.isDatasetVisible(0)).toBe(false);
+    expect(chart.isDatasetVisible(1)).toBe(true);
   });
 });
