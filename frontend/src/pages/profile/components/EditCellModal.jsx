@@ -20,12 +20,18 @@ function EditCellModal({ cell }) {
   const [formData, setFormData] = useState({ ...cell });
   const [selectedTags, setSelectedTags] = useState([]);
   const [metadataRows, setMetadataRows] = useState(() => metadataToRows(cell.metadata));
+  const [hasMetadataJsonError, setHasMetadataJsonError] = useState(false);
   const [response, setResponse] = useState(null);
   const [isSubmitting, setSubmitting] = useState(false);
 
   const { data: cellTags = [] } = useCellTags(cell.id);
   const assignCellTagsMutation = useAssignCellTags();
-  const { metadata, rowErrors: metadataErrors, hasError: hasMetadataError } = rowsToMetadata(metadataRows);
+  const {
+    metadata,
+    rowErrors: metadataErrors,
+    hasError: hasRowMetadataError,
+  } = rowsToMetadata(metadataRows);
+  const hasMetadataError = hasRowMetadataError || hasMetadataJsonError;
 
   const handleOpen = () => {
     setOpen(true);
@@ -33,6 +39,7 @@ function EditCellModal({ cell }) {
     setFormData({ ...cell });
     setSelectedTags(cellTags);
     setMetadataRows(metadataToRows(cell.metadata));
+    setHasMetadataJsonError(false);
   };
 
   useEffect(() => {
@@ -233,7 +240,12 @@ function EditCellModal({ cell }) {
 
                   <TagSelector selectedTags={selectedTags} onTagsChange={setSelectedTags} axiosPrivate={axiosPrivate} />
 
-                  <MetadataEditor rows={metadataRows} rowErrors={metadataErrors} onRowsChange={setMetadataRows} />
+                  <MetadataEditor
+                    rows={metadataRows}
+                    rowErrors={metadataErrors}
+                    onRowsChange={setMetadataRows}
+                    onErrorChange={setHasMetadataJsonError}
+                  />
                 </Box>
 
                 {/* Action Buttons */}

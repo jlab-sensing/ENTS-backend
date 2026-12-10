@@ -153,6 +153,53 @@ export function rowsToMetadata(rows) {
   };
 }
 
+function hasNonFiniteNumber(value) {
+  if (typeof value === 'number') {
+    return !Number.isFinite(value);
+  }
+  if (Array.isArray(value)) {
+    return value.some(hasNonFiniteNumber);
+  }
+  if (value && typeof value === 'object') {
+    return Object.values(value).some(hasNonFiniteNumber);
+  }
+  return false;
+}
+
+/**
+ * Parses a raw JSON text string into a plain metadata object.
+ * Empty or whitespace-only text resolves to an empty object.
+ * @param {string} text
+ * @returns {{metadata: Record<string, *>|null, error: string|null}}
+ */
+export function parseMetadataJson(text) {
+  const trimmed = text.trim();
+  if (!trimmed) {
+    return { metadata: {}, error: null };
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    return { metadata: null, error: 'Invalid JSON syntax' };
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { metadata: null, error: 'Metadata must be a JSON object (e.g., {"sand": 0.4})' };
+  }
+
+  if (Object.keys(parsed).some((key) => !key.trim())) {
+    return { metadata: null, error: 'Metadata keys cannot be empty' };
+  }
+
+  if (hasNonFiniteNumber(parsed)) {
+    return { metadata: null, error: 'Metadata numbers must be finite' };
+  }
+
+  return { metadata: parsed, error: null };
+}
+
 /**
  * Formats a metadata object as a compact single-line summary for table cells.
  * @param {Record<string, *>|null|undefined} metadata
