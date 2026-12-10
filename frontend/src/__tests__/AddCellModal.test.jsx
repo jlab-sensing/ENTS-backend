@@ -5,6 +5,8 @@ import { useOutletContext } from 'react-router-dom';
 import AddCellModal from '../pages/profile/components/AddCellModal';
 import { addCell } from '../services/cell';
 
+const { mutateAsync } = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
+
 vi.mock('react-router-dom', async () => ({
   ...(await vi.importActual('react-router-dom')),
   useOutletContext: vi.fn(),
@@ -15,11 +17,19 @@ vi.mock('../services/cell', () => ({
 }));
 
 vi.mock('../services/tag', () => ({
-  useAssignCellTags: () => ({ mutateAsync: vi.fn() }),
+  useAssignCellTags: () => ({ mutateAsync }),
 }));
 
 vi.mock('../components/TagSelector', () => ({
-  default: () => null,
+  default: ({ onTagsChange }) => (
+    <button type='button' onClick={() => onTagsChange([{ id: 7, name: 'field' }])}>
+      Pick tag
+    </button>
+  ),
+}));
+
+vi.mock('../auth/hooks/useAuth', () => ({
+  default: () => ({ auth: { accessToken: 'test-token' } }),
 }));
 
 describe('AddCellModal success screen endpoints', () => {
@@ -61,5 +71,25 @@ describe('AddCellModal success screen endpoints', () => {
       expect(url).toMatch(/\/api\/sensor\/$/);
       expect(url).not.toMatch(/\/api\/sensor\/\d/);
     });
+  });
+
+  it('keeps the created cell when saving its tags fails', async () => {
+    mutateAsync.mockRejectedValueOnce(new Error('Request failed with status code 401'));
+    render(<AddCellModal />);
+
+    fireEvent.click(screen.getByRole('button'));
+
+    fireEvent.change(screen.getByLabelText(/Cell Name/i), { target: { value: 'Test Cell' } });
+    fireEvent.change(screen.getByLabelText(/Location/i), { target: { value: 'North Field' } });
+    fireEvent.change(screen.getByLabelText(/Latitude/i), { target: { value: '36.9741' } });
+    fireEvent.change(screen.getByLabelText(/Longitude/i), { target: { value: '-122.0308' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Pick tag' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Cell' }));
+
+    await waitFor(() => expect(screen.getByText('Cell Created Successfully!')).toBeInTheDocument());
+    expect(mutateAsync).toHaveBeenCalledWith({ cellId: 42, tagIds: [7], accessToken: 'test-token' });
+    expect(screen.getByText(/its tags were not saved/)).toBeInTheDocument();
+    expect(screen.queryByText(/Duplicate cell names/)).not.toBeInTheDocument();
   });
 });
