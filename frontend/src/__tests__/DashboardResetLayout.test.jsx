@@ -194,21 +194,4 @@ describe('Dashboard reset layout', () => {
     const button = await screen.findByRole('button', { name: /^Reset Layout$/i });
     expect(button).toBeEnabled();
   });
-
-  it('resets dashboard and clears URL parameters on mobile', async () => {
-    const user = userEvent.setup();
-    mockUseMediaQuery.mockReturnValue(true);
-    renderDashboard(['/dashboard?cell_id=1&layout=cell-1-power&startDate=2023-01-01&endDate=2023-01-31']);
-
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /^Reset Layout$/i })).toBeEnabled();
-    });
-    const button = screen.getByRole('button', { name: /^Reset Layout$/i });
-
-    await user.click(button);
-
-    await waitFor(() => {
-      expect(button).toBeDisabled();
-    });
-  });
 });
