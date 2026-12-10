@@ -325,13 +325,16 @@ function AddCellModal() {
               </Box>
             </>
             )} 
-                        {error ? (
+        </Box>
+      </Modal>
+            {error ? (
             <>
               {/* Error message */}
               <Snackbar
               open={open}
               autoHideDuration={6000}
-              onClose={handleClose}>
+              //onClose={handleClose}
+              >
             <Alert
               onClose={handleClose}
               severity="error"
@@ -349,7 +352,8 @@ function AddCellModal() {
               <Snackbar
               open={open}
               autoHideDuration={6000}
-              onClose={handleClose}>
+              //</>onClose={handleClose}
+              >
             <Alert
               onClose={handleClose}
               severity="success"
@@ -362,8 +366,6 @@ function AddCellModal() {
               </>
             )
           )}
-        </Box>
-      </Modal>
     </>
   );
 }
