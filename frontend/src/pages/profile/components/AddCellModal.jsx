@@ -332,7 +332,7 @@ function AddCellModal() {
               {/* Error message */}
               <Snackbar
               open={open}
-              autoHideDuration={6000}
+             // autoHideDuration={6000}
               onClose={handleClose}
               >
             <Alert
@@ -351,7 +351,7 @@ function AddCellModal() {
                 {/* Success message */}
               <Snackbar
               open={open}
-              autoHideDuration={6000}
+              //autoHideDuration={6000}
               onClose={handleClose}
               >
             <Alert
