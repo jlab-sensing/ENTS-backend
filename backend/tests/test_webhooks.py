@@ -1,0 +1,351 @@
+import hashlib
+import hmac
+import json
+import socket
+from contextlib import contextmanager
+from datetime import datetime
+from unittest.mock import MagicMock, patch
+
+import jwt
+import requests
+
+from api.auth.auth import config
+from api.models.cell import Cell
+from api.models.user import User
+from api.models.webhook import Webhook
+from api.utils import webhooks as webhook_utils
+
+
+def make_user(email):
+    user = User(first_name="Hook", last_name="User", email=email, password="")
+    user.save()
+    return user
+
+
+def auth_header(user):
+    config["accessToken"] = "test_access_token_secret_32_characters"
+    token = jwt.encode({"uid": str(user.id)}, config["accessToken"], algorithm="HS256")
+    return {"Authorization": f"Bearer {token}"}
+
+
+def make_cell(name, owner):
+    cell = Cell(name=name, location="field", user_id=owner.id)
+    cell.save()
+    return cell
+
+
+def run_now(func, *args):
+    """Stand-in for socketio.start_background_task that runs right away"""
+    func(*args)
+
+
+def public_dns(host, port):
+    return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 0))]
+
+
+@contextmanager
+def sending(**post_kwargs):
+    """Send webhooks right away to a public address with requests.post mocked"""
+    post_kwargs.setdefault("return_value", MagicMock(status_code=200))
+    with patch.object(webhook_utils.socketio, "start_background_task", run_now):
+        with patch.object(webhook_utils.socket, "getaddrinfo", public_dns):
+            with patch.object(webhook_utils.requests, "post", **post_kwargs) as post:
+                yield post
+
+
+def test_owner_can_create_list_update_delete_webhook(init_database):
+    owner = make_user("hook-owner@example.com")
+    cell = make_cell("hook_cell_crud", owner)
+    headers = auth_header(owner)
+    base = f"/api/cell/{cell.id}/webhooks"
+
+    resp = init_database.post(
+        base, json={"url": "https://example.com/hook"}, headers=headers
+    )
+    assert resp.status_code == 201
+    created = resp.get_json()
+    assert created["url"] == "https://example.com/hook"
+    assert created["enabled"] is True
+    assert len(created["secret"]) == 64
+
+    resp = init_database.get(base, headers=headers)
+    assert resp.status_code == 200
+    listed = resp.get_json()
+    assert [w["id"] for w in listed] == [created["id"]]
+    assert "secret" not in listed[0]
+
+    resp = init_database.put(
+        f"{base}/{created['id']}",
+        json={"url": "https://example.com/new", "enabled": False},
+        headers=headers,
+    )
+    assert resp.status_code == 200
+    assert resp.get_json()["url"] == "https://example.com/new"
+    assert resp.get_json()["enabled"] is False
+
+    resp = init_database.delete(f"{base}/{created['id']}", headers=headers)
+    assert resp.status_code == 200
+    assert Webhook.get(created["id"]) is None
+
+
+def test_non_owner_cannot_manage_webhooks(init_database):
+    owner = make_user("hook-owner2@example.com")
+    other = make_user("hook-other@example.com")
+    cell = make_cell("hook_cell_403", owner)
+    webhook = Webhook(cell_id=cell.id, url="https://example.com/a", user_id=owner.id)
+    webhook.save()
+
+    # sharing the cell is not enough, only the owner manages webhooks
+    cell.users.append(other)
+    cell.save()
+
+    headers = auth_header(other)
+    base = f"/api/cell/{cell.id}/webhooks"
+    assert init_database.get(base, headers=headers).status_code == 403
+    assert (
+        init_database.post(
+            base, json={"url": "https://example.com/b"}, headers=headers
+        ).status_code
+        == 403
+    )
+    assert (
+        init_database.put(
+            f"{base}/{webhook.id}", json={"enabled": False}, headers=headers
+        ).status_code
+        == 403
+    )
+    assert (
+        init_database.delete(f"{base}/{webhook.id}", headers=headers).status_code == 403
+    )
+    assert Webhook.get(webhook.id).enabled is True
+
+
+def test_webhooks_require_auth(init_database):
+    owner = make_user("hook-noauth@example.com")
+    cell = make_cell("hook_cell_401", owner)
+
+    resp = init_database.get(f"/api/cell/{cell.id}/webhooks")
+    assert resp.status_code == 401
+
+
+def test_webhook_not_found_cases(init_database):
+    owner = make_user("hook-404@example.com")
+    cell = make_cell("hook_cell_404", owner)
+    other_cell = make_cell("hook_cell_404_other", owner)
+    webhook = Webhook(cell_id=other_cell.id, url="https://example.com/x")
+    webhook.save()
+    headers = auth_header(owner)
+
+    assert (
+        init_database.get("/api/cell/999999/webhooks", headers=headers).status_code
+        == 404
+    )
+    # a webhook of another cell is not reachable through this cell
+    resp = init_database.delete(
+        f"/api/cell/{cell.id}/webhooks/{webhook.id}", headers=headers
+    )
+    assert resp.status_code == 404
+    resp = init_database.put(
+        f"/api/cell/{cell.id}/webhooks/999999", json={}, headers=headers
+    )
+    assert resp.status_code == 404
+
+
+def test_webhook_validation(init_database):
+    owner = make_user("hook-400@example.com")
+    cell = make_cell("hook_cell_400", owner)
+    headers = auth_header(owner)
+    base = f"/api/cell/{cell.id}/webhooks"
+
+    for body in [
+        {},
+        {"url": "ftp://example.com"},
+        {"url": "not a url"},
+        {"url": 5},
+        {"url": "https://example.com", "enabled": "yes"},
+        ["https://example.com"],
+        "https://example.com",
+    ]:
+        assert init_database.post(base, json=body, headers=headers).status_code == 400
+    assert init_database.post(base, headers=headers).status_code == 400
+
+    webhook = Webhook(cell_id=cell.id, url="https://example.com/keep")
+    webhook.save()
+    resp = init_database.put(
+        f"{base}/{webhook.id}",
+        json={"url": "https://example.com/changed", "enabled": "no"},
+        headers=headers,
+    )
+    assert resp.status_code == 400
+    resp = init_database.put(
+        f"{base}/{webhook.id}", json={"url": "nope"}, headers=headers
+    )
+    assert resp.status_code == 400
+    resp = init_database.put(f"{base}/{webhook.id}", json=["url"], headers=headers)
+    assert resp.status_code == 400
+    assert Webhook.get(webhook.id).url == "https://example.com/keep"
+
+
+def test_upload_sends_signed_webhook(init_database):
+    owner = make_user("hook-send@example.com")
+    cell = make_cell("hook_cell_send", owner)
+    active = Webhook(cell_id=cell.id, url="https://example.com/on")
+    active.save()
+    Webhook(cell_id=cell.id, url="https://example.com/off", enabled=False).save()
+
+    from api.resources.util import process_measurement_dict
+
+    measurement = {
+        "type": "power",
+        "loggerId": 1,
+        "cellId": cell.id,
+        "ts": datetime.now().timestamp(),
+        "data": {"voltage": 3.3, "current": 0.5},
+    }
+
+    with patch("api.models.power_data.PowerData.add_protobuf_power_data") as save:
+        save.return_value = MagicMock()
+        with sending() as post:
+            resp = process_measurement_dict(measurement)
+
+    assert resp.status_code == 200
+    post.assert_called_once()
+    url = post.call_args.args[0]
+    kwargs = post.call_args.kwargs
+    assert url == "https://example.com/on"
+    assert kwargs["timeout"] == webhook_utils.WEBHOOK_TIMEOUT
+    assert kwargs["allow_redirects"] is False
+
+    body = kwargs["data"]
+    payload = json.loads(body)
+    assert payload["cellId"] == cell.id
+    assert payload["data"] == {"voltage": 3.3, "current": 0.5}
+    assert kwargs["headers"]["X-ENTS-Event"] == "measurement_received"
+
+    expected = hmac.new(active.secret.encode(), body, hashlib.sha256).hexdigest()
+    assert kwargs["headers"]["X-ENTS-Signature"] == f"sha256={expected}"
+
+
+def test_generic_upload_sends_webhook(init_database):
+    owner = make_user("hook-generic@example.com")
+    cell = make_cell("hook_cell_generic", owner)
+    Webhook(cell_id=cell.id, url="https://example.com/generic").save()
+
+    from api.resources.util import process_generic_measurement_json
+
+    meas = [
+        {
+            "type": "sen0308",
+            "name": "humidity",
+            "unit": "%",
+            "decimal": 41.5,
+            "meta": {"loggerId": 1, "cellId": cell.id, "ts": 1700000000},
+        }
+    ]
+
+    with patch("api.resources.util.Sensor.add_data") as add_data:
+        add_data.return_value = MagicMock()
+        with sending() as post:
+            resp = process_generic_measurement_json(meas)
+
+    assert resp.status_code == 200
+    post.assert_called_once()
+    payload = json.loads(post.call_args.kwargs["data"])
+    assert payload["data"] == {"humidity": 41.5}
+
+
+def test_broken_webhook_does_not_fail_upload(init_database):
+    owner = make_user("hook-broken@example.com")
+    cell = make_cell("hook_cell_broken", owner)
+    Webhook(cell_id=cell.id, url="https://example.com/down").save()
+
+    from api.resources.util import process_measurement_dict
+
+    measurement = {
+        "type": "power",
+        "loggerId": 1,
+        "cellId": cell.id,
+        "ts": datetime.now().timestamp(),
+        "data": {"voltage": 3.3, "current": 0.5},
+    }
+
+    with patch("api.models.power_data.PowerData.add_protobuf_power_data") as save:
+        save.return_value = MagicMock()
+        with sending(side_effect=requests.ConnectionError("down")) as post:
+            resp = process_measurement_dict(measurement)
+
+    assert resp.status_code == 200
+    post.assert_called_once()
+
+
+def test_queue_error_is_swallowed(init_database):
+    owner = make_user("hook-queue@example.com")
+    cell = make_cell("hook_cell_queue", owner)
+    Webhook(cell_id=cell.id, url="https://example.com/q").save()
+
+    with patch.object(
+        webhook_utils.socketio,
+        "start_background_task",
+        side_effect=RuntimeError("no loop"),
+    ):
+        # must not raise
+        webhook_utils.send_measurement_webhooks(cell.id, {"cellId": cell.id})
+
+
+def test_no_webhooks_means_nothing_queued(init_database):
+    owner = make_user("hook-none@example.com")
+    cell = make_cell("hook_cell_none", owner)
+
+    with patch.object(webhook_utils.socketio, "start_background_task") as task:
+        webhook_utils.send_measurement_webhooks(cell.id, {"cellId": cell.id})
+
+    task.assert_not_called()
+
+
+def test_deleting_cell_deletes_its_webhooks(init_database):
+    owner = make_user("hook-cascade@example.com")
+    cell = make_cell("hook_cell_cascade", owner)
+    webhook = Webhook(cell_id=cell.id, url="https://example.com/c")
+    webhook.save()
+    webhook_id = webhook.id
+    assert repr(webhook) == "'https://example.com/c'"
+
+    cell.delete()
+
+    assert Webhook.get(webhook_id) is None
+
+
+def test_post_webhooks_skips_private_and_unresolvable_hosts():
+    private = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 0))]
+    with patch.object(webhook_utils.socket, "getaddrinfo", return_value=private):
+        with patch.object(webhook_utils.requests, "post") as post:
+            webhook_utils.post_webhooks([("http://localhost/x", "sig")], b"{}", "e")
+    post.assert_not_called()
+
+    unresolvable = patch.object(
+        webhook_utils.socket, "getaddrinfo", side_effect=socket.gaierror
+    )
+    with unresolvable:
+        with patch.object(webhook_utils.requests, "post") as post:
+            webhook_utils.post_webhooks([("http://nope.invalid/x", "sig")], b"{}", "e")
+    post.assert_not_called()
+
+
+def test_post_webhooks_logs_error_status(caplog):
+    with patch.object(webhook_utils.socket, "getaddrinfo", public_dns):
+        error = MagicMock(status_code=500)
+        with patch.object(webhook_utils.requests, "post", return_value=error):
+            webhook_utils.post_webhooks([("https://example.com/x", "sig")], b"{}", "e")
+    assert "returned 500" in caplog.text
+
+
+def test_is_valid_webhook_url():
+    assert webhook_utils.is_valid_webhook_url("https://example.com/hook")
+    assert webhook_utils.is_valid_webhook_url("http://example.com")
+    assert not webhook_utils.is_valid_webhook_url("ftp://example.com")
+    assert not webhook_utils.is_valid_webhook_url("https://")
+    assert not webhook_utils.is_valid_webhook_url(None)
+
+
+def test_is_public_host_without_hostname():
+    assert webhook_utils.is_public_host("not a url") is False

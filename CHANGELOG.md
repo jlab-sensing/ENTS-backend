@@ -18,6 +18,7 @@ When adding a new entry, please use the following format:
 
 ## Log
 
+- [2026-12-11] feat: cell owners can add webhooks (`/api/cell/<cell_id>/webhooks`) that receive a signed POST with the `measurement_received` payload after each upload [#554](https://github.com/jlab-sensing/ENTS-backend/issues/554)
 - [2026-12-10] chore: backend tests drop their tables after each test module, and the outdated FIXMEs in `conftest.py` are removed [#722](https://github.com/jlab-sensing/ENTS-backend/issues/722)
 - [2026-12-10] fix: the landing page statistics load on large databases, using PostgreSQL's row estimate for big data tables instead of an exact count [#911](https://github.com/jlab-sensing/ENTS-backend/issues/911)
 - [2026-12-09] feat: add API key copy button [#889](https://github.com/jlab-sensing/ENTS-backend/issues/889)
