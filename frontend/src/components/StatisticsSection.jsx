@@ -83,7 +83,7 @@ function StatBlock({ accentColor, value, rawValue, label, subtext }) {
 
       {/* Number with exact count hover tooltip */}
       <Tooltip
-        title={rawValue ? `Exact count: ${rawValue}` : ''}
+        title={rawValue ? `Count: ${rawValue}` : ''}
         arrow
         disableHoverListener={!rawValue || rawValue === value}
       >

@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta
 import pytest
+from sqlalchemy import text
 from api import db
+from api.resources import statistics
 from api.models.cell import Cell
 from api.models.logger import Logger
 from api.models.sensor import Sensor
@@ -176,3 +178,35 @@ def test_statistics_latest_timestamp_picks_most_recent(test_client, init_databas
     ts = datetime.fromisoformat(data["latest_timestamp"])
     assert ts.year == 2025
     assert ts.month == 6
+
+
+def test_statistics_estimates_large_data_tables(
+    test_client, init_database, monkeypatch
+):
+    """GIVEN a data table at or above the exact count threshold
+    WHEN requesting /api/statistics/
+    THEN its count comes from the PostgreSQL row estimate, not a table scan
+    """
+    monkeypatch.setattr(statistics, "EXACT_COUNT_THRESHOLD", 2)
+
+    cell = Cell(name="estimate_cell", location="loc", archive=False)
+    cell.save()
+    logger = Logger(name="estimate_logger", type="rocketlogger")
+    logger.save()
+
+    now = datetime.now()
+    for i in range(3):
+        PowerData.add_power_data(
+            "estimate_logger", "estimate_cell", now - timedelta(minutes=i), 3.3, 0.05
+        )
+    db.session.execute(text("ANALYZE power_data"))
+    db.session.commit()
+
+    # Added after ANALYZE, so only an exact count would include it
+    PowerData.add_power_data("estimate_logger", "estimate_cell", now, 3.3, 0.05)
+
+    response = test_client.get("/api/statistics/")
+    data = response.get_json()
+
+    assert data["data_breakdown"]["power"] == 3
+    assert data["total_data_points"] == 3
