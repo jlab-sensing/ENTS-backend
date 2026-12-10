@@ -326,21 +326,12 @@ function AddCellModal() {
             </>
             )} 
         </Box>
-      </Modal>
-     <Snackbar 
-       open={open} 
-       onClose={handleClose} 
-       autoHideDuration={3500}
-       message="Error"
-       ContentProps={{
-        sx:{
-          border: "1px solid black",
-          borderRadius: "40px",
-          color: "black",
-          bgcolor: "light red",
-          fontWeight: "bold",
-        }
-       }}
+      </Modal> 
+<Snackbar
+  open={open}
+  autoHideDuration={5000}
+  onClose={handleClose}
+  message="Error"
 />
     </>
   );
