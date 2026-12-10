@@ -326,8 +326,7 @@ function AddCellModal() {
             </>
             )} 
         </Box>
-      </Modal>
-            {error ? (
+        {error ? (
             <>
               {/* Error message */}
               <Snackbar
@@ -364,6 +363,8 @@ function AddCellModal() {
               </>
             )
           )}
+      </Modal>
+            
     </>
   );
 }
