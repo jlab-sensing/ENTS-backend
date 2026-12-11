@@ -15,6 +15,7 @@ import BackBtn from './components/BackBtn';
 import CellSelect from './components/CellSelect';
 import DateRangeSel from './components/DateRangeSel';
 import DownloadBtn from './components/DownloadBtn';
+import FetchLatestBtn from './components/FetchLatestBtn';
 import StreamToggle from './components/StreamToggle';
 import DashboardPanelGrid from './components/DashboardPanelGrid';
 import DashboardPanelActions from './components/DashboardPanelActions';
@@ -702,6 +703,9 @@ useEffect(() => {
     smartDateRangeAppliedRef.current = true; // ✅ new
   };
 
+  // Move the end of the range to the present, which refetches the charts
+  const handleFetchLatest = () => handleEndDateChange(DateTime.now());
+
   // Handle switching between streaming and hourly modes
   const handleStreamToggle = (newStreamMode) => {
     // Prevent enabling streaming for unauthenticated users
@@ -848,12 +852,15 @@ useEffect(() => {
                   sx={{ flexWrap: 'wrap', gap: 1 }}
                 >
                   {!stream && (
-                    <DateRangeSel
-                      startDate={hourlyStartDate}
-                      endDate={hourlyEndDate}
-                      setStartDate={handleStartDateChange}
-                      setEndDate={handleEndDateChange}
-                    />
+                    <>
+                      <DateRangeSel
+                        startDate={hourlyStartDate}
+                        endDate={hourlyEndDate}
+                        setStartDate={handleStartDateChange}
+                        setEndDate={handleEndDateChange}
+                      />
+                      <FetchLatestBtn onClick={handleFetchLatest} disabled={selectedCells.length === 0} />
+                    </>
                   )}
                   {stream && (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -903,12 +910,15 @@ useEffect(() => {
               <Button variant='outlined' color='primary' startIcon={<RestartAltIcon />} onClick={handleResetLayout} disabled={selectedCells.length === 0} sx={{ height: 40 }}>Reset Layout</Button>
               <Box display='flex' justifyContent='center' alignItems='center'>
                 {!stream ? (
-                  <DateRangeSel
-                    startDate={hourlyStartDate}
-                    endDate={hourlyEndDate}
-                    setStartDate={handleStartDateChange}
-                    setEndDate={handleEndDateChange}
-                  />
+                  <>
+                    <DateRangeSel
+                      startDate={hourlyStartDate}
+                      endDate={hourlyEndDate}
+                      setStartDate={handleStartDateChange}
+                      setEndDate={handleEndDateChange}
+                    />
+                    <FetchLatestBtn onClick={handleFetchLatest} disabled={selectedCells.length === 0} />
+                  </>
                 ) : (
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Box
