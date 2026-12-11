@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon';
 import { CHART_CONFIGS } from '../components/chartConfigs';
 import { isSensorPanelEntry, panelIdToUnifiedType } from './dashboardCatalog';
-import { findSensorByPanelId, sensorDataCacheKey } from './historicalDataLoader';
+import { findSensorByPanelId, measurementMatches, sensorDataCacheKey } from './historicalDataLoader';
 
 /** Missing aligned values in exported rows (per mentor CSV format). */
 export const CSV_MISSING = 'NAN';
@@ -180,8 +180,12 @@ function addDbSensorPanelColumn(
   const sensor = findSensorByPanelId(cellSensorsById, panelId);
   if (!sensor?.name || !sensor?.measurement) return;
 
-  const cellSensors = cellSensorsById?.[String(cell.id)] || [];
-  if (!cellSensors.some((row) => Number(row?.id) === Number(sensor.id))) return;
+  // Deduped panels carry one cell's sensor id, so match this cell's sensor by name and measurement.
+  const cellSensor = (cellSensorsById?.[String(cell.id)] || []).find(
+    (row) =>
+      row?.name === sensor.name && measurementMatches(row?.measurement, [sensor.measurement]),
+  );
+  if (!cellSensor) return;
 
   const cacheKey = sensorDataCacheKey(cell.id, sensor.name, sensor.measurement);
   const payload = historicalSensorByKey?.[cacheKey];
@@ -190,9 +194,9 @@ function addDbSensorPanelColumn(
   const label = sensor.measurement || sensor.name;
   const type = String(sensor.name || sensor.measurement).toUpperCase();
   addColumn(columnsByKey, {
-    key: `${cell.id}:db-sensor:${sensor.id}`,
+    key: `${cell.id}:db-sensor:${cellSensor.id}`,
     name: columnDisplayName(label, cell.name, multiCell),
-    unit: sensor.unit || payload.unit || '',
+    unit: cellSensor.unit || payload.unit || '',
     type,
     valuesByTs: seriesToValueMap(timestampsToMillis(payload.timestamp), payload.data || []),
   });

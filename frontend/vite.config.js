@@ -13,6 +13,16 @@ export default defineConfig(({ mode }) => {
   };
   return {
     define: processEnvValues,
+    // Redirect @mui/icons-material subpath imports to its native ESM build so
+    // Vite 8 / Rolldown (with "type": "module") does not wrap CJS __esModule exports.
+    resolve: {
+      alias: [
+        {
+          find: /^@mui\/icons-material\/(?!esm\/)(.+)$/,
+          replacement: '@mui/icons-material/esm/$1',
+        },
+      ],
+    },
     server: {
       proxy: {
         '^/api': {
@@ -30,7 +40,7 @@ export default defineConfig(({ mode }) => {
       port: 3000,
     },
     build: {
-      rollupOptions: {
+      rolldownOptions: {
         output: {
           manualChunks(id) {
             if (id.includes('node_modules')) {
@@ -38,11 +48,11 @@ export default defineConfig(({ mode }) => {
             }
           },
         },
+        treeshake: {
+          manualPureFunctions: mode === 'production' ? ['console.log'] : [],
+        },
       },
       outDir: 'build',
-    },
-    esbuild: {
-      pure: mode === 'production' ? ['console.log'] : [],
     },
     test: {
       environment: 'jsdom',
@@ -58,11 +68,8 @@ export default defineConfig(({ mode }) => {
           inline: ['vitest-canvas-mock'],
         },
       },
-      poolOptions: {
-        threads: {
-          singleThread: true,
-        },
-      },
+      pool: 'threads',
+      maxWorkers: 1,
       environmentOptions: {
         jsdom: {
           resources: 'usable',
