@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -182,7 +182,6 @@ describe('Dashboard reset layout', () => {
   it('renders desktop reset layout enabled when cells are selected', async () => {
     renderDashboard(['/dashboard?cell_id=1,2']);
 
-    screen.debug();
     const button = await screen.findByRole('button', { name: /Reset Layout/i });
     expect(button).toBeEnabled();
   });
