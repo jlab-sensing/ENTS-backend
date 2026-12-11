@@ -1,16 +1,17 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import MetadataEditor from './MetadataEditor';
+import MetadataEditor from '../components/MetadataEditor';
 import {
   formatEditorValue,
   formatMetadataSummary,
   formatMetadataValue,
   metadataToRows,
+  parseMetadataJson,
   parseMetadataValue,
   rowsToMetadata,
-} from './metadataUtils';
+} from '../components/metadataUtils';
 
 describe('metadataUtils', () => {
   it('parses numbers, exponent numbers, booleans, null, JSON, and strings', () => {
@@ -120,6 +121,48 @@ describe('metadataUtils', () => {
       r3: 'Duplicate key',
     });
   });
+
+  it('parses raw JSON metadata strings and rejects invalid or non-object JSON', () => {
+    expect(parseMetadataJson('')).toEqual({ metadata: {}, error: null });
+    expect(parseMetadataJson('   ')).toEqual({ metadata: {}, error: null });
+    expect(parseMetadataJson('{"sand": 0.4, "nested": {"a": true}}')).toEqual({
+      metadata: { sand: 0.4, nested: { a: true } },
+      error: null,
+    });
+    expect(parseMetadataJson('{bad json')).toEqual({
+      metadata: null,
+      error: 'Invalid JSON syntax',
+    });
+    expect(parseMetadataJson('[1, 2, 3]')).toEqual({
+      metadata: null,
+      error: 'Metadata must be a JSON object (e.g., {"sand": 0.4})',
+    });
+    expect(parseMetadataJson('null')).toEqual({
+      metadata: null,
+      error: 'Metadata must be a JSON object (e.g., {"sand": 0.4})',
+    });
+    expect(parseMetadataJson('{}')).toEqual({ metadata: {}, error: null });
+    expect(parseMetadataJson('{"": ""}')).toEqual({
+      metadata: null,
+      error: 'Metadata keys cannot be empty',
+    });
+    expect(parseMetadataJson('{"  ": 1}')).toEqual({
+      metadata: null,
+      error: 'Metadata keys cannot be empty',
+    });
+    expect(parseMetadataJson('{"tooBig": 1e999}')).toEqual({
+      metadata: null,
+      error: 'Metadata numbers must be finite',
+    });
+    expect(parseMetadataJson('{"nested": [-1e999]}')).toEqual({
+      metadata: null,
+      error: 'Metadata numbers must be finite',
+    });
+    expect(parseMetadataJson('{"exp": 1e-7}')).toEqual({
+      metadata: { exp: 1e-7 },
+      error: null,
+    });
+  });
 });
 
 describe('MetadataEditor', () => {
@@ -170,5 +213,72 @@ describe('MetadataEditor', () => {
 
     await user.click(screen.getByRole('button', { name: 'Remove metadata field 2' }));
     expect(onRowsChange).toHaveBeenCalledWith([{ id: 'row-1', key: 'sand', value: '0.4' }]);
+  });
+
+  it('switches to JSON mode, parses pasted JSON, and reports invalid JSON errors', async () => {
+    const user = userEvent.setup();
+    const onRowsChange = vi.fn();
+    const onErrorChange = vi.fn();
+
+    render(
+      <MetadataEditor
+        rows={[{ id: 'row-1', key: 'sand', value: '0.4' }]}
+        onRowsChange={onRowsChange}
+        onErrorChange={onErrorChange}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'JSON' }));
+
+    const jsonInput = screen.getByLabelText('Metadata JSON');
+    expect(jsonInput.value).toBe('{\n  "sand": 0.4\n}');
+    expect(screen.queryByRole('button', { name: /add field/i })).not.toBeInTheDocument();
+
+    fireEvent.change(jsonInput, { target: { value: '{invalid' } });
+    expect(screen.getByText('Invalid JSON syntax')).toBeInTheDocument();
+    expect(onErrorChange).toHaveBeenLastCalledWith(true);
+    expect(screen.getByRole('button', { name: 'Key / Value' })).toBeDisabled();
+
+    fireEvent.change(jsonInput, { target: { value: '{"sand": 0.4, "silt": 0.2}' } });
+    expect(screen.queryByText('Invalid JSON syntax')).not.toBeInTheDocument();
+    expect(onErrorChange).toHaveBeenLastCalledWith(false);
+    expect(onRowsChange).toHaveBeenLastCalledWith([
+      expect.objectContaining({ key: 'sand', value: '0.4' }),
+      expect.objectContaining({ key: 'silt', value: '0.2' }),
+    ]);
+
+    await user.click(screen.getByRole('button', { name: 'Key / Value' }));
+    expect(screen.getByRole('button', { name: /add field/i })).toBeInTheDocument();
+  });
+
+  it('prevents switching to JSON mode when key-value rows have errors', () => {
+    render(
+      <MetadataEditor
+        rows={[{ id: 'row-1', key: '', value: '0.4' }]}
+        rowErrors={{ 'row-1': 'Key is required' }}
+        onRowsChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'JSON' })).toBeDisabled();
+  });
+
+  it('inserts two spaces on Tab in JSON mode and leaves Shift+Tab for focus navigation', async () => {
+    const user = userEvent.setup();
+
+    render(<MetadataEditor rows={[]} onRowsChange={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: 'JSON' }));
+    expect(screen.getByText(/press shift\+tab to leave field/i)).toBeInTheDocument();
+
+    const jsonInput = screen.getByLabelText('Metadata JSON');
+    fireEvent.change(jsonInput, { target: { value: '{\n}' } });
+    jsonInput.setSelectionRange(2, 2);
+    fireEvent.keyDown(jsonInput, { key: 'Tab' });
+
+    expect(jsonInput.value).toBe('{\n  }');
+
+    fireEvent.keyDown(jsonInput, { key: 'Tab', shiftKey: true });
+    expect(jsonInput.value).toBe('{\n  }');
   });
 });
