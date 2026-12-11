@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from datetime import datetime
 from unittest.mock import MagicMock, patch
 
+import gevent
 import jwt
 import requests
 
@@ -162,6 +163,7 @@ def test_webhook_validation(init_database):
         {"url": "ftp://example.com"},
         {"url": "not a url"},
         {"url": 5},
+        {"url": "http://[::1"},
         {"url": "https://example.com", "enabled": "yes"},
         ["https://example.com"],
         "https://example.com",
@@ -215,6 +217,8 @@ def test_upload_sends_signed_webhook(init_database):
     assert url == "https://example.com/on"
     assert kwargs["timeout"] == webhook_utils.WEBHOOK_TIMEOUT
     assert kwargs["allow_redirects"] is False
+    assert kwargs["stream"] is True
+    post.return_value.close.assert_called_once()
 
     body = kwargs["data"]
     payload = json.loads(body)
@@ -339,12 +343,61 @@ def test_post_webhooks_logs_error_status(caplog):
     assert "returned 500" in caplog.text
 
 
+def test_post_webhooks_stops_slow_receiver(caplog):
+    def slow_post(*args, **kwargs):
+        gevent.sleep(1)
+
+    with patch.object(webhook_utils, "WEBHOOK_DEADLINE", 0.01):
+        with patch.object(webhook_utils.socket, "getaddrinfo", public_dns):
+            with patch.object(webhook_utils.requests, "post", slow_post):
+                webhook_utils.post_webhooks(
+                    [("https://example.com/x", "sig")], b"{}", "e"
+                )
+    assert "took longer than" in caplog.text
+
+
+def test_post_webhooks_logs_deadline(caplog):
+    # coverage loses track after a gevent switch, so raise the timeout directly
+    with patch.object(webhook_utils.socket, "getaddrinfo", public_dns):
+        timeout = patch.object(
+            webhook_utils.requests, "post", side_effect=gevent.Timeout
+        )
+        with timeout:
+            webhook_utils.post_webhooks([("https://example.com/x", "sig")], b"{}", "e")
+    assert "took longer than" in caplog.text
+
+
+def test_unknown_sensor_type_sends_no_webhook(init_database):
+    owner = make_user("hook-unknown@example.com")
+    cell = make_cell("hook_cell_unknown", owner)
+    Webhook(cell_id=cell.id, url="https://example.com/unknown").save()
+
+    from api.resources.util import process_measurement_dict
+
+    measurement = {
+        "type": "unknown_sensor",
+        "loggerId": 1,
+        "cellId": cell.id,
+        "ts": 1700000000,
+        "data": {"value": 1},
+    }
+
+    with sending() as post:
+        resp = process_measurement_dict(measurement)
+
+    assert resp.status_code == 200
+    post.assert_not_called()
+
+
 def test_is_valid_webhook_url():
     assert webhook_utils.is_valid_webhook_url("https://example.com/hook")
     assert webhook_utils.is_valid_webhook_url("http://example.com")
     assert not webhook_utils.is_valid_webhook_url("ftp://example.com")
     assert not webhook_utils.is_valid_webhook_url("https://")
     assert not webhook_utils.is_valid_webhook_url(None)
+    assert not webhook_utils.is_valid_webhook_url("http://[::1")
+    assert not webhook_utils.is_valid_webhook_url("http://example.com:99999")
+    assert webhook_utils.is_valid_webhook_url("https://[2001:db8::1]:8443/hook")
 
 
 def test_is_public_host_without_hostname():

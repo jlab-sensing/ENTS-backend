@@ -361,6 +361,8 @@ def process_measurement_dict(meas: dict):
             except Exception as e:
                 print(f"[socketio] error emitting measurement: {e}")
 
-            send_measurement_webhooks(cell_id, measurement_data)
+            # unknown sensor types save nothing, so there is nothing to send
+            if obj_list:
+                send_measurement_webhooks(cell_id, measurement_data)
 
     return resp

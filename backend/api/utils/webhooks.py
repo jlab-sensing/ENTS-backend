@@ -13,6 +13,7 @@ import logging
 import socket
 from urllib.parse import urlparse
 
+import gevent
 import requests
 
 from .. import socketio
@@ -21,6 +22,8 @@ from ..models.webhook import Webhook
 logger = logging.getLogger(__name__)
 
 WEBHOOK_TIMEOUT = 5
+# limit on the whole request, since WEBHOOK_TIMEOUT only limits each read
+WEBHOOK_DEADLINE = 10
 EVENT_HEADER = "X-ENTS-Event"
 SIGNATURE_HEADER = "X-ENTS-Signature"
 
@@ -30,7 +33,12 @@ def is_valid_webhook_url(url) -> bool:
 
     if not isinstance(url, str):
         return False
-    parsed = urlparse(url.strip())
+    try:
+        parsed = urlparse(url.strip())
+        # reading the port raises ValueError if it is out of range
+        parsed.port
+    except ValueError:
+        return False
     return parsed.scheme in ("http", "https") and bool(parsed.hostname)
 
 
@@ -70,19 +78,25 @@ def post_webhooks(targets, body: bytes, event: str) -> None:
             logger.warning("webhook skipped, host is not public: %s", url)
             continue
         try:
-            resp = requests.post(
-                url,
-                data=body,
-                headers={
-                    "Content-Type": "application/json",
-                    EVENT_HEADER: event,
-                    SIGNATURE_HEADER: signature,
-                },
-                timeout=WEBHOOK_TIMEOUT,
-                allow_redirects=False,
-            )
+            with gevent.Timeout(WEBHOOK_DEADLINE):
+                # stream=True so the response body is never downloaded
+                resp = requests.post(
+                    url,
+                    data=body,
+                    headers={
+                        "Content-Type": "application/json",
+                        EVENT_HEADER: event,
+                        SIGNATURE_HEADER: signature,
+                    },
+                    timeout=WEBHOOK_TIMEOUT,
+                    allow_redirects=False,
+                    stream=True,
+                )
+                resp.close()
             if resp.status_code >= 400:
                 logger.warning("webhook %s returned %s", url, resp.status_code)
+        except gevent.Timeout:
+            logger.warning("webhook %s took longer than %ss", url, WEBHOOK_DEADLINE)
         except requests.RequestException as e:
             logger.warning("webhook %s failed: %s", url, e)
 
