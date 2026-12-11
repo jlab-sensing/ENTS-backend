@@ -30,15 +30,15 @@ export const getCellsWithTags = () => {
     });
 };
 
-export const addCell = (cellName, location, longitude, latitude, archive, email, metadata = {}) => {
-  return axios
-    .post(`${process.env.PUBLIC_URL}/api/cell/`, {
+// axiosPrivate adds the access token and refreshes it when it has expired
+export const addCell = (cellName, location, longitude, latitude, archive, metadata, axiosPrivate) => {
+  return axiosPrivate
+    .post(`${process.env.PUBLIC_URL}/cell/`, {
       name: cellName,
       location: location,
       longitude: longitude,
       latitude: latitude,
       archive: archive,
-      userEmail: email,
       metadata: metadata,
     })
     .then((res) => res.data)

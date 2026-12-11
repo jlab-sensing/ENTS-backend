@@ -308,19 +308,20 @@ describe('Cell Service API Functions', () => {
   // });
   it('adds a new cell with metadata', async () => {
     const mockResponse = { id: 10, name: 'New Cell', metadata: { sand: 0.4 } };
-    axios.post.mockResolvedValueOnce({ data: mockResponse });
+    const axiosPrivate = { post: vi.fn().mockResolvedValueOnce({ data: mockResponse }) };
 
-    const data = await addCell('New Cell', 'Location', '10.0', '20.0', false, 'test@example.com', { sand: 0.4 });
+    const data = await addCell('New Cell', 'Location', '10.0', '20.0', false, { sand: 0.4 }, axiosPrivate);
 
     expect(data).toEqual(mockResponse);
-    expect(axios.post).toHaveBeenCalledWith(
-      `${process.env.PUBLIC_URL}/api/cell/`,
+    expect(axiosPrivate.post).toHaveBeenCalledWith(
+      `${process.env.PUBLIC_URL}/cell/`,
       expect.objectContaining({
         name: 'New Cell',
         location: 'Location',
         metadata: { sand: 0.4 },
       }),
     );
+    expect(axiosPrivate.post.mock.calls[0][1]).not.toHaveProperty('userEmail');
   });
 
   it('fetches cells successfully', async () => {

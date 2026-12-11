@@ -1,6 +1,9 @@
+import jwt
 import pytest
 from marshmallow import ValidationError
+from api.auth.auth import config
 from api.models.cell import Cell
+from api.models.user import User
 from api.schemas.cell_schema import CellSchema
 from api.schemas.add_cell_schema import AddCellSchema
 
@@ -75,33 +78,159 @@ def test_cell_search_by_name(setup_cells):
     assert len(results) == 0
 
 
-# def test_cell_post_returns_id_and_name(init_database):
-#     """
-#     GIVEN a user exists in the database
-#     WHEN posting to /api/cell/ to create a new cell
-#     THEN the response should contain the new cell's id and corresponding name
-#     """
-#     user = User(
-#         first_name="Test", last_name="User", email="celltest@example.com", password=""
-#     )
-#     user.save()
+def _make_user(email, api_key):
+    user = User(first_name="Cell", last_name="Owner", email=email, password="")
+    user.api_key = api_key
+    user.save()
+    return user
 
-#     response = init_database.post(
-#         "/api/cell/",
-#         json={
-#             "name": "Test Cell",
-#             "location": "Test Location",
-#             "latitude": 1.0,
-#             "longitude": 2.0,
-#             "userEmail": "celltest@example.com",
-#             "archive": False,
-#         },
-#         content_type="application/json",
-#     )
 
-#     assert response.status_code == 200
-#     data = response.get_json()
-#     assert data["message"] == "Successfully added cell"
-#     assert "id" in data
-#     assert "name" in data
-#     assert data["name"] == "Test Cell"
+def _cell_payload(name, **extra):
+    return {
+        "name": name,
+        "location": "Test Location",
+        "latitude": 1.0,
+        "longitude": 2.0,
+        "archive": False,
+        **extra,
+    }
+
+
+def test_cell_post_requires_authentication(init_database):
+    """
+    GIVEN no credentials
+    WHEN posting to /api/cell/
+    THEN the request is rejected and no cell is created
+    """
+    response = init_database.post(
+        "/api/cell/",
+        json=_cell_payload("unauth_cell"),
+        content_type="application/json",
+    )
+
+    assert response.status_code == 401
+    assert Cell.find_by_name("unauth_cell") is None
+
+
+def test_cell_post_rejects_invalid_token(init_database):
+    """
+    GIVEN an invalid bearer token
+    WHEN posting to /api/cell/
+    THEN the request is rejected and no cell is created
+    """
+    response = init_database.post(
+        "/api/cell/",
+        json=_cell_payload("bad_token_cell"),
+        headers={"Authorization": "Bearer not-a-real-token"},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 403
+    assert Cell.find_by_name("bad_token_cell") is None
+
+
+def test_cell_post_rejects_invalid_api_key(init_database):
+    """
+    GIVEN an X-API-Key that does not belong to any user
+    WHEN posting to /api/cell/
+    THEN the request is rejected with 401 and no cell is created
+    """
+    response = init_database.post(
+        "/api/cell/",
+        json=_cell_payload("bad_key_cell"),
+        headers={"X-API-Key": "not-a-real-key"},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 401
+    assert Cell.find_by_name("bad_key_cell") is None
+
+
+def test_cell_post_sets_owner_from_authenticated_user(init_database):
+    """
+    GIVEN an authenticated user
+    WHEN posting to /api/cell/ without userEmail
+    THEN the cell is owned by that user
+    """
+    user = _make_user("cellowner@example.com", "cell-owner-key")
+
+    response = init_database.post(
+        "/api/cell/",
+        json=_cell_payload("owned_cell"),
+        headers={"X-API-Key": user.api_key},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["message"] == "Successfully added cell"
+    assert data["name"] == "owned_cell"
+    cell = Cell.get(data["id"])
+    assert cell.user_id == user.id
+    assert user in cell.users
+
+
+def test_cell_post_accepts_jwt(init_database, monkeypatch):
+    """
+    GIVEN a user with a valid JWT
+    WHEN posting to /api/cell/
+    THEN the cell is created for that user
+    """
+    user = _make_user("celljwt@example.com", "cell-jwt-key")
+    monkeypatch.setitem(config, "accessToken", "test_access_token_secret_32_characters")
+    token = jwt.encode({"uid": str(user.id)}, config["accessToken"], algorithm="HS256")
+
+    response = init_database.post(
+        "/api/cell/",
+        json=_cell_payload("jwt_cell"),
+        headers={"Authorization": f"Bearer {token}"},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 200
+    cell = Cell.get(response.get_json()["id"])
+    assert cell.user_id == user.id
+    assert user in cell.users
+
+
+def test_cell_post_ignores_user_email_in_body(init_database):
+    """
+    GIVEN an authenticated user and a different user's email in the body
+    WHEN posting to /api/cell/
+    THEN the cell is owned by the authenticated user, not the email in the body
+    """
+    caller = _make_user("cellcaller@example.com", "cell-caller-key")
+    victim = _make_user("cellvictim@example.com", "cell-victim-key")
+
+    response = init_database.post(
+        "/api/cell/",
+        json=_cell_payload("spoofed_cell", userEmail=victim.email),
+        headers={"X-API-Key": caller.api_key},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 200
+    cell = Cell.get(response.get_json()["id"])
+    assert cell.user_id == caller.id
+    assert cell.user_id != victim.id
+    assert caller in cell.users
+    assert victim not in cell.users
+
+
+def test_cell_post_accepts_null_user_email(init_database):
+    """
+    GIVEN a legacy client that sends "userEmail": null
+    WHEN posting to /api/cell/
+    THEN validation passes and the authenticated user owns the cell
+    """
+    user = _make_user("cellnullemail@example.com", "cell-null-email-key")
+
+    response = init_database.post(
+        "/api/cell/",
+        json=_cell_payload("null_email_cell", userEmail=None),
+        headers={"X-API-Key": user.api_key},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 200
+    assert Cell.get(response.get_json()["id"]).user_id == user.id
