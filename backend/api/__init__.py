@@ -4,6 +4,7 @@ Configures endpoints for DB
 
 """
 
+import logging
 import os
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
@@ -34,8 +35,24 @@ socketio = SocketIO(
 )
 
 
+def configure_upload_logging() -> None:
+    """Show uploaded measurements in the server output
+
+    Uploads are logged at INFO under "api.uploads" in every environment. A
+    handler is only added when nothing else has configured logging, so the
+    output is not duplicated when a handler already exists.
+    """
+    upload_logger = logging.getLogger("api.uploads")
+    upload_logger.setLevel(logging.INFO)
+    if not upload_logger.hasHandlers():
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("[%(asctime)s] %(name)s: %(message)s"))
+        upload_logger.addHandler(handler)
+
+
 def create_app(debug: bool = False) -> Flask:
     """init flask app"""
+    configure_upload_logging()
     app = Flask(__name__)
     app.secret_key = os.getenv("APP_SECRET_KEY")
     # handle config type
@@ -122,6 +139,7 @@ def create_app(debug: bool = False) -> Flask:
     from .resources.sensor_catalog import SensorCatalog
     from .resources.equation_validate import EquationValidate
     from .resources.cell_sensors import Cell_Sensors
+    from .resources.cell_statistics import Cell_Statistics
     from .resources.tag import Tag, TagDetail
     from .resources.cell_tags import CellTags, CellTagDetail, CellsByTag
     from .resources.cell_users import CellUsers, CellUserDetail, CellByUser, CellShare
@@ -137,6 +155,7 @@ def create_app(debug: bool = False) -> Flask:
     api.add_resource(Cell, "/cell/", "/cell/<int:cellId>")
     api.add_resource(Cell_Id, "/cell/id")
     api.add_resource(Cell_Sensors, "/cell/<int:cell_id>/sensors")
+    api.add_resource(Cell_Statistics, "/cell/<int:cell_id>/statistics")
     api.add_resource(Logger, "/logger/", "/logger/<int:logger_id>")
     api.add_resource(Power_Data, "/power/", "/power/<int:cell_id>")
     api.add_resource(Teros_Data, "/teros/", "/teros/<int:cell_id>")
