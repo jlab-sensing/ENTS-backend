@@ -108,6 +108,13 @@ def new_user():
     return user
 
 
+def _drop_tables():
+    """Drop every table, first ending the session so its locks are released."""
+    db.session.rollback()
+    db.session.remove()
+    db.drop_all()
+
+
 @pytest.fixture(scope="module")
 def test_client(db_conn):
     # Set the Testing configuration prior to creating the Flask application
@@ -127,41 +134,22 @@ def test_client(db_conn):
                 db.drop_all()
                 db.create_all()
             yield testing_client
-
-
-# split this up to multiple sessions
-# modify sql db here instead
+            # Not every module uses init_database, so clean up here as well
+            _drop_tables()
 
 
 @pytest.fixture(scope="module")
 def init_database(test_client):
-    db.drop_all()
-    # Create the database and the database table
+    """Empty tables for a test module, dropped again once the module is done.
+
+    No rows are created here. Modules that need cells also use setup_cells.
+    """
+    _drop_tables()
     db.create_all()
 
-    # FIXME:
-    # refactor later for support of cells
-    #
-
-    # setup cells
-    # cell = Cell("cell_1", "", 1, 1, False, None)
-    # cell2 = Cell("cell_2", "", 2, 2, False, None)
-    # db.session.add(cell)
-    # db.session.add(cell2)
-
-    # Insert Power data
-
-    # context for testing fixure
     yield test_client
 
-    # FIXME:
-    # can't clean up because methods in the power and teros models
-    # uses sessions to update data to the db
-    # hence since the test run asyncronously, we can't drop all
-    # the db tables since other tests are using them
-    # we need to wait or have the fixure generate all the values
-    # db.session.commit()
-    # db.drop_all()
+    _drop_tables()
 
 
 @pytest.fixture(scope="function")

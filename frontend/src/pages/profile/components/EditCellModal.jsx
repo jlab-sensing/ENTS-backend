@@ -59,7 +59,7 @@ function EditCellModal({ cell }) {
 
       // Update cell tags
       const tagIds = selectedTags.map((tag) => tag.id);
-      await assignCellTagsMutation.mutateAsync({ cellId: cell.id, tagIds });
+      await assignCellTagsMutation.mutateAsync({ cellId: cell.id, tagIds, accessToken: auth?.accessToken });
 
       setResponse(cellResponse);
       refetch();
