@@ -858,7 +858,7 @@ useEffect(() => {
                       axiosPrivate={axiosPrivate}
                     />
                   </Box>
-                  <Button variant='outlined' color='primary' size='small' startIcon={<RestartAltIcon />} onClick={handleResetLayout} disabled={selectedCells.length === 0}>Reset Layout</Button>
+                  <Button variant='outlined' color='primary' size='small' startIcon={<RestartAltIcon />} onClick={handleResetLayout} disabled={selectedCells.length === 0}>Reset</Button>
                 </Stack>
 
                 {/* Second bar: Date Range + Controls */}
