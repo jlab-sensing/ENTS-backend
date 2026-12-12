@@ -11,9 +11,11 @@ import ipaddress
 import json
 import logging
 import socket
+import threading
 from urllib.parse import urlparse
 
 import gevent
+import gevent.monkey
 import requests
 
 from .. import socketio
@@ -101,6 +103,21 @@ def post_webhooks(targets, body: bytes, event: str) -> None:
             logger.warning("webhook %s failed: %s", url, e)
 
 
+def run_in_background(func, *args) -> None:
+    """Run func without holding up the upload request
+
+    gunicorn's gevent worker patches threading, so a socketio background task
+    (a greenlet) runs. flask --debug run does not patch, and a greenlet started
+    from its request thread never runs, so a thread is used there instead. In a
+    thread WEBHOOK_DEADLINE is not enforced, only WEBHOOK_TIMEOUT per read.
+    """
+
+    if gevent.monkey.is_module_patched("threading"):
+        socketio.start_background_task(func, *args)
+    else:
+        threading.Thread(target=func, args=args, daemon=True).start()
+
+
 def send_measurement_webhooks(cell_id, measurement_data: dict) -> None:
     """Queue webhooks for a cell after a measurement is saved
 
@@ -113,8 +130,6 @@ def send_measurement_webhooks(cell_id, measurement_data: dict) -> None:
             return
         body = json.dumps(measurement_data, default=str).encode()
         targets = [(w.url, sign_payload(w.secret, body)) for w in webhooks]
-        socketio.start_background_task(
-            post_webhooks, targets, body, "measurement_received"
-        )
+        run_in_background(post_webhooks, targets, body, "measurement_received")
     except Exception as e:
         logger.error("error queueing webhooks for cell %s: %s", cell_id, e)

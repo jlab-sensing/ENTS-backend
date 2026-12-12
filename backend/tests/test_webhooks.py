@@ -2,6 +2,7 @@ import hashlib
 import hmac
 import json
 import socket
+import threading
 from contextlib import contextmanager
 from datetime import datetime
 from unittest.mock import MagicMock, patch
@@ -36,7 +37,7 @@ def make_cell(name, owner):
 
 
 def run_now(func, *args):
-    """Stand-in for socketio.start_background_task that runs right away"""
+    """Stand-in for run_in_background that runs right away"""
     func(*args)
 
 
@@ -48,7 +49,7 @@ def public_dns(host, port):
 def sending(**post_kwargs):
     """Send webhooks right away to a public address with requests.post mocked"""
     post_kwargs.setdefault("return_value", MagicMock(status_code=200))
-    with patch.object(webhook_utils.socketio, "start_background_task", run_now):
+    with patch.object(webhook_utils, "run_in_background", run_now):
         with patch.object(webhook_utils.socket, "getaddrinfo", public_dns):
             with patch.object(webhook_utils.requests, "post", **post_kwargs) as post:
                 yield post
@@ -288,9 +289,7 @@ def test_queue_error_is_swallowed(init_database):
     Webhook(cell_id=cell.id, url="https://example.com/q").save()
 
     with patch.object(
-        webhook_utils.socketio,
-        "start_background_task",
-        side_effect=RuntimeError("no loop"),
+        webhook_utils, "run_in_background", side_effect=RuntimeError("no loop")
     ):
         # must not raise
         webhook_utils.send_measurement_webhooks(cell.id, {"cellId": cell.id})
@@ -300,7 +299,7 @@ def test_no_webhooks_means_nothing_queued(init_database):
     owner = make_user("hook-none@example.com")
     cell = make_cell("hook_cell_none", owner)
 
-    with patch.object(webhook_utils.socketio, "start_background_task") as task:
+    with patch.object(webhook_utils, "run_in_background") as task:
         webhook_utils.send_measurement_webhooks(cell.id, {"cellId": cell.id})
 
     task.assert_not_called()
@@ -402,3 +401,50 @@ def test_is_valid_webhook_url():
 
 def test_is_public_host_without_hostname():
     assert webhook_utils.is_public_host("not a url") is False
+
+
+def test_background_uses_socketio_when_gevent_is_patched():
+    """gunicorn's gevent worker patches threading, so a greenlet runs"""
+    with patch.object(
+        webhook_utils.gevent.monkey, "is_module_patched", return_value=True
+    ):
+        with patch.object(webhook_utils.socketio, "start_background_task") as task:
+            with patch.object(webhook_utils.threading, "Thread") as thread:
+                webhook_utils.run_in_background(print, "x")
+
+    task.assert_called_once_with(print, "x")
+    thread.assert_not_called()
+
+
+def test_background_uses_a_thread_on_the_dev_server():
+    """flask --debug run does not patch gevent, so a greenlet would never run"""
+    done = threading.Event()
+
+    with patch.object(
+        webhook_utils.gevent.monkey, "is_module_patched", return_value=False
+    ):
+        with patch.object(webhook_utils.socketio, "start_background_task") as task:
+            webhook_utils.run_in_background(done.set)
+
+    assert done.wait(2)
+    task.assert_not_called()
+
+
+def test_post_webhooks_works_in_a_plain_thread():
+    """The dev server path runs post_webhooks outside gevent"""
+    with patch.object(webhook_utils.socket, "getaddrinfo", public_dns):
+        with patch.object(
+            webhook_utils.requests, "post", return_value=MagicMock(status_code=200)
+        ) as post:
+            t = threading.Thread(
+                target=webhook_utils.post_webhooks,
+                args=(
+                    [("https://example.com/t", "sig")],
+                    b"{}",
+                    "measurement_received",
+                ),
+            )
+            t.start()
+            t.join(5)
+
+    post.assert_called_once()
