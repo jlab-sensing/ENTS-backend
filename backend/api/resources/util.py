@@ -24,6 +24,23 @@ upload_logger = logging.getLogger("api.uploads")
 # Payloads are tiny (LoRa frames), but a binary POST can be any size
 MAX_LOGGED_PAYLOAD_BYTES = 512
 
+# Data fields each measurement type saves, in the order process_measurement_dict
+# reads them. They are checked before anything is saved, so a missing field
+# cannot leave half a measurement in the database.
+MEASUREMENT_FIELDS = {
+    "power": ("voltage", "current"),
+    "teros12": ("vwcAdj", "vwcRaw", "temp", "ec"),
+    "phytos31": ("voltage", "leafWetness"),
+    "bme280": ("pressure", "temperature", "humidity"),
+    "teros21": ("matricPot", "temp"),
+    "co2": ("CO2", "state", "Photoresistivity"),
+    "pcap02": ("Capacitance",),
+    "sen0257": ("pressure", "voltage"),
+    "sen0308": ("voltage", "humidity"),
+    "yfs210c": ("flow",),
+    "D10": ("flow",),
+}
+
 
 def log_upload_payload(source: str, payload: bytes) -> None:
     """Log the raw hex of an uploaded payload
@@ -202,8 +219,66 @@ def process_measurement_json(data: dict):
     return process_measurement_dict(data)
 
 
+def _is_number(value) -> bool:
+    # bool is a subclass of int, but True is not a reading
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _is_timestamp(value) -> bool:
+    if not _is_number(value):
+        return False
+    try:
+        datetime.fromtimestamp(value)
+    except (OverflowError, OSError, ValueError):
+        return False
+    return True
+
+
+def find_bad_measurement_field(meas) -> str | None:
+    """Find the first missing or non number field of a measurement
+
+    Unknown measurement types are not checked, they are skipped as before.
+
+    Args:
+        meas: Decoded measurement
+
+    Returns:
+        Name of the bad field, such as "ts" or "data.humidity", or None if the
+        measurement can be saved.
+    """
+    if not isinstance(meas, dict) or not isinstance(meas.get("type"), str):
+        return "type"
+
+    fields = MEASUREMENT_FIELDS.get(meas["type"])
+    if fields is None:
+        return None
+
+    if not _is_number(meas.get("cellId")):
+        return "cellId"
+    if not _is_timestamp(meas.get("ts")):
+        return "ts"
+    if meas["type"] == "power" and not _is_number(meas.get("loggerId")):
+        return "loggerId"
+
+    data = meas.get("data")
+    if not isinstance(data, dict):
+        return "data"
+    for field in fields:
+        if not _is_number(data.get(field)):
+            return f"data.{field}"
+
+    return None
+
+
 def process_measurement_dict(meas: dict):
     log_upload_decoded("measurement", meas)
+
+    bad_field = find_bad_measurement_field(meas)
+    if bad_field is not None:
+        resp = Response()
+        resp.status_code = 400
+        resp.data = f"Error processing measurement: missing or invalid {bad_field}"
+        return resp
 
     obj_list = []
 
