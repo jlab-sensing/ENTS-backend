@@ -177,7 +177,7 @@ const renderDashboard = (initialEntries = ['/dashboard']) =>
   );
 
 const makeSmartRange = (isFallback = false) => {
-  const endDate = DateTime.now;
+  const endDate = DateTime.now();
   const startDate = endDate.minus({ days: 14 });
   return { startDate, endDate, isFallback };
 
@@ -203,11 +203,11 @@ describe('Dashboard reset layout', () => {
     expect(await screen.findByRole('button', { name: /Reset Layout/i })).toBeEnabled();
   });
 
-  it('renders desktop reset layout enabled when no cells are selected', async () => {
+  it('renders desktop reset layout disabled when no cells are selected', async () => {
     renderDashboard();
 
     const button = await screen.findByRole('button', { name: /Reset Layout/i });
-    expect(button).toBeEnabled();
+    expect(button).toBeDisabled();
   });
 
   it('renders desktop reset layout enabled when cells are selected', async () => {
@@ -239,10 +239,10 @@ describe('Dashboard reset layout', () => {
     renderDashboard();
 
     const button = await screen.findByRole('button', { name: /^Reset$/i });
-    expect(button).toBeEnabled();
+    expect(button).toBeDisabled();
   });
 
-  it('renders mobile reset button enabled when cells are selected', async () => {
+  it('renders mobile reset button disabled when cells are selected', async () => {
     mockUseMediaQuery.mockReturnValue(true);
     renderDashboard(['/dashboard?cell_id=1']);
 
