@@ -18,6 +18,8 @@ When adding a new entry, please use the following format:
 
 ## Log
 
+- [2026-12-11] fix: change handleResetLayout() functionality- resetting layout displays most recent 2 week's of data, rather than clearing all data completely. Remove obselete handleResetLayout() tests, add new tests for new functionality. [#910](https://github.com/jlab-sensing/ENTS-backend/pull/910)
+- [2026-12-01] fix: 
 - [2026-11-23] feat: add `GET /api/cell/<cell_id>/statistics` returning count, min, max, mean, median, std and latest value for each measurement of a cell [#874](https://github.com/jlab-sensing/ENTS-backend/issues/874)
 - [2026-10-30] feat: add platform statistics section to landing page [#855](https://github.com/jlab-sensing/ENTS-backend/pull/855)
 - [2026-11-09] feat: remove Join EUI and App Key from logger creation; read TTN_JOIN_EUI/TTN_APP_KEY from .env [#851](https://github.com/jlab-sensing/ENTS-backend/issues/851)
