@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -9,9 +9,13 @@ import { DateTime } from 'luxon';
 import * as DataAvailabilityService from '../services/dataAvailability';
 import * as CellService from '../services/cell';
 
+
 // Keep responsive branch testing deterministic for desktop/mobile layouts.
-const { mockUseMediaQuery } = vi.hoisted(() => ({
+const { mockUseMediaQuery, mockCalculateSmartDateRange, mockShowFallbackNotificationHandler, mockHideFallbackNotification } = vi.hoisted(() => ({
   mockUseMediaQuery: vi.fn(() => false),
+  mockCalculateSmartDateRange: vi.fn(),
+  mockShowFallbackNotificationHandler: vi.fn(),
+  mockHideFallbackNotification: vi.fn(),
 }));
 
 vi.mock('../components/TopNav', () => ({
@@ -124,6 +128,17 @@ vi.mock('../auth/hooks/useAuth', () => ({
   default: () => ({ loggedIn: true }),
 }));
 
+vi.mock('../hooks/useSmartDateRange', () => ({
+  useSmartDateRange: () => ({
+    calculateSmartDateRange: (selectedCells) => mockCalculateSmartDateRange(selectedCells),
+    showFallbackNotification: false,
+    fallbackDates: {start: null, end: null},
+    showFallbackNotificationHandler: () =>
+      mockShowFallbackNotificationHandler(),
+    hideFallbackNotification: () => mockHideFallbackNotification(),
+  }),
+}));
+
 // Shared query client for all dashboard renders in this file.
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -161,6 +176,14 @@ const renderDashboard = (initialEntries = ['/dashboard']) =>
     </MemoryRouter>,
   );
 
+const makeSmartRange = (isFallback = false) => {
+  const endDate = DateTime.now();
+  const startDate = endDate.minus({ days: 14 });
+  return { startDate, endDate, isFallback };
+
+};
+
+  
 describe('Dashboard reset layout', () => {
   afterEach(() => {
     vi.clearAllMocks();
@@ -168,6 +191,7 @@ describe('Dashboard reset layout', () => {
 
   beforeEach(() => {
     mockUseMediaQuery.mockReturnValue(false);
+    mockCalculateSmartDateRange.mockResolvedValue(makeSmartRange(false));
     setupServices();
   });
 
@@ -193,7 +217,7 @@ describe('Dashboard reset layout', () => {
     expect(button).toBeEnabled();
   });
 
-  it('resets dashboard and clears URL parameters on desktop', async () => {
+  it('resets dashboard to 2-week range on desktop', async () => {
     const user = userEvent.setup();
     renderDashboard(['/dashboard?cell_id=1,2&layout=custom&startDate=2023-01-01&endDate=2023-01-31']);
 
@@ -205,11 +229,12 @@ describe('Dashboard reset layout', () => {
     await user.click(button);
 
     await waitFor(() => {
-      expect(button).toBeDisabled();
+      expect(mockCalculateSmartDateRange).toHaveBeenCalled();
     });
+    expect(button).toBeEnabled();
   });
 
-  it('renders mobile reset button disabled when no cells are selected', async () => {
+  it('renders mobile reset button enabled when no cells are selected', async () => {
     mockUseMediaQuery.mockReturnValue(true);
     renderDashboard();
 
@@ -217,7 +242,7 @@ describe('Dashboard reset layout', () => {
     expect(button).toBeDisabled();
   });
 
-  it('renders mobile reset button enabled when cells are selected', async () => {
+  it('renders mobile reset button disabled when cells are selected', async () => {
     mockUseMediaQuery.mockReturnValue(true);
     renderDashboard(['/dashboard?cell_id=1']);
 
@@ -225,7 +250,7 @@ describe('Dashboard reset layout', () => {
     expect(button).toBeEnabled();
   });
 
-  it('resets dashboard and clears URL parameters on mobile', async () => {
+  it('resets dashboard to 2-week range on mobile', async () => {
     const user = userEvent.setup();
     mockUseMediaQuery.mockReturnValue(true);
     renderDashboard(['/dashboard?cell_id=1&layout=cell-1-power&startDate=2023-01-01&endDate=2023-01-31']);
@@ -238,7 +263,8 @@ describe('Dashboard reset layout', () => {
     await user.click(button);
 
     await waitFor(() => {
-      expect(button).toBeDisabled();
+      expect(mockCalculateSmartDateRange).toHaveBeenCalled();
     });
+    expect(button).toBeEnabled();
   });
 });

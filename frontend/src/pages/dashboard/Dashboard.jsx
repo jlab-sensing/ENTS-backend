@@ -681,6 +681,9 @@ useEffect(() => {
 
 
   const handleStartDateChange = (newStartDate) => {
+    if (cancelSmartDateRef.current) {
+      cancelSmartDateRef.current.cancelled = true
+    }
     if (stream) {
       setStartDate(newStartDate);
     } else {
@@ -692,6 +695,9 @@ useEffect(() => {
   };
 
   const handleEndDateChange = (newEndDate) => {
+    if (cancelSmartDateRef.current) {
+      cancelSmartDateRef.current.cancelled = true;
+    }
     if (stream) {
       setEndDate(newEndDate);
     } else {
@@ -741,22 +747,38 @@ useEffect(() => {
 };
 
   // Reset dashboard layout and selection to default state
-  const handleResetLayout = () => {
-    isLayoutPendingRef.current = false;
-    setSelectedCells([]);
-    setPanelOrder([]);
+  const handleResetLayout = async () => {
     setManualDateSelection(false);
     smartDateRangeAppliedRef.current = false;
     setHistoricalDatesReady(false);
+    const cancelToken = { cancelled: false };
+    cancelSmartDateRef.current = cancelToken;
 
-    // Clear cell, layout, and date parameters from the URL
-    const newParams = new URLSearchParams(searchParams);
-    newParams.delete('cell_id');
-    newParams.delete('layout');
-    newParams.delete('startDate');
-    newParams.delete('endDate');
-    lastDashboardSearchRef.current = newParams.toString();
-    setSearchParams(newParams);
+    try {
+      const {
+        startDate: smartStartDate,
+        endDate: smartEndDate,
+        isFallback,
+      } = await calculateSmartDateRange(selectedCells);
+
+      if (cancelToken.cancelled) return;
+
+      setStartDate(smartStartDate);
+      setEndDate(smartEndDate);
+      setHourlyStartDate(smartStartDate);
+      setHourlyEndDate(smartEndDate);
+      setHistoricalDatesReady(true);
+      smartDateRangeAppliedRef.current = true;
+
+      if (isFallback) {
+        showFallbackNotificationHandler();
+      }
+    } catch (error) {
+      if (!cancelToken.cancelled) {
+        console.error("Error applying smart date range:", error);
+        setHistoricalDatesReady(true);
+      }
+    }
   };
 
 
