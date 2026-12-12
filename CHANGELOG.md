@@ -19,6 +19,16 @@ When adding a new entry, please use the following format:
 ## Log
 
 - [2026-12-11] fix: change handleResetLayout() functionality- resetting layout displays most recent 2 week's of data, rather than clearing all data completely. Remove obselete handleResetLayout() tests, add new tests for new functionality. [#910](https://github.com/jlab-sensing/ENTS-backend/pull/910)
+- [2026-12-11] fix: dev compose waits for postgres to be healthy before running migrations, and for migrations to finish before starting the backend [#919](https://github.com/jlab-sensing/ENTS-backend/issues/919)
+- [2026-12-11] fix: fallback to generic POWER_VOLTAGE and POWER_CURRENT sensor rows for derived power equations when legacy power_data lacks timestamps [#877](https://github.com/jlab-sensing/ENTS-backend/pull/877)
+- [2026-12-10] chore: backend tests drop their tables after each test module, and the outdated FIXMEs in `conftest.py` are removed [#722](https://github.com/jlab-sensing/ENTS-backend/issues/722)
+- [2026-12-10] fix: the landing page statistics load on large databases, using PostgreSQL's row estimate for big data tables instead of an exact count [#911](https://github.com/jlab-sensing/ENTS-backend/issues/911)
+- [2026-12-09] feat: add API key copy button [#889](https://github.com/jlab-sensing/ENTS-backend/issues/889)
+- [2026-12-05] fix: sensor uploads that cannot be decoded now return 400 with an error message instead of 500 [#498](https://github.com/jlab-sensing/ENTS-backend/issues/498)
+- [2026-12-05] feat: log the raw hex payload and decoded measurement of every sensor upload to help debug upload errors [#603](https://github.com/jlab-sensing/ENTS-backend/issues/603)
+- [2026-12-04] fix: CSV export includes data for every selected cell sharing a sensor type, instead of only the first [#842](https://github.com/jlab-sensing/ENTS-backend/issues/842)
+- [2026-12-03] fix: require a login token or API key to change a cell's tags (`POST /api/cell/<id>/tags`, `PUT` and `DELETE /api/cell/<id>/tags/<tag_id>`) [#728](https://github.com/jlab-sensing/ENTS-backend/issues/728)
+- [2026-11-30] fix: hidden legend labels now stay hidden when entering and leaving the fullscreen chart [#415](https://github.com/jlab-sensing/ENTS-backend/issues/415)
 - [2026-11-23] feat: add `GET /api/cell/<cell_id>/statistics` returning count, min, max, mean, median, std and latest value for each measurement of a cell [#874](https://github.com/jlab-sensing/ENTS-backend/issues/874)
 - [2026-10-30] feat: add platform statistics section to landing page [#855](https://github.com/jlab-sensing/ENTS-backend/pull/855)
 - [2026-11-09] feat: remove Join EUI and App Key from logger creation; read TTN_JOIN_EUI/TTN_APP_KEY from .env [#851](https://github.com/jlab-sensing/ENTS-backend/issues/851)

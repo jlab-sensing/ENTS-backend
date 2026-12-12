@@ -1,5 +1,5 @@
 # pull official base image
-FROM node:16.17.0-bullseye-slim AS development
+FROM node:22-slim AS development
 
 # set working directory
 WORKDIR /app
@@ -30,7 +30,7 @@ EXPOSE 3000
 
 # ############# Build Stage ####################
 # pull official base image
-FROM node:16.17.0-bullseye-slim AS builder
+FROM node:22-slim AS builder
 ARG PUBLIC_URL
 ENV PUBLIC_URL ${PUBLIC_URL}
 
@@ -77,7 +77,7 @@ ENTRYPOINT ["nginx", "-g", "daemon off;"]
 #
 # CI Image
 #
-FROM node:16.17.0-bullseye-slim AS ci
+FROM node:22-slim AS ci
 
 # set working directory
 WORKDIR /app

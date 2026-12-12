@@ -1,4 +1,4 @@
-import { React, useEffect, useRef, useState } from 'react';
+import { React, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import Modal from '@mui/material/Modal';
 import Fade from '@mui/material/Fade';
@@ -43,6 +43,16 @@ function ChartWrapper({ id, data, options, stream, onResampleChange, resample = 
   const [scaleRef, setScaleRef] = useState({});
   const [prevData, setPrevData] = useState(data);
   const prevScaleRef = usePrevious(scaleRef);
+  const [hiddenLabels, setHiddenLabels] = useState([]);
+
+  //** Data with legend visibility applied, shared by the normal and fullscreen charts */
+  const chartData = useMemo(
+    () => ({
+      ...data,
+      datasets: data.datasets.map((dataset) => ({ ...dataset, hidden: hiddenLabels.includes(dataset.label) })),
+    }),
+    [data, hiddenLabels],
+  );
 
   useEffect(() => {
     setSelectedResample(resample);
@@ -78,6 +88,12 @@ function ChartWrapper({ id, data, options, stream, onResampleChange, resample = 
     setScaleRef(getScaleRef(chart));
   }
 
+  //** Callback for when a legend label is clicked, toggles the dataset in both charts */
+  function onLegendClick(e, legendItem) {
+    const label = legendItem.text;
+    setHiddenLabels((prev) => (prev.includes(label) ? prev.filter((l) => l !== label) : [...prev, label]));
+  }
+
   //** Defines options object */
   // NOTE: also defines the enable state of the plugins on rerenders
   function Options() {
@@ -87,6 +103,9 @@ function ChartWrapper({ id, data, options, stream, onResampleChange, resample = 
       animation: stream ? false : options.animation,
       animations: stream ? { x: { duration: 0 }, y: { duration: 0 } } : options.animations,
       plugins: {
+        legend: {
+          onClick: onLegendClick,
+        },
         zoom: {
           zoom: {
             drag: {
@@ -209,7 +228,7 @@ function ChartWrapper({ id, data, options, stream, onResampleChange, resample = 
 
     // TODO: refactor for better state management, useCallback for setting scaleRef
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zoomSelected, panSelected, scaleRef, data]);
+  }, [zoomSelected, panSelected, scaleRef, data, hiddenLabels]);
 
   //** Maintain zoom and pan when streaming new data */
   useEffect(() => {
@@ -217,15 +236,15 @@ function ChartWrapper({ id, data, options, stream, onResampleChange, resample = 
       setPrevData(data);
       if (stream) {
         if (chartRef.current && chartRef.current.config.data != data) {
-          chartRef.current.config.data.labels = data.labels;
-          chartRef.current.config.data.datasets = data.datasets;
+          chartRef.current.config.data.labels = chartData.labels;
+          chartRef.current.config.data.datasets = chartData.datasets;
           chartRef.current.update();
           return;
         }
       } else {
         if (chartRef.current && chartRef.current.config.data != data) {
-          chartRef.current.config.data.labels = data.labels;
-          chartRef.current.config.data.datasets = data.datasets;
+          chartRef.current.config.data.labels = chartData.labels;
+          chartRef.current.config.data.datasets = chartData.datasets;
           if (prevScaleRef != undefined) {
             setScales(prevScaleRef);
             chartRef.current.update();
@@ -279,7 +298,7 @@ function ChartWrapper({ id, data, options, stream, onResampleChange, resample = 
           data-testid='chart-container'
           key={id}
           ref={chartRef}
-          data={data}
+          data={chartData}
           options={{ ...optionsWithPlugins, ...globalChartOpts }}
           plugins={[]}
         ></Line>
@@ -532,7 +551,7 @@ function ChartWrapper({ id, data, options, stream, onResampleChange, resample = 
                 <Line
                   key={id}
                   ref={chartRef}
-                  data={data}
+                  data={chartData}
                   options={{ ...optionsWithPlugins, ...globalChartOpts }}
                   plugins={[]}
                 ></Line>
