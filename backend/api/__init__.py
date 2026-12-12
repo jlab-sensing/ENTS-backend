@@ -147,6 +147,7 @@ def create_app(debug: bool = False) -> Flask:
     from .resources.apikey import ApiKey
     from .resources.statistics import Statistics
     from .resources.logger_downlink import LoggerDownlink
+    from .resources.cell_webhooks import CellWebhooks, CellWebhookDetail
 
     from .auth.routes import auth
 
@@ -183,6 +184,10 @@ def create_app(debug: bool = False) -> Flask:
     api.add_resource(CellUserDetail, "/cell/<int:cell_id>/users/<int:user_id>")
     api.add_resource(CellByUser, "/users/<int:user_id>/cells")
     api.add_resource(CellShare, "/cell/<int:cell_id>/share")
+
+    # Cell webhook endpoints (owner only)
+    api.add_resource(CellWebhooks, "/cell/<int:cell_id>/webhooks")
+    api.add_resource(CellWebhookDetail, "/cell/<int:cell_id>/webhooks/<int:webhook_id>")
 
     app.register_blueprint(auth, url_prefix="/api")
     return app

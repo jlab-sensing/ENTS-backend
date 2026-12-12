@@ -16,6 +16,7 @@ from ..models.power_data import PowerData
 from ..models.teros_data import TEROSData
 from ..models.sensor import Sensor
 from .. import socketio
+from ..utils.webhooks import send_measurement_webhooks
 
 DEBUG_SOCKETIO = os.getenv("DEBUG_SOCKETIO", "False").lower() == "true"
 
@@ -123,6 +124,8 @@ def process_generic_measurement_json(meas: dict) -> Response:
                             )
                 except Exception as e:
                     print(f"[socketio] error emitting measurement: {e}")
+
+                send_measurement_webhooks(cell_id, measurement_data)
 
     resp = Response()
     resp.status_code = 200
@@ -357,5 +360,9 @@ def process_measurement_dict(meas: dict):
                         print(f"[socketio] emitted to {room_name}: {count} subscribers")
             except Exception as e:
                 print(f"[socketio] error emitting measurement: {e}")
+
+            # unknown sensor types save nothing, so there is nothing to send
+            if obj_list:
+                send_measurement_webhooks(cell_id, measurement_data)
 
     return resp
