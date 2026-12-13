@@ -56,6 +56,7 @@ function LandingFooter() {
               <li className="mt-md-0 mt-4" style={{ fontWeight: 'bold' }}>Quick Links</li>
               <li><a href="/" style={{ color: 'rgb(196, 193, 193)', textDecoration: 'none' }}>Home</a></li>
               <li><a href="/dashboard" style={{ color: 'rgb(196, 193, 193)', textDecoration: 'none' }}>Dashboard</a></li>
+              <li><a href="/tools/protobuf" style={{ color: 'rgb(196, 193, 193)', textDecoration: 'none' }}>Protobuf Decoder</a></li>
               <li><a href="https://github.com/jlab-sensing/DirtViz" style={{ color: 'rgb(196, 193, 193)', textDecoration: 'none' }}>GitHub Repo</a></li>
             </ul>
           </div>
