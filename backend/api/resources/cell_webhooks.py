@@ -3,7 +3,7 @@ from flask import request
 from ..auth.auth import authenticate_apikey_or_jwt
 from ..models.cell import Cell as CellModel
 from ..models.webhook import Webhook as WebhookModel
-from ..utils.webhooks import is_valid_webhook_url
+from ..utils.webhooks import is_public_host, is_valid_webhook_url
 
 
 def get_owned_cell(user, cell_id):
@@ -56,6 +56,9 @@ class CellWebhooks(Resource):
         enabled = json_data.get("enabled", True)
         if not isinstance(enabled, bool):
             return {"message": "enabled must be a boolean"}, 400
+        # private hosts are skipped when sending, so say so now instead
+        if not is_public_host(url.strip()):
+            return {"message": "url must point to a public host"}, 400
 
         webhook = WebhookModel(
             cell_id=cell.id, url=url.strip(), user_id=user.id, enabled=enabled
@@ -96,6 +99,8 @@ class CellWebhookDetail(Resource):
             return {"message": "url must be a valid http or https url"}, 400
         if "enabled" in json_data and not isinstance(json_data["enabled"], bool):
             return {"message": "enabled must be a boolean"}, 400
+        if "url" in json_data and not is_public_host(json_data["url"].strip()):
+            return {"message": "url must point to a public host"}, 400
 
         if "url" in json_data:
             webhook.url = json_data["url"].strip()

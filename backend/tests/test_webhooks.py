@@ -55,6 +55,7 @@ def sending(**post_kwargs):
                 yield post
 
 
+@patch.object(webhook_utils.socket, "getaddrinfo", public_dns)
 def test_owner_can_create_list_update_delete_webhook(init_database):
     owner = make_user("hook-owner@example.com")
     cell = make_cell("hook_cell_crud", owner)
@@ -186,6 +187,42 @@ def test_webhook_validation(init_database):
     assert resp.status_code == 400
     resp = init_database.put(f"{base}/{webhook.id}", json=["url"], headers=headers)
     assert resp.status_code == 400
+    assert Webhook.get(webhook.id).url == "https://example.com/keep"
+
+
+def test_private_webhook_url_is_rejected(init_database):
+    owner = make_user("hook-private@example.com")
+    cell = make_cell("hook_cell_private", owner)
+    headers = auth_header(owner)
+    base = f"/api/cell/{cell.id}/webhooks"
+    private = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 0))]
+
+    with patch.object(webhook_utils.socket, "getaddrinfo", return_value=private):
+        resp = init_database.post(
+            base, json={"url": "http://localhost/hook"}, headers=headers
+        )
+    assert resp.status_code == 400
+    assert resp.get_json()["message"] == "url must point to a public host"
+    assert Webhook.get_by_cell(cell.id) == []
+
+    with patch.object(webhook_utils.socket, "getaddrinfo", side_effect=socket.gaierror):
+        resp = init_database.post(
+            base, json={"url": "http://nope.invalid/hook"}, headers=headers
+        )
+    assert resp.status_code == 400
+
+    webhook = Webhook(cell_id=cell.id, url="https://example.com/keep")
+    webhook.save()
+    with patch.object(webhook_utils.socket, "getaddrinfo", return_value=private):
+        resp = init_database.put(
+            f"{base}/{webhook.id}", json={"url": "http://10.0.0.5/x"}, headers=headers
+        )
+        assert resp.status_code == 400
+        # changing only enabled does not look up the saved url
+        resp = init_database.put(
+            f"{base}/{webhook.id}", json={"enabled": False}, headers=headers
+        )
+        assert resp.status_code == 200
     assert Webhook.get(webhook.id).url == "https://example.com/keep"
 
 
