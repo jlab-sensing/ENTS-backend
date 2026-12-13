@@ -34,6 +34,11 @@ def _extract_payload_bytes(raw_payload: str, encoding: str) -> bytes:
     if encoding == "hex":
         match = _LOG_PAYLOAD_RE.search(text)
         if match:
+            after = text[match.end() :].lstrip()
+            if after.startswith("..."):
+                raise ValueError(
+                    "Logged payload is truncated; please provide the complete payload"
+                )
             text = match.group(1)
         else:
             text = re.sub(r"0x", "", text, flags=re.IGNORECASE)
@@ -113,19 +118,30 @@ def decode_proto_payload(
         }
 
     # Auto-detect between v1 (Measurement) and v2 (RepeatedSensorMeasurements)
+    matches = {}
     errors = []
     for candidate, decoder in (
         ("measurement_v1", _decode_v1),
         ("measurement_v2", _decode_v2),
     ):
         try:
-            return {
-                "messageType": candidate,
-                "byteLength": len(payload_bytes),
-                "decoded": decoder(payload_bytes),
-            }
+            matches[candidate] = decoder(payload_bytes)
         except (DecodeError, KeyError, ValueError, TypeError) as exc:
             errors.append(f"{candidate}: {exc}")
+
+    if len(matches) == 1:
+        candidate, decoded = next(iter(matches.items()))
+        return {
+            "messageType": candidate,
+            "byteLength": len(payload_bytes),
+            "decoded": decoded,
+        }
+
+    if len(matches) > 1:
+        raise ValueError(
+            "Ambiguous payload matches both v1 and v2 schemas; "
+            "please select the message type explicitly"
+        )
 
     raise ValueError(
         "Unable to auto-detect measurement protobuf message (" + "; ".join(errors) + ")"
@@ -134,7 +150,11 @@ def decode_proto_payload(
 
 class ProtoDecode(Resource):
     def post(self):
-        body = request.get_json(silent=True) or {}
+        body = request.get_json(silent=True)
+        if body is None:
+            body = {}
+        if not isinstance(body, dict):
+            return {"error": "Request body must be a JSON object"}, 400
         payload = body.get("payload")
         if not isinstance(payload, str):
             return {"error": "payload must be a string"}, 400

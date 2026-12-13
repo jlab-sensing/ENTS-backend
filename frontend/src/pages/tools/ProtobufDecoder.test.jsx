@@ -83,4 +83,33 @@ describe('ProtobufDecoder', () => {
       await screen.findByText('Invalid hex payload: non-hexadecimal number found'),
     ).toBeInTheDocument();
   });
+
+  it('ignores stale decode response after Clear is clicked', async () => {
+    let resolveDecode;
+    vi.spyOn(protoService, 'decodeProtobufPayload').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveDecode = resolve;
+        }),
+    );
+
+    render(<ProtobufDecoder />);
+
+    fireEvent.change(screen.getByLabelText('Encoded Protobuf Payload'), {
+      target: { value: '1a170a0a080c100318e2d88bad061001297b14ae47e17a0a40' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Decode' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+
+    resolveDecode({
+      messageType: 'measurement_v2',
+      byteLength: 25,
+      decoded: { measurements: [{ type: 1, name: 'Voltage', unit: 'mV', decimal: 3.31 }] },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Decode' })).toBeEnabled();
+    });
+    expect(screen.queryByText('Voltage')).not.toBeInTheDocument();
+  });
 });

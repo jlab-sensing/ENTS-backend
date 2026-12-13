@@ -66,6 +66,7 @@ function ProtobufDecoder() {
   const [result, setResult] = useState(null);
   const [copied, setCopied] = useState(false);
   const fileInputRef = useRef(null);
+  const requestGenRef = useRef(0);
 
   const formattedJson = useMemo(() => {
     if (!result) return '';
@@ -86,6 +87,7 @@ function ProtobufDecoder() {
       return;
     }
 
+    const gen = ++requestGenRef.current;
     setLoading(true);
     try {
       const data = await decodeProtobufPayload({
@@ -93,6 +95,7 @@ function ProtobufDecoder() {
         encoding,
         messageType,
       });
+      if (gen !== requestGenRef.current) return;
       setResult(data);
       if (data.messageType === 'measurement_v2' && Array.isArray(data.decoded?.measurements)) {
         setOutputTab('table');
@@ -100,10 +103,13 @@ function ProtobufDecoder() {
         setOutputTab('json');
       }
     } catch (err) {
+      if (gen !== requestGenRef.current) return;
       setResult(null);
       setError(err.message || 'Failed to decode protobuf payload.');
     } finally {
-      setLoading(false);
+      if (gen === requestGenRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -133,10 +139,12 @@ function ProtobufDecoder() {
   };
 
   const handleClear = () => {
+    requestGenRef.current += 1;
     setPayload('');
     setResult(null);
     setError('');
     setCopied(false);
+    setLoading(false);
   };
 
   const v2Measurements =

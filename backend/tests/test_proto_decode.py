@@ -111,3 +111,38 @@ def test_decode_endpoint_http_responses(proto_client):
         json={"payload": "0a00", "message_type": "unknown"},
     )
     assert bad_type.status_code == 400
+
+    non_dict = proto_client.post(
+        "/api/proto/decode",
+        json=["not", "a", "dict"],
+    )
+    assert non_dict.status_code == 400
+    assert "JSON object" in non_dict.get_json()["error"]
+
+
+def test_decode_rejects_truncated_log_payload():
+    raw_hex = _sample_v2_bytes().hex()
+    truncated_log = f"upload generic payload={raw_hex}... (600 bytes total)"
+    with pytest.raises(ValueError, match="truncated"):
+        decode_proto_payload(truncated_log, encoding="hex", message_type="auto")
+
+
+def test_decode_rejects_ambiguous_auto_payload():
+    combined_hex = (
+        encode_power_measurement(1705176162, 4, 9, 3.25, 10.5) + _sample_v2_bytes()
+    ).hex()
+    with pytest.raises(ValueError, match="Ambiguous"):
+        decode_proto_payload(combined_hex, encoding="hex", message_type="auto")
+
+    assert (
+        decode_proto_payload(
+            combined_hex, encoding="hex", message_type="measurement_v1"
+        )["messageType"]
+        == "measurement_v1"
+    )
+    assert (
+        decode_proto_payload(
+            combined_hex, encoding="hex", message_type="measurement_v2"
+        )["messageType"]
+        == "measurement_v2"
+    )
