@@ -10,6 +10,7 @@ Authors:
 
 from flask import request, jsonify
 from flask_restful import Resource
+from marshmallow import ValidationError
 
 from .util import process_measurement_json
 
@@ -24,7 +25,10 @@ class SensorData_Json(Resource):
         """Gets specified sensor data"""
 
         # get args
-        v_args = self.get_sensor_data_schema.load(request.args)
+        try:
+            v_args = self.get_sensor_data_schema.load(request.args)
+        except ValidationError as e:
+            return {"message": "Invalid request parameters", "errors": e.messages}, 400
         stream = v_args["stream"] if "stream" in v_args else False
         resample = v_args["resample"] if "resample" in v_args else "hour"
 
