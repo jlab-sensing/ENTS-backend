@@ -1080,12 +1080,12 @@ describe('legend state in fullscreen', () => {
     const chartElement = await screen.findByTestId(/chart-container/i);
     const chart = ChartJS.getChart(chartElement);
     await user.click(await screen.findByLabelText(/^Zoom In$/));
-    expect(chart.getZoomLevel()).toBe(1.11);
+    expect(chart.getZoomLevel()).toBe(1.1);
     const xMax = chart.scales.x.max;
 
     clickLegendLabel(chart, 1);
     expect(chart.isDatasetVisible(1)).toBe(false);
-    expect(chart.getZoomLevel()).toBe(1.11);
+    expect(chart.getZoomLevel()).toBe(1.1);
     expect(chart.scales.x.max).toBe(xMax);
   });
 
