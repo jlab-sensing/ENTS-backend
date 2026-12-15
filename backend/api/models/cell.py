@@ -58,6 +58,41 @@ class Cell(db.Model):
         return repr(self.name)
 
     @staticmethod
+    def add_cell_for_user(
+        name,
+        location,
+        latitude,
+        longitude,
+        archive,
+        user,
+        metadata=None,
+        cell_metadata=None,
+    ):
+        """Create a cell owned by an already resolved user
+
+        Args:
+            user: User model instance that owns the cell. It is used directly
+                instead of being looked up again by email.
+        """
+        meta = metadata if metadata is not None else cell_metadata
+        new_cell = Cell(
+            name=name,
+            location=location,
+            latitude=latitude,
+            longitude=longitude,
+            user_id=user.id,
+            archive=archive,
+            cell_metadata=meta if meta is not None else {},
+        )
+        new_cell.save()
+
+        # Automatically add creator to the cell_user relationship for access
+        new_cell.users.append(user)
+        new_cell.save()
+
+        return new_cell
+
+    @staticmethod
     def add_cell_by_user_email(
         name,
         location,
@@ -71,23 +106,16 @@ class Cell(db.Model):
         from .user import User
 
         creator = User.get_user_by_email(userEmail)
-        meta = metadata if metadata is not None else cell_metadata
-        new_cell = Cell(
-            name=name,
-            location=location,
-            latitude=latitude,
-            longitude=longitude,
-            user_id=creator.id,
-            archive=archive,
-            cell_metadata=meta if meta is not None else {},
+        return Cell.add_cell_for_user(
+            name,
+            location,
+            latitude,
+            longitude,
+            archive,
+            creator,
+            metadata=metadata,
+            cell_metadata=cell_metadata,
         )
-        new_cell.save()
-
-        # Automatically add creator to the cell_user relationship for access
-        new_cell.users.append(creator)
-        new_cell.save()
-
-        return new_cell
 
     @staticmethod
     def get(id):
