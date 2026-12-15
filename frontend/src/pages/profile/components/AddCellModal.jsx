@@ -24,6 +24,7 @@ function AddCellModal() {
   const [lat, setLat] = useState('');
   const [selectedTags, setSelectedTags] = useState([]);
   const [metadataRows, setMetadataRows] = useState([]);
+  const [hasMetadataJsonError, setHasMetadataJsonError] = useState(false);
   const archive = false;
   const [response, setResponse] = useState(null);
   const [error, setError] = useState(null);
@@ -31,12 +32,18 @@ function AddCellModal() {
   const [IsSubmitted, setIsSubmitted] = useState(null);
 
   const assignCellTagsMutation = useAssignCellTags();
-  const { metadata, rowErrors: metadataErrors, hasError: hasMetadataError } = rowsToMetadata(metadataRows);
+  const {
+    metadata,
+    rowErrors: metadataErrors,
+    hasError: hasRowMetadataError,
+  } = rowsToMetadata(metadataRows);
+  const hasMetadataError = hasRowMetadataError || hasMetadataJsonError;
 
   const handleOpen = () => {
     setOpen(true);
     setResponse(null);
     setError(null);
+    setHasMetadataJsonError(false);
     setTagsNotSaved(false);
   };
 
@@ -52,6 +59,7 @@ function AddCellModal() {
     setLat('');
     setSelectedTags([]);
     setMetadataRows([]);
+    setHasMetadataJsonError(false);
   };
 
   const handleClose = () => {
@@ -66,6 +74,7 @@ function AddCellModal() {
     setLat('');
     setSelectedTags([]);
     setMetadataRows([]);
+    setHasMetadataJsonError(false);
   };
 
   const getLocation = () => {
@@ -236,7 +245,12 @@ function AddCellModal() {
 
                   <TagSelector selectedTags={selectedTags} onTagsChange={setSelectedTags} axiosPrivate={axiosPrivate} />
 
-                  <MetadataEditor rows={metadataRows} rowErrors={metadataErrors} onRowsChange={setMetadataRows} />
+                  <MetadataEditor
+                    rows={metadataRows}
+                    rowErrors={metadataErrors}
+                    onRowsChange={setMetadataRows}
+                    onErrorChange={setHasMetadataJsonError}
+                  />
                 </Box>
 
                 {/* Action Buttons */}
