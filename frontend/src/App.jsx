@@ -7,6 +7,7 @@ import Map from './pages/map/Map';
 import Contact from './pages/contact/Contact';
 import Home from './pages/home/Home';
 import Docs from './pages/docs/Docs';
+import ProtobufDecoder from './pages/tools/ProtobufDecoder';
 import Callback from './auth/Callback';
 import AuthContextProvider, {AuthContext} from './auth/AuthContextProvider';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
@@ -75,6 +76,7 @@ function App() {
               <Route path='/map' exact element={<Map />} />
               <Route path='/contact' exact element={<Contact />} />
               <Route path='/docs' exact element={<Docs />} />
+              <Route path='/tools/protobuf' exact element={<ProtobufDecoder />} />
               <Route path='/' exact element={<Home />} />
               <Route path='*' element={<Navigate replace to='/' />} />
             </Routes>

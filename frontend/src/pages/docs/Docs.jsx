@@ -365,6 +365,14 @@ pytest -q`}
             </Button>
             <Button
               component='a'
+              href='/tools/protobuf'
+              variant='outlined'
+              sx={{ borderColor: '#111827', color: '#111827', textTransform: 'none', fontWeight: 800 }}
+            >
+              Protobuf Decoder
+            </Button>
+            <Button
+              component='a'
               href='https://sensors.soe.ucsc.edu/assets/pdf/madden2022smfcCurrentSense.pdf'
               target='_blank'
               rel='noreferrer'
