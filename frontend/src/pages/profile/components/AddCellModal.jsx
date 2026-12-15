@@ -14,7 +14,7 @@ function AddCellModal() {
   let data = useOutletContext();
   const refetch = data[3];
   const user = data[4];
-  const axiosPrivate = data[6];
+  const axiosPrivate = data[10];
   data = data[0];
   const { auth } = useAuth();
   const [isOpen, setOpen] = useState(false);
@@ -38,6 +38,14 @@ function AddCellModal() {
     hasError: hasRowMetadataError,
   } = rowsToMetadata(metadataRows);
   const hasMetadataError = hasRowMetadataError || hasMetadataJsonError;
+
+  const errorStatus = error?.response?.status;
+  const errorMessage =
+    errorStatus === 401 || errorStatus === 403
+      ? 'Your session has expired or you are not signed in. Please sign in again and retry.'
+      : errorStatus === 400
+        ? 'Duplicate cell names are not allowed. Please try again with a different name.'
+        : 'Something went wrong while creating the cell. Please try again.';
 
   const handleOpen = () => {
     setOpen(true);
@@ -304,7 +312,7 @@ function AddCellModal() {
                         return;
                       }
                       try {
-                        const res = await addCell(name, location, long, lat, archive, user.email, metadata);
+                        const res = await addCell(name, location, long, lat, archive, metadata, axiosPrivate);
 
                         // Assign tags to the newly created cell if any tags are selected.
                         // The cell already exists here, so a tag failure must not show the create error.
@@ -396,7 +404,7 @@ function AddCellModal() {
               {/* Error Content */}
               <Box sx={{ padding: '2rem' }}>
                 <Typography variant='body1' sx={{ mb: 3, color: '#666', lineHeight: 1.6 }}>
-                  Duplicate cell names are not allowed. Please try again with a different name.
+                  {errorMessage}
                 </Typography>
                 <Button
                   variant='contained'

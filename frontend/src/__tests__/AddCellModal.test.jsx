@@ -33,6 +33,8 @@ vi.mock('../auth/hooks/useAuth', () => ({
 }));
 
 describe('AddCellModal success screen endpoints', () => {
+  const axiosPrivate = { post: vi.fn() };
+
   beforeEach(() => {
     addCell.mockResolvedValue({ id: 42, name: 'Test Cell' });
     useOutletContext.mockReturnValue([
@@ -42,7 +44,11 @@ describe('AddCellModal success screen endpoints', () => {
       vi.fn(),
       { id: 1, email: 'test@example.com' },
       vi.fn(),
-      { post: vi.fn() },
+      [],
+      false,
+      false,
+      vi.fn(),
+      axiosPrivate,
     ]);
   });
 
@@ -71,6 +77,31 @@ describe('AddCellModal success screen endpoints', () => {
       expect(url).toMatch(/\/api\/sensor\/$/);
       expect(url).not.toMatch(/\/api\/sensor\/\d/);
     });
+    expect(addCell).toHaveBeenCalledWith('Test Cell', 'North Field', '-122.0308', '36.9741', false, {}, axiosPrivate);
+  });
+
+  it.each([
+    [401, /session has expired/i],
+    [403, /session has expired/i],
+    [400, /duplicate cell names/i],
+    [500, /something went wrong/i],
+  ])('shows an accurate message when creating a cell fails with %s', async (status, message) => {
+    addCell.mockRejectedValue({ response: { status } });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    render(<AddCellModal />);
+
+    fireEvent.click(screen.getByRole('button'));
+    fireEvent.change(screen.getByLabelText(/Cell Name/i), { target: { value: 'Test Cell' } });
+    fireEvent.change(screen.getByLabelText(/Location/i), { target: { value: 'North Field' } });
+    fireEvent.change(screen.getByLabelText(/Latitude/i), { target: { value: '36.9741' } });
+    fireEvent.change(screen.getByLabelText(/Longitude/i), { target: { value: '-122.0308' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Cell' }));
+
+    await waitFor(() => expect(screen.getByText(message)).toBeInTheDocument());
+    if (status !== 400) {
+      expect(screen.queryByText(/duplicate cell names/i)).not.toBeInTheDocument();
+    }
   });
 
   it('keeps the created cell when saving its tags fails', async () => {
