@@ -1,10 +1,10 @@
-import { React, useMemo, useState } from 'react';
+import { React, useMemo, useState, useEffect } from 'react'; // RONAN - Added Effect hook
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterLuxon } from '@mui/x-date-pickers/AdapterLuxon';
 import useControlled from '@mui/utils/useControlled';
 import HorizontalRuleRoundedIcon from '@mui/icons-material/HorizontalRuleRounded';
-import { Box, IconButton, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { Box, IconButton, Typography, useMediaQuery, useTheme, Button } from '@mui/material'; // RONAN - Added button import
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import PropTypes from 'prop-types';
 
@@ -13,6 +13,35 @@ function DateRangeSel({ startDate, endDate, setStartDate, setEndDate }) {
   const showFullPicker = useMediaQuery(theme.breakpoints.up('md'));
   const [startOpen, setStartOpen] = useState(false);
   const [endOpen, setEndOpen] = useState(false);
+
+  // RONAN - new React state variables
+  const [draftStartDate, setDraftStartDate] = useState(startDate);
+  const [draftEndDate, setDraftEndDate] = useState(endDate);
+
+  // RONAN - Keep dates synced with draft
+  useEffect(() => {
+    setDraftStartDate(startDate);
+    setDraftEndDate(endDate);
+  }, [startDate, endDate]);
+
+  // RONAN - Apply draft dates function
+  function handleApply() {
+    if (
+      !draftStartDate ||
+      !draftEndDate ||
+      !draftStartDate.isValid ||
+      !draftEndDate.isValid
+    ) {
+      return;
+  }
+
+    if (draftStartDate >= draftEndDate) {
+      return;
+    }
+
+    setStartDate(draftStartDate);
+    setEndDate(draftEndDate);
+  }
 
   // debounce function
   function debounce(func, wait = 500) {
@@ -72,11 +101,11 @@ function DateRangeSel({ startDate, endDate, setStartDate, setEndDate }) {
               Start
             </Typography>
             <DateTimePicker
-              value={startDate}
+              value={draftStartDate}
               open={startOpen}
               onOpen={() => setStartOpen(true)}
               onClose={() => setStartOpen(false)}
-              onChange={(newValue) => setStartDate(newValue)}
+              onChange={(newValue) => setDraftStartDate(newValue)}
               views={['year', 'month', 'day', 'hours']}
               slots={{
                 field: () => (
@@ -96,7 +125,7 @@ function DateRangeSel({ startDate, endDate, setStartDate, setEndDate }) {
               }}
             />
             <Typography variant='caption' sx={{ fontSize: '0.65rem', display: 'block' }}>
-              {startDate.toFormat('MM/dd')}
+              {draftStartDate?.toFormat('MM/dd') ?? ''}
             </Typography>
           </Box>
         </LocalizationProvider>
@@ -109,11 +138,11 @@ function DateRangeSel({ startDate, endDate, setStartDate, setEndDate }) {
               End
             </Typography>
             <DateTimePicker
-              value={endDate}
+              value={draftEndDate}
               open={endOpen}
               onOpen={() => setEndOpen(true)}
               onClose={() => setEndOpen(false)}
-              onChange={(newValue) => setEndDate(newValue)}
+              onChange={(newValue) => setDraftEndDate(newValue)} // RONAN - Update (end) draft state instead of displayed
               views={['year', 'month', 'day', 'hours']}
               slots={{
                 field: () => (
@@ -133,10 +162,19 @@ function DateRangeSel({ startDate, endDate, setStartDate, setEndDate }) {
               }}
             />
             <Typography variant='caption' sx={{ fontSize: '0.65rem', display: 'block' }}>
-              {endDate.toFormat('MM/dd')}
+              {draftEndDate?.toFormat('MM/dd' ?? '')}
             </Typography>
           </Box>
         </LocalizationProvider>
+
+        <Button // RONAN - Mobile apply button
+          variant="contained"
+          size="small"
+          onClick={handleApply}
+        >
+          Apply
+        </Button>
+
       </Box>
     );
   }
@@ -147,9 +185,9 @@ function DateRangeSel({ startDate, endDate, setStartDate, setEndDate }) {
       <LocalizationProvider dateAdapter={AdapterLuxon}>
         <DateTimePickerWithAccept
           label='Start Date'
-          value={startDate}
+          value={draftStartDate}
           onAccept={(newStartDate) => {
-            setStartDate(newStartDate);
+            setDraftStartDate(newStartDate); // RONAN - Update (start) draft state instead of displayed
           }}
           views={['year', 'month', 'day', 'hours']}
           format='MM/dd HH:mm'
@@ -172,9 +210,9 @@ function DateRangeSel({ startDate, endDate, setStartDate, setEndDate }) {
       <LocalizationProvider dateAdapter={AdapterLuxon}>
         <DateTimePickerWithAccept
           label='End Date'
-          value={endDate}
+          value={draftEndDate}
           onAccept={(newEndDate) => {
-            setEndDate(newEndDate);
+            setDraftEndDate(newEndDate); // RONAN - Update (end) draft state instead of displayed
           }}
           views={['year', 'month', 'day', 'hours']}
           format='MM/dd HH:mm'
@@ -191,6 +229,14 @@ function DateRangeSel({ startDate, endDate, setStartDate, setEndDate }) {
           }}
         />
       </LocalizationProvider>
+
+      <Button // RONAN - Desktop apply button
+        variant="contained"
+        onClick={handleApply}
+      >
+        Apply
+      </Button>
+
     </Box>
   );
 }
