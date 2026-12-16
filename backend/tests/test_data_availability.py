@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from sqlalchemy import null
 from api.models.power_data import PowerData
 from api.models.teros_data import TEROSData
 from api.models.sensor import Sensor
@@ -154,6 +155,20 @@ def test_compute_cell_health_statuses_and_tz():
     )
     assert custom_offline["status"] == "offline"
 
+    # Fractional upload interval (< 1s) is preserved without truncating to 0
+    fractional_online = compute_cell_health(
+        now - timedelta(seconds=0.8),
+        upload_interval_seconds=0.5,
+        now_utc=now,
+    )
+    assert fractional_online["status"] == "online"
+    fractional_offline = compute_cell_health(
+        now - timedelta(seconds=5),
+        upload_interval_seconds=0.5,
+        now_utc=now,
+    )
+    assert fractional_offline["status"] == "offline"
+
     # Invalid future timestamp beyond clock skew tolerance is ignored
     future = compute_cell_health(now + timedelta(hours=2), now_utc=now)
     assert future["status"] == "no_data"
@@ -220,7 +235,7 @@ def test_data_availability_cell_health_sources_and_invalid_ts(
         unit="C",
     )
     inv_sensor.save()
-    Data(sensor_id=inv_sensor.id, ts=now_utc, ts_server=None, float_val=1.0).save()
+    Data(sensor_id=inv_sensor.id, ts=now_utc, ts_server=null(), float_val=1.0).save()
     Data(
         sensor_id=inv_sensor.id,
         ts=now_utc,

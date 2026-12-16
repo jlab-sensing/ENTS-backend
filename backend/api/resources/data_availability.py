@@ -1,3 +1,4 @@
+import math
 from datetime import datetime, timedelta, timezone
 
 from flask import request
@@ -52,14 +53,28 @@ def _format_relative_age(age_seconds):
     return f"{days} {unit} ago"
 
 
+def _normalize_upload_interval(val):
+    """Normalize positive finite upload interval without truncating fractions."""
+    if (
+        isinstance(val, (int, float))
+        and not isinstance(val, bool)
+        and math.isfinite(val)
+        and val > 0
+    ):
+        if isinstance(val, int) or float(val).is_integer():
+            return int(val)
+        return float(val)
+    return None
+
+
 def _get_upload_interval_seconds(cell):
     """Resolve configured upload interval from cell metadata, defaulting to 1 hour."""
     if cell is None or not isinstance(cell.cell_metadata, dict):
         return DEFAULT_UPLOAD_INTERVAL_SECONDS
     for key in ("upload_interval_seconds", "upload_interval"):
-        val = cell.cell_metadata.get(key)
-        if isinstance(val, (int, float)) and not isinstance(val, bool) and val > 0:
-            return int(val)
+        normalized = _normalize_upload_interval(cell.cell_metadata.get(key))
+        if normalized is not None:
+            return normalized
     return DEFAULT_UPLOAD_INTERVAL_SECONDS
 
 
@@ -79,9 +94,10 @@ def compute_cell_health(
             "last_seen_label": "No data received",
         }
 
+    normalized_interval = _normalize_upload_interval(upload_interval_seconds)
     interval = (
-        int(upload_interval_seconds)
-        if upload_interval_seconds and upload_interval_seconds > 0
+        normalized_interval
+        if normalized_interval is not None
         else DEFAULT_UPLOAD_INTERVAL_SECONDS
     )
     age_seconds = max(0.0, (now - seen).total_seconds())

@@ -17,7 +17,7 @@ import { React, useMemo, useState, useEffect } from 'react';
 import { useCells } from '../../../services/cell';
 import { getDataAvailability } from '../../../services/dataAvailability';
 import { useTags, getCellsByTag } from '../../../services/tag';
-import { computeCellHealthStatus } from './cellHealthUtils';
+import { CELL_HEALTH_COLORS, computeCellHealthStatus } from './cellHealthUtils';
 
 
 function CellSelect({ selectedCells, setSelectedCells }) {
@@ -29,6 +29,8 @@ function CellSelect({ selectedCells, setSelectedCells }) {
   const [taggedCellIds, setTaggedCellIds] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [cellHealthMap, setCellHealthMap] = useState({});
+  const [healthLoading, setHealthLoading] = useState(false);
+  const [healthError, setHealthError] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   // Create a master lookup map for all cells by ID
@@ -155,14 +157,23 @@ function CellSelect({ selectedCells, setSelectedCells }) {
     }
 
     setNowMs(Date.now());
+    setHealthLoading(true);
+    setHealthError(false);
     getDataAvailability(ids)
       .then((res) => {
-        if (!cancelled && res && res.cells) {
-          setCellHealthMap(res.cells);
+        if (!cancelled) {
+          if (res && res.cells) {
+            setCellHealthMap((prev) => ({ ...prev, ...res.cells }));
+          }
+          setHealthLoading(false);
+          setHealthError(false);
         }
       })
       .catch(() => {
-        // Keep existing or fallback no-data health without blocking cell selection
+        if (!cancelled) {
+          setHealthLoading(false);
+          setHealthError(true);
+        }
       });
 
     return () => {
@@ -347,7 +358,25 @@ function CellSelect({ selectedCells, setSelectedCells }) {
               const parts = searchQuery
                 ? label.split(new RegExp(`(${searchQuery})`, 'gi'))
                 : [label];
-              const health = computeCellHealthStatus(cellHealthMap[String(cell.id)], nowMs);
+              const cachedHealth = cellHealthMap[String(cell.id)];
+              let health;
+              if (cachedHealth) {
+                health = computeCellHealthStatus(cachedHealth, nowMs);
+              } else if (healthLoading) {
+                health = {
+                  status: 'loading',
+                  color: CELL_HEALTH_COLORS.no_data,
+                  label: 'Loading health…',
+                };
+              } else if (healthError) {
+                health = {
+                  status: 'error',
+                  color: CELL_HEALTH_COLORS.no_data,
+                  label: 'Health unavailable',
+                };
+              } else {
+                health = computeCellHealthStatus(null, nowMs);
+              }
 
               return (
                 <MenuItem

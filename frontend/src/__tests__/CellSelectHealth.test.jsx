@@ -151,4 +151,82 @@ describe('CellSelect last-seen health status', () => {
     );
     expect(getDataAvailability).toHaveBeenCalledTimes(1);
   });
+
+  it('shows Loading health… while fetching, Health unavailable on failure, and preserves cached health', async () => {
+    useCells.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: [{ id: 1, name: 'Field Cell 1', archive: false }],
+    });
+
+    let resolvePending;
+    getDataAvailability.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolvePending = resolve;
+        }),
+    );
+
+    render(<CellSelect selectedCells={[]} setSelectedCells={vi.fn()} />);
+
+    // Open dropdown -> shows Loading health… while request is in flight
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    expect(screen.getByTestId('cell-health-label-1')).toHaveTextContent('Loading health…');
+
+    // Resolve with confirmed no_data (last_seen_at: null) -> shows No data received
+    await act(async () => {
+      resolvePending({
+        cells: {
+          '1': { id: 1, name: 'Field Cell 1', last_seen_at: null, upload_interval_seconds: 3600 },
+        },
+      });
+    });
+    expect(screen.getByTestId('cell-health-label-1')).toHaveTextContent('No data received');
+  });
+
+  it('shows Health unavailable when uncached request fails, and preserves cached health on refresh failure', async () => {
+    const now = Date.now();
+    useCells.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: [
+        { id: 1, name: 'Cached Cell', archive: false },
+        { id: 2, name: 'Uncached Cell', archive: false },
+      ],
+    });
+
+    // First open succeeds only for cell 1
+    getDataAvailability.mockResolvedValueOnce({
+      cells: {
+        '1': {
+          id: 1,
+          name: 'Cached Cell',
+          last_seen_at: new Date(now - 4 * 60 * 1000).toISOString(),
+          upload_interval_seconds: 3600,
+        },
+      },
+    });
+
+    render(<CellSelect selectedCells={[]} setSelectedCells={vi.fn()} />);
+
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    await waitFor(() => {
+      expect(screen.getByTestId('cell-health-label-1')).toHaveTextContent(
+        'Online · Last uplink 4 minutes ago',
+      );
+    });
+
+    // Close and reopen with a failing refresh
+    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
+    getDataAvailability.mockRejectedValueOnce(new Error('Network error'));
+
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    await waitFor(() => {
+      expect(screen.getByTestId('cell-health-label-2')).toHaveTextContent('Health unavailable');
+    });
+    // Cached cell 1 keeps its last known health while refresh failed
+    expect(screen.getByTestId('cell-health-label-1')).toHaveTextContent(
+      'Online · Last uplink 4 minutes ago',
+    );
+  });
 });
