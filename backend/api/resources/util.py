@@ -15,6 +15,7 @@ from ents.proto.sensor import parse_sensor_measurement
 from ..models.power_data import PowerData
 from ..models.teros_data import TEROSData
 from ..models.sensor import Sensor
+from ..utils.alerts import check_alerts, check_power_alerts, check_teros_alerts
 from .. import socketio
 
 DEBUG_SOCKETIO = os.getenv("DEBUG_SOCKETIO", "False").lower() == "true"
@@ -95,6 +96,9 @@ def process_generic_measurement_json(meas: dict) -> Response:
             resp.data = f"Error adding sensor data for measurement {m}"
             return resp
         else:
+            check_alerts(
+                meas_dict["cellId"], meas_dict["type"], meas_dict["data"], obj.ts
+            )
             cell_id = meas_dict.get("cellId")
             if cell_id:
                 try:
@@ -332,6 +336,13 @@ def process_measurement_dict(meas: dict):
     else:
         resp.status_code = 200
         resp.data = encode_response(True)
+
+        if meas["type"] == "power":
+            check_power_alerts(obj_list[0])
+        elif meas["type"] == "teros12":
+            check_teros_alerts(obj_list[0])
+        elif obj_list:
+            check_alerts(meas["cellId"], meas["type"], meas["data"], obj_list[0].ts)
 
         cell_id = meas.get("cellId")
         if cell_id:

@@ -14,6 +14,7 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import AccountInfo from './pages/profile/components/AccountInfo';
 import CellsList from './pages/profile/components/CellsList';
 import LoggersList from './pages/profile/components/LoggersList';
+import AlertsList from './pages/profile/components/AlertsList';
 import PropTypes from 'prop-types';
 
 const queryClient = new QueryClient();
@@ -71,6 +72,7 @@ function App() {
                 <Route path='account' element={<AccountInfo />} />
                 <Route path='cells' element={<CellsList />} />
                 <Route path='loggers' element={<LoggersList />} />
+                <Route path='alerts' element={<AlertsList />} />
               </Route>
               <Route path='/dashboard' exact element={<Dashboard />} />
               <Route path='/map' exact element={<Map />} />

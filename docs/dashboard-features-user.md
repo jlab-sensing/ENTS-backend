@@ -164,6 +164,32 @@ On the development preview server, use cells that have active upload streams con
 
 ---
 
+## Threshold alerts
+
+An alert sends a POST request to a URL when a measurement goes above or below a threshold. You can add one on any cell under **Profile → Alerts**.
+
+- It is sent when the value crosses the threshold, and again only after the value has recovered and at least 15 minutes have passed. If the first reading is already past the threshold, it is sent for that reading.
+- Readings older than the last one checked are ignored.
+- The URL has to be public. A request that fails is not retried.
+
+```json
+{
+  "type": "alert_triggered",
+  "alertId": 7,
+  "cellId": 1,
+  "sensor": "teros12",
+  "measurement": "vwc",
+  "condition": "below",
+  "threshold": 20,
+  "value": 18.5,
+  "timestamp": 1705176162
+}
+```
+
+`threshold` and `value` use the units of the dashboard: mV and µA for `power`, % for `teros12` `vwc`. `timestamp` is the time of the measurement in seconds.
+
+---
+
 ## Common questions
 
 **Why is a chart empty?**  
