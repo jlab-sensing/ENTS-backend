@@ -5,6 +5,7 @@ from .. import db as db
 # configuration at import time, and string references like Cell.users ->
 # "User" fail if the target model was never imported. Previously this worked
 # only because resources/cell_data.py happened to import models early.
+from . import alert as alert  # noqa: E402,F401
 from . import cell as cell  # noqa: E402,F401
 from . import data as data  # noqa: E402,F401
 from . import logger as logger  # noqa: E402,F401

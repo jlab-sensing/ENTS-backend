@@ -5,6 +5,7 @@ from ..schemas.teros_data_schema import TEROSDataSchema
 from ..schemas.get_cell_data_schema import GetCellDataSchema
 from ..schemas.t_input import TInput
 from ..models.teros_data import TEROSData
+from ..utils.alerts import check_teros_alerts
 
 from datetime import datetime
 
@@ -27,6 +28,7 @@ class Teros_Data(Resource):
         new_teros_data = TEROSData.add_teros_data(
             cell_name, ts, vwc, raw_vwc, temp, ec, water_pot
         )
+        check_teros_alerts(new_teros_data)
         return teros_schema.jsonify(new_teros_data)
 
     def get(self, cell_id=0):

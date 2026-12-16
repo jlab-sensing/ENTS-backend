@@ -1,4 +1,5 @@
 import { MenuItem, MenuList, ListItemIcon, ListItemText, Box } from '@mui/material';
+import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import { useNavigate } from 'react-router-dom';
 import cube from '../../../assets/box.svg';
 import logger from '../../../assets/logger.svg';
@@ -93,6 +94,34 @@ function SideBar() {
           </ListItemIcon>
           <ListItemText 
             primary="Loggers"
+            primaryTypographyProps={{ 
+              fontSize: '1rem',
+              fontWeight: 500,
+              letterSpacing: '0.025em'
+            }}
+          />
+        </MenuItem>
+
+        <MenuItem 
+          onClick={() => navigate('/profile/alerts')} 
+          sx={{
+            backgroundColor: '#588157',
+            borderRadius: '10px',
+            padding: '1rem 1.25rem',
+            color: 'white',
+            transition: 'all 0.2s ease',
+            '&:hover': {
+              backgroundColor: '#4a6f4a',
+              transform: 'translateY(-1px)',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+            },
+          }}
+        >
+          <ListItemIcon sx={{ minWidth: '2.5rem' }}>
+            <NotificationsNoneIcon sx={{ color: 'white' }} />
+          </ListItemIcon>
+          <ListItemText 
+            primary="Alerts"
             primaryTypographyProps={{ 
               fontSize: '1rem',
               fontWeight: 500,

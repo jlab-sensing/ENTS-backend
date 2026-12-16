@@ -5,6 +5,7 @@ from ..schemas.power_data_schema import PowerDataSchema
 from ..schemas.get_cell_data_schema import GetCellDataSchema
 from ..schemas.p_input import PInput
 from ..models.power_data import PowerData
+from ..utils.alerts import check_power_alerts
 
 from datetime import datetime
 
@@ -25,6 +26,7 @@ class Power_Data(Resource):
         new_pwr_data = PowerData.add_power_data(
             logger_name, cell_name, ts, voltage, current
         )
+        check_power_alerts(new_pwr_data)
         return power_schema.jsonify(new_pwr_data)
 
     def get(self, cell_id=0):

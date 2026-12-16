@@ -148,6 +148,7 @@ def create_app(debug: bool = False) -> Flask:
     from .resources.apikey import ApiKey
     from .resources.statistics import Statistics
     from .resources.logger_downlink import LoggerDownlink
+    from .resources.alert import Alerts, AlertDetail
 
     from .auth.routes import auth
 
@@ -170,6 +171,9 @@ def create_app(debug: bool = False) -> Flask:
     api.add_resource(User_Data, "/user")
     api.add_resource(ApiKey, "/apikey/")
     api.add_resource(LoggerDownlink, "/logger/<int:logger_id>/downlink")
+
+    api.add_resource(Alerts, "/alerts/")
+    api.add_resource(AlertDetail, "/alerts/<int:alert_id>")
 
     # Tag management endpoints
     api.add_resource(Tag, "/tag/")

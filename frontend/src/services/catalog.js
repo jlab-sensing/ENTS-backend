@@ -15,16 +15,25 @@ import axios from 'axios';
  */
 
 /**
- * Chartable series for a cell (read-only catalog).
+ * Chartable series for a cell (read-only catalog). Rejects if the request fails.
+ * @param {number} cellId
+ * @returns {Promise<CatalogApiEntry[]>}
+ */
+export async function fetchSensorCatalog(cellId) {
+  const res = await axios.get(`${process.env.PUBLIC_URL}/api/catalog/sensors`, {
+    params: { cell_id: cellId },
+  });
+  return res.data?.entries ?? [];
+}
+
+/**
+ * Same as fetchSensorCatalog, but empty if the request fails.
  * @param {number} cellId
  * @returns {Promise<CatalogApiEntry[]>}
  */
 export async function getSensorCatalog(cellId) {
   try {
-    const res = await axios.get(`${process.env.PUBLIC_URL}/api/catalog/sensors`, {
-      params: { cell_id: cellId },
-    });
-    return res.data?.entries ?? [];
+    return await fetchSensorCatalog(cellId);
   } catch (error) {
     console.error('Error getting sensor catalog:', error.response ? error.response.data : error.message);
     return [];
