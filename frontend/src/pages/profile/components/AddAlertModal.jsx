@@ -14,7 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import PropTypes from 'prop-types';
 import { useState } from 'react';
 import { alertErrorMessage, useAddAlert } from '../../../services/alert';
-import { getSensorCatalog } from '../../../services/catalog';
+import { fetchSensorCatalog } from '../../../services/catalog';
 import { useCells } from '../../../services/cell';
 import { alertMeasurements } from './alertMeasurements';
 
@@ -24,15 +24,20 @@ function AddAlertModal({ axiosPrivate }) {
   const [isOpen, setOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const { data: cells = [] } = useCells();
-  const { data: catalog = [], isFetching } = useQuery({
-    queryKey: ['sensor catalog', form.cell?.id],
-    queryFn: () => getSensorCatalog(form.cell.id),
+  const {
+    data: catalog = [],
+    isFetching,
+    isError: hasCatalogError,
+    refetch: refetchCatalog,
+  } = useQuery({
+    queryKey: ['alert measurements', form.cell?.id],
+    queryFn: () => fetchSensorCatalog(form.cell.id),
     enabled: Boolean(form.cell),
   });
   const addAlert = useAddAlert(axiosPrivate);
 
   const measurements = alertMeasurements(catalog);
-  const hasNoData = Boolean(form.cell) && !isFetching && measurements.length === 0;
+  const hasNoData = Boolean(form.cell) && !isFetching && !hasCatalogError && measurements.length === 0;
   const isComplete = form.cell && form.measurement && form.threshold !== '' && form.url.trim();
 
   const change = (changes) => setForm((current) => ({ ...current, ...changes }));
@@ -41,6 +46,11 @@ function AddAlertModal({ axiosPrivate }) {
     setForm(EMPTY_FORM);
     addAlert.reset();
     setOpen(true);
+  };
+
+  // Not while saving, since the request would then close the next form when done
+  const handleClose = () => {
+    if (!addAlert.isLoading) setOpen(false);
   };
 
   const handleSubmit = (event) => {
@@ -63,7 +73,7 @@ function AddAlertModal({ axiosPrivate }) {
       <Button variant='contained' color='success' onClick={handleOpen}>
         Add alert
       </Button>
-      <Dialog open={isOpen} onClose={() => setOpen(false)} fullWidth maxWidth='sm'>
+      <Dialog open={isOpen} onClose={handleClose} fullWidth maxWidth='sm'>
         <form onSubmit={handleSubmit}>
           <DialogTitle>Add alert</DialogTitle>
           <DialogContent>
@@ -97,6 +107,18 @@ function AddAlertModal({ axiosPrivate }) {
                   />
                 )}
               />
+              {hasCatalogError && (
+                <Alert
+                  severity='error'
+                  action={
+                    <Button color='inherit' size='small' disabled={isFetching} onClick={() => refetchCatalog()}>
+                      Retry
+                    </Button>
+                  }
+                >
+                  Could not load the measurements of this cell.
+                </Alert>
+              )}
               <Stack direction='row' spacing={2}>
                 <TextField
                   select
@@ -127,7 +149,9 @@ function AddAlertModal({ axiosPrivate }) {
             </Stack>
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setOpen(false)}>Cancel</Button>
+            <Button onClick={handleClose} disabled={addAlert.isLoading}>
+              Cancel
+            </Button>
             <Button type='submit' disabled={!isComplete || addAlert.isLoading}>
               Save
             </Button>

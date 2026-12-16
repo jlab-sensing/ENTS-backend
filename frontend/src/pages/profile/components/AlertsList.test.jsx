@@ -4,14 +4,14 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useOutletContext } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getSensorCatalog } from '../../../services/catalog';
+import { fetchSensorCatalog } from '../../../services/catalog';
 import { useCells } from '../../../services/cell';
 import { alertMeasurements } from './alertMeasurements';
 import AlertsList from './AlertsList';
 
 vi.mock('react-router-dom', () => ({ useOutletContext: vi.fn() }));
 vi.mock('../../../services/cell', () => ({ useCells: vi.fn() }));
-vi.mock('../../../services/catalog', () => ({ getSensorCatalog: vi.fn() }));
+vi.mock('../../../services/catalog', () => ({ fetchSensorCatalog: vi.fn() }));
 
 // DataGrid only renders columns that fit, and jsdom has no layout
 vi.mock('@mui/x-data-grid', () => ({
@@ -72,7 +72,7 @@ describe('AlertsList', () => {
     vi.clearAllMocks();
     vi.spyOn(console, 'error').mockImplementation(() => {});
     useCells.mockReturnValue({ data: [{ id: 1, name: 'Farm' }] });
-    getSensorCatalog.mockResolvedValue([{ kind: 'builtin', panel_id: 'power-vi' }]);
+    fetchSensorCatalog.mockResolvedValue([{ kind: 'builtin', panel_id: 'power-vi' }]);
     api = Object.assign(vi.fn(), {
       get: vi.fn().mockResolvedValue({ data: [alert] }),
       post: vi.fn().mockResolvedValue({ data: alert }),
@@ -138,7 +138,7 @@ describe('AlertsList', () => {
   }, 15000);
 
   it('cannot save an incomplete form and says when a cell has no data', async () => {
-    getSensorCatalog.mockResolvedValue([]);
+    fetchSensorCatalog.mockResolvedValue([]);
     const user = userEvent.setup();
     renderList();
     await user.click(await screen.findByRole('button', { name: 'Add alert' }));
@@ -147,6 +147,37 @@ describe('AlertsList', () => {
     await user.click(await screen.findByRole('option', { name: 'Farm' }));
     expect(await screen.findByText('This cell has no data yet.')).toBeInTheDocument();
   });
+
+  it('shows when measurements could not be loaded and retries', async () => {
+    fetchSensorCatalog.mockRejectedValueOnce(new Error('offline'));
+    const user = userEvent.setup();
+    renderList();
+    await user.click(await screen.findByRole('button', { name: 'Add alert' }));
+    await user.click(screen.getByLabelText('Cell'));
+    await user.click(await screen.findByRole('option', { name: 'Farm' }));
+    expect(await screen.findByText('Could not load the measurements of this cell.')).toBeInTheDocument();
+    expect(screen.queryByText('This cell has no data yet.')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    await user.click(screen.getByLabelText('Measurement'));
+    expect(await screen.findByRole('option', { name: 'voltage' })).toBeInTheDocument();
+  });
+
+  it('stays open while saving, so the request cannot close a newer form', async () => {
+    let finish;
+    api.post.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const user = userEvent.setup();
+    renderList();
+    await fillForm(user);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled());
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    finish({ data: alert });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  }, 15000);
 
   it('disables an alert', async () => {
     const user = userEvent.setup();

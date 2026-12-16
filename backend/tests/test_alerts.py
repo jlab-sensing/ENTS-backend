@@ -1,6 +1,10 @@
+import json
 import math
+import socket
 import threading
+import time
 from datetime import datetime, timedelta
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 import requests
@@ -19,6 +23,7 @@ TS = datetime(2026, 1, 1, 12)
 URL = "https://example.com/hook"
 OWNER = {"X-API-Key": "alerts-owner-key"}
 OTHER = {"X-API-Key": "alerts-other-key"}
+RealThread = threading.Thread
 
 
 class InlineThread:
@@ -334,7 +339,9 @@ def test_public_url():
 
 
 def test_private_url_is_not_requested(monkeypatch):
-    monkeypatch.setattr(requests, "post", lambda *a, **k: pytest.fail("requested"))
+    monkeypatch.setattr(
+        requests.Session, "send", lambda *a, **k: pytest.fail("requested")
+    )
     alerts.send_alert("http://127.0.0.1", {"alertId": 1})
 
 
@@ -342,8 +349,47 @@ def test_failed_request_does_not_raise(monkeypatch, public_url):
     def fail(*_, **__):
         raise requests.ConnectionError
 
-    monkeypatch.setattr(requests, "post", fail)
+    monkeypatch.setattr(requests.Session, "send", fail)
     alerts.send_alert(URL, {"alertId": 1})
+
+
+@pytest.mark.parametrize("scheme, port", [("http", 80), ("https", 443)])
+def test_connects_to_the_address_that_was_checked(monkeypatch, scheme, port):
+    """A host that changes its DNS after the check cannot reach a private one"""
+    answers = iter(["8.8.8.8"])
+    connected = []
+
+    def getaddrinfo(host, *_, **__):
+        address = next(answers, "127.0.0.1") if host == "example.com" else host
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, port))]
+
+    def connect(_, address):
+        connected.append(address)
+        raise OSError
+
+    monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+    monkeypatch.setattr(socket.socket, "connect", connect)
+    alerts.send_alert(f"{scheme}://example.com/hook", {"alertId": 1})
+    assert connected == [("8.8.8.8", port)]
+
+
+def test_request_keeps_the_host_and_path(monkeypatch):
+    received = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            received.append((self.headers["Host"], self.path, json.loads(body)))
+            self.send_response(200)
+            self.end_headers()
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.handle_request, daemon=True).start()
+    monkeypatch.setattr(alerts, "find_public_address", lambda _: "127.0.0.1")
+    host = f"example.com:{server.server_port}"
+    alerts.send_alert(f"http://{host}/hook?key=1", {"alertId": 1})
+    server.server_close()
+    assert received == [(host, "/hook?key=1", {"alertId": 1})]
 
 
 # --- api ---
@@ -403,15 +449,15 @@ def test_any_user_can_add_but_only_sees_their_own(ids, sent, public_url, init_da
     ],
 )
 def test_add_invalid(ids, sent, init_database, change, status):
-    json = {**body(ids, url="https://8.8.8.8"), **change}
-    resp = init_database.post("/api/alerts/", json=json, headers=OWNER)
+    data = {**body(ids, url="https://8.8.8.8"), **change}
+    resp = init_database.post("/api/alerts/", json=data, headers=OWNER)
     assert resp.status_code == status
     assert Alert.query.count() == 0
 
 
-@pytest.mark.parametrize("json", [None, [], "text"])
-def test_body_that_is_not_an_object(ids, init_database, json):
-    resp = init_database.post("/api/alerts/", json=json, headers=OWNER)
+@pytest.mark.parametrize("data", [None, [], "text"])
+def test_body_that_is_not_an_object(ids, init_database, data):
+    resp = init_database.post("/api/alerts/", json=data, headers=OWNER)
     assert resp.status_code == 400
 
 
@@ -427,6 +473,47 @@ def test_changing_the_threshold_checks_it_again(ids, sent, init_database):
     assert [p["threshold"] for p in sent] == [30, 33]
     listed = init_database.get("/api/alerts/", headers=OWNER).json
     assert listed[0]["last_triggered_ts"] == sent[1]["timestamp"]
+
+
+@pytest.mark.parametrize(
+    "change", [{"enabled": True}, {"threshold": 30}, {"condition": "above"}]
+)
+def test_saving_the_same_values_does_not_send_again(ids, sent, init_database, change):
+    url = f"/api/alerts/{add_alert(ids).id}"
+    read(ids, 35, 0)
+    resp = init_database.put(url, json=change, headers=OWNER)
+    assert resp.json["triggered"] is True
+    read(ids, 35, 20)
+    assert len(sent) == 1
+
+
+def test_change_during_an_upload(ids, sent, init_database):
+    """The upload marks the alert as sent while the threshold is changed"""
+    alert_id = add_alert(ids).id
+    app = init_database.application
+    status = []
+
+    def change():
+        with app.test_client() as client:
+            resp = client.put(
+                f"/api/alerts/{alert_id}", json={"threshold": 33}, headers=OWNER
+            )
+            status.append(resp.status_code)
+
+    with db.engine.connect() as upload:
+        upload.execute(
+            db.update(Alert).where(Alert.id == alert_id).values(triggered=True)
+        )
+        # the sent fixture replaces threading.Thread
+        thread = RealThread(target=change)
+        thread.start()
+        time.sleep(0.5)
+        upload.commit()
+    thread.join(timeout=10)
+
+    assert status == [200]
+    db.session.expire_all()
+    assert db.session.get(Alert, alert_id).triggered is False
 
 
 def test_changing_the_url_keeps_the_state(ids, sent, public_url, init_database):

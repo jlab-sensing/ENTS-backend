@@ -63,13 +63,21 @@ class AlertDetail(Resource):
         except ValidationError as e:
             return {"message": "Invalid alert", "errors": e.messages}, 400
 
-        alert = AlertModel.query.filter_by(id=alert_id, user_id=user.id).first()
+        # Locked so an upload cannot change triggered at the same time
+        alert = (
+            AlertModel.query.filter_by(id=alert_id, user_id=user.id)
+            .with_for_update()
+            .first()
+        )
         if alert is None:
             return {"message": "Alert not found"}, 404
 
-        for name, value in args.items():
-            setattr(alert, name, value)
-        if args.keys() & {"condition", "threshold", "enabled"}:
+        changed = {
+            name for name, value in args.items() if getattr(alert, name) != value
+        }
+        for name in changed:
+            setattr(alert, name, args[name])
+        if changed & {"condition", "threshold", "enabled"}:
             # the value may be past the new threshold without crossing it
             alert.triggered = False
         alert.save()

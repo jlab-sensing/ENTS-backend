@@ -6,9 +6,10 @@ import math
 import socket
 import threading
 from datetime import datetime, timedelta
-from urllib.parse import urlparse
+from urllib.parse import urlsplit
 
 import requests
+from requests.adapters import HTTPAdapter
 
 from ..models import db
 from ..models.alert import Alert
@@ -21,41 +22,75 @@ REQUEST_TIMEOUT = 5
 MAX_CLOCK_AHEAD = timedelta(hours=1)
 
 
-def is_public_url(url: str) -> bool:
-    """Check the url is http(s) and only resolves to public addresses
+class PinnedHostAdapter(HTTPAdapter):
+    """Checks the certificate for a host when the URL has its IP address"""
+
+    def __init__(self, host):
+        self.host = host
+        super().__init__()
+
+    def init_poolmanager(self, *args, **kwargs):
+        super().init_poolmanager(
+            *args, server_hostname=self.host, assert_hostname=self.host, **kwargs
+        )
+
+
+def find_public_address(url: str) -> str | None:
+    """Resolve the host of an http(s) url to a public IP address
 
     Stops alerts from reaching the server's own network, such as localhost, the
     database or cloud metadata addresses.
+
+    Returns:
+        The address, or None if the url is invalid or any address of the host is
+        not public.
     """
     try:
-        parsed = urlparse(url)
+        parsed = urlsplit(url)
         if parsed.scheme not in ("http", "https") or not parsed.hostname:
-            return False
+            return None
         infos = socket.getaddrinfo(parsed.hostname, parsed.port)
     except (ValueError, OSError):
-        return False
+        return None
     addresses = [ipaddress.ip_address(info[4][0]) for info in infos]
-    return all(addr.is_global and not addr.is_multicast for addr in addresses)
+    if not all(addr.is_global and not addr.is_multicast for addr in addresses):
+        return None
+    # IPv4 first, since not every server can reach IPv6 addresses
+    return str(min(addresses, key=lambda addr: addr.version))
+
+
+def is_public_url(url: str) -> bool:
+    return find_public_address(url) is not None
 
 
 def send_alert(url: str, payload: dict) -> None:
     """POST an alert. Failures are logged and not retried."""
-    # checked again because the host can resolve differently than when saved
-    if not is_public_url(url):
-        logger.warning("alert %s not sent, url is not public", payload["alertId"])
-        return
     try:
-        with requests.post(
-            url,
-            json=payload,
-            timeout=REQUEST_TIMEOUT,
-            allow_redirects=False,
-            stream=True,
-        ) as resp:
-            if not resp.ok:
-                logger.warning(
-                    "alert %s got status %s", payload["alertId"], resp.status_code
-                )
+        request = requests.Request("POST", url, json=payload).prepare()
+        address = find_public_address(request.url)
+        if address is None:
+            logger.warning("alert %s not sent, url is not public", payload["alertId"])
+            return
+
+        # Connect to the address that was checked. Looking up the host again
+        # could give a private one.
+        parsed = urlsplit(request.url)
+        port = f":{parsed.port}" if parsed.port else ""
+        ip = f"[{address}]" if ":" in address else address
+        request.headers["Host"] = parsed.netloc.rpartition("@")[2]
+        request.url = parsed._replace(netloc=f"{ip}{port}").geturl()
+
+        with requests.Session() as session:
+            # a proxy from the environment would do its own lookup
+            session.trust_env = False
+            session.mount("https://", PinnedHostAdapter(parsed.hostname))
+            with session.send(
+                request, timeout=REQUEST_TIMEOUT, allow_redirects=False, stream=True
+            ) as resp:
+                if not resp.ok:
+                    logger.warning(
+                        "alert %s got status %s", payload["alertId"], resp.status_code
+                    )
     except requests.RequestException as e:
         logger.warning("alert %s failed: %s", payload["alertId"], type(e).__name__)
 
