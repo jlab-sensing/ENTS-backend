@@ -15,7 +15,9 @@ import ClearIcon from '@mui/icons-material/Clear';
 import PropTypes from 'prop-types';
 import { React, useMemo, useState, useEffect } from 'react';
 import { useCells } from '../../../services/cell';
+import { getDataAvailability } from '../../../services/dataAvailability';
 import { useTags, getCellsByTag } from '../../../services/tag';
+import { CELL_HEALTH_COLORS, computeCellHealthStatus } from './cellHealthUtils';
 
 
 function CellSelect({ selectedCells, setSelectedCells }) {
@@ -26,6 +28,10 @@ function CellSelect({ selectedCells, setSelectedCells }) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [taggedCellIds, setTaggedCellIds] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [cellHealthMap, setCellHealthMap] = useState({});
+  const [healthLoading, setHealthLoading] = useState(false);
+  const [healthError, setHealthError] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   // Create a master lookup map for all cells by ID
   const cellsById = useMemo(() => {
@@ -129,6 +135,64 @@ function CellSelect({ selectedCells, setSelectedCells }) {
       return selectedOrder || (a?.name || '').localeCompare(b?.name || '');
     });
   }, [filteredCells, searchQuery, selectedCellIds]);
+
+  const activeCellIdsKey = useMemo(() => {
+    if (!Array.isArray(filteredCells)) return '';
+    return filteredCells
+      .filter((cell) => cell && cell.id && !cell.archive)
+      .map((cell) => cell.id)
+      .join(',');
+  }, [filteredCells]);
+
+  // Fetch per-cell server receipt health only when the cell selection drawer is open
+  useEffect(() => {
+    if (!dropdownOpen || !activeCellIdsKey) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    const ids = activeCellIdsKey.split(',').map(Number).filter(Boolean);
+    if (ids.length === 0) {
+      return undefined;
+    }
+
+    setNowMs(Date.now());
+    setHealthLoading(true);
+    setHealthError(false);
+    getDataAvailability(ids)
+      .then((res) => {
+        if (!cancelled) {
+          if (res && res.cells) {
+            setCellHealthMap((prev) => ({ ...prev, ...res.cells }));
+          }
+          setHealthLoading(false);
+          setHealthError(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setHealthLoading(false);
+          setHealthError(true);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [dropdownOpen, activeCellIdsKey]);
+
+  // Keep relative "Last uplink X ago" labels fresh while the drawer stays open (no API polling)
+  useEffect(() => {
+    if (!dropdownOpen) {
+      return undefined;
+    }
+
+    const timer = setInterval(() => {
+      setNowMs(Date.now());
+    }, 30000);
+
+    return () => clearInterval(timer);
+  }, [dropdownOpen]);
 
   // MOVED: Early returns now come AFTER all hooks
   if (cells.isLoading) {
@@ -294,7 +358,26 @@ function CellSelect({ selectedCells, setSelectedCells }) {
               const parts = searchQuery
                 ? label.split(new RegExp(`(${searchQuery})`, 'gi'))
                 : [label];
-              
+              const cachedHealth = cellHealthMap[String(cell.id)];
+              let health;
+              if (cachedHealth) {
+                health = computeCellHealthStatus(cachedHealth, nowMs);
+              } else if (healthLoading) {
+                health = {
+                  status: 'loading',
+                  color: CELL_HEALTH_COLORS.no_data,
+                  label: 'Loading health…',
+                };
+              } else if (healthError) {
+                health = {
+                  status: 'error',
+                  color: CELL_HEALTH_COLORS.no_data,
+                  label: 'Health unavailable',
+                };
+              } else {
+                health = computeCellHealthStatus(null, nowMs);
+              }
+
               return (
                 <MenuItem
                   value={cell}
@@ -309,33 +392,54 @@ function CellSelect({ selectedCells, setSelectedCells }) {
                     },
                   }}
                 >
-                  <Box sx={{ display: 'flex', alignItems: 'center', width: '100%', gap: 1 }}>
-                    {isSelected && (
-                      <CheckIcon sx={{ fontSize: 18, color: 'primary.main' }} />
-                    )}
+                  <Box sx={{ display: 'flex', flexDirection: 'column', width: '100%', gap: 0.25 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', width: '100%', gap: 1 }}>
+                      {isSelected && (
+                        <CheckIcon sx={{ fontSize: 18, color: 'primary.main' }} />
+                      )}
+                      <Box
+                        component="span"
+                        data-testid={`cell-health-dot-${cell.id}`}
+                        aria-label={health.label}
+                        sx={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: '50%',
+                          backgroundColor: health.color,
+                          flexShrink: 0,
+                        }}
+                      />
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          fontWeight: isSelected ? 600 : 400,
+                        }}
+                      >
+                        {parts.map((part, index) => (
+                          <span
+                            key={index}
+                            style={{
+                              fontWeight:
+                                searchQuery &&
+                                part.toLowerCase() === searchQuery.toLowerCase()
+                                  ? 700
+                                  : 'inherit',
+                            }}
+                          >
+                            {part}
+                          </span>
+                        ))}
+                      </Typography>
+                    </Box>
                     <Typography
-                      variant="body2"
-                      sx={{
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        fontWeight: isSelected ? 600 : 400,
-                      }}
+                      variant="caption"
+                      data-testid={`cell-health-label-${cell.id}`}
+                      sx={{ color: 'text.secondary', pl: isSelected ? 3.25 : 2 }}
                     >
-                      {parts.map((part, index) => (
-                        <span
-                          key={index}
-                          style={{
-                            fontWeight:
-                              searchQuery &&
-                              part.toLowerCase() === searchQuery.toLowerCase()
-                                ? 700
-                                : 'inherit',
-                          }}
-                        >
-                          {part}
-                        </span>
-                      ))}
+                      {health.label}
                     </Typography>
                   </Box>
                 </MenuItem>
