@@ -10,7 +10,7 @@ supported.
 Please report vulnerabilities privately — do not open a public issue.
 
 - **Preferred:** use GitHub's private vulnerability reporting:
-  <https://github.com/jlab-sensing/ENTS-tock/security/advisories/new>
+  <https://github.com/jlab-sensing/ENTS-backend/security/advisories/new>
 - **Alternatively:** email the maintainer at ents-group@ucsc.edu
 
 Include a description of the issue, the affected version or commit, and steps
