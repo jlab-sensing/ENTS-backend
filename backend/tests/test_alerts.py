@@ -373,6 +373,13 @@ def test_connects_to_the_address_that_was_checked(monkeypatch, scheme, port):
     assert connected == [("8.8.8.8", port)]
 
 
+def test_certificate_is_checked_without_a_trailing_dot():
+    adapter = alerts.PinnedHostAdapter("example.com.")
+    kwargs = adapter.poolmanager.connection_pool_kw
+    assert kwargs["assert_hostname"] == "example.com"
+    assert kwargs["server_hostname"] == "example.com"
+
+
 def test_request_keeps_the_host_and_path(monkeypatch):
     received = []
 

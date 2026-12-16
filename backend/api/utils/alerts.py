@@ -26,7 +26,8 @@ class PinnedHostAdapter(HTTPAdapter):
     """Checks the certificate for a host when the URL has its IP address"""
 
     def __init__(self, host):
-        self.host = host
+        # certificates do not have the trailing dot a host can end with
+        self.host = host.rstrip(".")
         super().__init__()
 
     def init_poolmanager(self, *args, **kwargs):
