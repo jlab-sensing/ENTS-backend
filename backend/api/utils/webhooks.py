@@ -1,8 +1,9 @@
 """Send cell webhooks after a measurement is saved
 
-Each enabled webhook for the cell gets a POST with the same payload as the
-measurement_received socketio event. Requests are sent in a background task so
-a slow or broken webhook never slows down or fails the upload.
+Each enabled webhook for the cell gets one POST per upload. The body lists
+every measurement saved for the cell in that upload, each with the same payload
+as the measurement_received socketio event. Requests are sent in a background
+task so a slow or broken webhook never slows down or fails the upload.
 """
 
 import hashlib
@@ -118,8 +119,12 @@ def run_in_background(func, *args) -> None:
         threading.Thread(target=func, args=args, daemon=True).start()
 
 
-def send_measurement_webhooks(cell_id, measurement_data: dict) -> None:
-    """Queue webhooks for a cell after a measurement is saved
+def send_measurement_webhooks(cell_id, measurements: list) -> None:
+    """Queue webhooks for a cell after an upload is saved
+
+    Args:
+        cell_id: Cell the measurements belong to
+        measurements: measurement_received payloads saved in this upload
 
     Never raises, so the upload response is not affected.
     """
@@ -128,7 +133,8 @@ def send_measurement_webhooks(cell_id, measurement_data: dict) -> None:
         webhooks = Webhook.get_enabled_by_cell(cell_id)
         if not webhooks:
             return
-        body = json.dumps(measurement_data, default=str).encode()
+        payload = {"cellId": cell_id, "measurements": measurements}
+        body = json.dumps(payload, default=str).encode()
         targets = [(w.url, sign_payload(w.secret, body)) for w in webhooks]
         run_in_background(post_webhooks, targets, body, "measurement_received")
     except Exception as e:

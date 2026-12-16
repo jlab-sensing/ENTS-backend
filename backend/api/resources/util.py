@@ -65,6 +65,19 @@ def process_generic_measurement_json(meas: dict) -> Response:
         Flask response with status code and protobuf encoded response.
     """
 
+    # cell id -> measurements saved in this upload, sent as one webhook POST
+    saved = {}
+    try:
+        return _save_generic_measurements(meas, saved)
+    finally:
+        # also runs on an early 400, so values already saved are still sent
+        for cell_id, measurements in saved.items():
+            send_measurement_webhooks(cell_id, measurements)
+
+
+def _save_generic_measurements(meas: list, saved: dict) -> Response:
+    """Save each measurement and collect what was saved per cell in saved"""
+
     for m in meas:
         if "unsignedInt" in m:
             value = m["unsignedInt"]
@@ -125,7 +138,7 @@ def process_generic_measurement_json(meas: dict) -> Response:
                 except Exception as e:
                     print(f"[socketio] error emitting measurement: {e}")
 
-                send_measurement_webhooks(cell_id, measurement_data)
+                saved.setdefault(cell_id, []).append(measurement_data)
 
     resp = Response()
     resp.status_code = 200
@@ -363,6 +376,6 @@ def process_measurement_dict(meas: dict):
 
             # unknown sensor types save nothing, so there is nothing to send
             if obj_list:
-                send_measurement_webhooks(cell_id, measurement_data)
+                send_measurement_webhooks(cell_id, [measurement_data])
 
     return resp

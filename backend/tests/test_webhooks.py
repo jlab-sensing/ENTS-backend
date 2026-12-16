@@ -261,14 +261,25 @@ def test_upload_sends_signed_webhook(init_database):
     body = kwargs["data"]
     payload = json.loads(body)
     assert payload["cellId"] == cell.id
-    assert payload["data"] == {"voltage": 3.3, "current": 0.5}
+    assert len(payload["measurements"]) == 1
+    assert payload["measurements"][0]["data"] == {"voltage": 3.3, "current": 0.5}
     assert kwargs["headers"]["X-ENTS-Event"] == "measurement_received"
 
     expected = hmac.new(active.secret.encode(), body, hashlib.sha256).hexdigest()
     assert kwargs["headers"]["X-ENTS-Signature"] == f"sha256={expected}"
 
 
-def test_generic_upload_sends_webhook(init_database):
+def generic_value(cell_id, name, value):
+    return {
+        "type": "sen0308",
+        "name": name,
+        "unit": "%",
+        "decimal": value,
+        "meta": {"loggerId": 1, "cellId": cell_id, "ts": 1700000000},
+    }
+
+
+def test_generic_upload_sends_one_webhook_per_upload(init_database):
     owner = make_user("hook-generic@example.com")
     cell = make_cell("hook_cell_generic", owner)
     Webhook(cell_id=cell.id, url="https://example.com/generic").save()
@@ -276,13 +287,9 @@ def test_generic_upload_sends_webhook(init_database):
     from api.resources.util import process_generic_measurement_json
 
     meas = [
-        {
-            "type": "sen0308",
-            "name": "humidity",
-            "unit": "%",
-            "decimal": 41.5,
-            "meta": {"loggerId": 1, "cellId": cell.id, "ts": 1700000000},
-        }
+        generic_value(cell.id, "humidity", 41.5),
+        generic_value(cell.id, "temperature", 20.1),
+        generic_value(cell.id, "pressure", 101.3),
     ]
 
     with patch("api.resources.util.Sensor.add_data") as add_data:
@@ -293,7 +300,69 @@ def test_generic_upload_sends_webhook(init_database):
     assert resp.status_code == 200
     post.assert_called_once()
     payload = json.loads(post.call_args.kwargs["data"])
-    assert payload["data"] == {"humidity": 41.5}
+    assert payload["cellId"] == cell.id
+    assert [m["data"] for m in payload["measurements"]] == [
+        {"humidity": 41.5},
+        {"temperature": 20.1},
+        {"pressure": 101.3},
+    ]
+
+
+def test_generic_upload_with_two_cells_sends_one_post_each(init_database):
+    owner = make_user("hook-two-cells@example.com")
+    cell_a = make_cell("hook_cell_a", owner)
+    cell_b = make_cell("hook_cell_b", owner)
+    Webhook(cell_id=cell_a.id, url="https://example.com/a").save()
+    Webhook(cell_id=cell_b.id, url="https://example.com/b").save()
+
+    from api.resources.util import process_generic_measurement_json
+
+    meas = [
+        generic_value(cell_a.id, "humidity", 1),
+        generic_value(cell_b.id, "humidity", 2),
+        generic_value(cell_a.id, "temperature", 3),
+    ]
+
+    with patch("api.resources.util.Sensor.add_data") as add_data:
+        add_data.return_value = MagicMock()
+        with sending() as post:
+            resp = process_generic_measurement_json(meas)
+
+    assert resp.status_code == 200
+    sent = {
+        c.args[0]: json.loads(c.kwargs["data"])["measurements"]
+        for c in post.call_args_list
+    }
+    assert len(post.call_args_list) == 2
+    assert [m["data"] for m in sent["https://example.com/a"]] == [
+        {"humidity": 1},
+        {"temperature": 3},
+    ]
+    assert [m["data"] for m in sent["https://example.com/b"]] == [{"humidity": 2}]
+
+
+def test_generic_upload_error_still_sends_saved_values(init_database):
+    owner = make_user("hook-generic-err@example.com")
+    cell = make_cell("hook_cell_generic_err", owner)
+    Webhook(cell_id=cell.id, url="https://example.com/err").save()
+
+    from api.resources.util import process_generic_measurement_json
+
+    meas = [
+        generic_value(cell.id, "humidity", 41.5),
+        generic_value(cell.id, "temperature", 20.1),
+    ]
+
+    with patch("api.resources.util.Sensor.add_data") as add_data:
+        # first value saves, second fails
+        add_data.side_effect = [MagicMock(), None]
+        with sending() as post:
+            resp = process_generic_measurement_json(meas)
+
+    assert resp.status_code == 400
+    post.assert_called_once()
+    payload = json.loads(post.call_args.kwargs["data"])
+    assert [m["data"] for m in payload["measurements"]] == [{"humidity": 41.5}]
 
 
 def test_broken_webhook_does_not_fail_upload(init_database):
@@ -329,7 +398,7 @@ def test_queue_error_is_swallowed(init_database):
         webhook_utils, "run_in_background", side_effect=RuntimeError("no loop")
     ):
         # must not raise
-        webhook_utils.send_measurement_webhooks(cell.id, {"cellId": cell.id})
+        webhook_utils.send_measurement_webhooks(cell.id, [{"cellId": cell.id}])
 
 
 def test_no_webhooks_means_nothing_queued(init_database):
@@ -337,7 +406,7 @@ def test_no_webhooks_means_nothing_queued(init_database):
     cell = make_cell("hook_cell_none", owner)
 
     with patch.object(webhook_utils, "run_in_background") as task:
-        webhook_utils.send_measurement_webhooks(cell.id, {"cellId": cell.id})
+        webhook_utils.send_measurement_webhooks(cell.id, [{"cellId": cell.id}])
 
     task.assert_not_called()
 
