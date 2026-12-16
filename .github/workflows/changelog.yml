@@ -1,0 +1,26 @@
+---
+name: Changelog
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  changelog-fragment:
+    # dependabot PRs and PRs labelled skip-changelog don't need a fragment
+    if: >-
+      !contains(github.event.pull_request.labels.*.name, 'skip-changelog') &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check for a changelog fragment
+        run: pipx run --spec towncrier==26.9.0 towncrier check --compare-with origin/${{ github.base_ref }}

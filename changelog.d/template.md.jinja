@@ -1,0 +1,9 @@
+{% for section in sections %}
+{% for category in definitions if category in sections[section] %}
+{% for text, values in sections[section][category].items() %}
+- {{ category }}: {{ text }}{% if values %} {{ values|join(', ') }}{% endif %}
+
+{% endfor %}
+{% endfor %}
+{% endfor %}
+{{ "\n" }}

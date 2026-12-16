@@ -29,7 +29,7 @@ Add any other context, screenshots, or output logs about the pull request here. 
 
 ## Task List
 
-- [ ] Updated the `CHANGELOG.md`
+- [ ] Added a changelog fragment in `changelog.d/`
 - [ ] Static code analysis passes
 - [ ] All environments can be built
 - [ ] All tests pass

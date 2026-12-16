@@ -2,10 +2,9 @@
 
 All notable changes to this project will be documented in this file.
 
-## Format Template
+## Adding an entry
 
-When adding a new entry, please use the following format:
-`- [YYYY-MM-DD] type: Description of the change [#PR_NUMBER](https://github.com/jlab-sensing/ENTS-backend/pull/PR_NUMBER)`
+Don't edit this file directly. Each PR adds a small file in `changelog.d/` named `<PR or issue number>.<type>.md` with a one line description, for example `changelog.d/912.chore.md`. Use `+<short-name>.<type>.md` if there is no number.
 
 `type` can be one of the following:
 
@@ -14,9 +13,17 @@ When adding a new entry, please use the following format:
 - `feat`: Adding new features.
 - `hotfix`: Fixing urgent breaks of functionality.
 
+Install towncrier with `pip install towncrier`. You can also run `towncrier create 912.chore.md --content "Description of the change"`.
+
+To compile the fragments into this file run `towncrier build --version YYYY-MM-DD`. It adds them under that heading and deletes the fragment files.
+
 ---
 
 ## Log
+
+<!-- towncrier release notes start -->
+
+### Earlier
 
 - [2026-12-13] fix: an invalid `resample` value on the data endpoints now returns 400 instead of 500 [#927](https://github.com/jlab-sensing/ENTS-backend/issues/927)
 - [2026-12-13] feat: add `/tools/protobuf` page and `POST /api/proto/decode` endpoint for decoding ENTS measurement protobuf payloads [#917](https://github.com/jlab-sensing/ENTS-backend/issues/917)
