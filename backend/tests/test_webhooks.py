@@ -246,7 +246,8 @@ def test_upload_sends_signed_webhook(init_database):
     with patch("api.models.power_data.PowerData.add_protobuf_power_data") as save:
         save.return_value = MagicMock()
         with sending() as post:
-            resp = process_measurement_dict(measurement)
+            with patch.object(webhook_utils.time, "time", return_value=1700000000):
+                resp = process_measurement_dict(measurement)
 
     assert resp.status_code == 200
     post.assert_called_once()
@@ -265,8 +266,31 @@ def test_upload_sends_signed_webhook(init_database):
     assert payload["measurements"][0]["data"] == {"voltage": 3.3, "current": 0.5}
     assert kwargs["headers"]["X-ENTS-Event"] == "measurement_received"
 
-    expected = hmac.new(active.secret.encode(), body, hashlib.sha256).hexdigest()
-    assert kwargs["headers"]["X-ENTS-Signature"] == f"sha256={expected}"
+    delivery_id = kwargs["headers"]["X-ENTS-Delivery"]
+    signed = f"1700000000.{delivery_id}.".encode() + body
+    expected = hmac.new(active.secret.encode(), signed, hashlib.sha256).hexdigest()
+    assert kwargs["headers"]["X-ENTS-Signature"] == f"t=1700000000,v1={expected}"
+
+
+def test_each_post_gets_its_own_delivery_id_and_send_time():
+    targets = [("https://example.com/a", "s1"), ("https://example.com/b", "s2")]
+    with patch.object(webhook_utils.socket, "getaddrinfo", public_dns):
+        with patch.object(webhook_utils.requests, "post") as post:
+            post.return_value = MagicMock(status_code=200)
+            with patch.object(webhook_utils.time, "time", side_effect=[100.5, 200.9]):
+                webhook_utils.post_webhooks(targets, b"{}", "e")
+
+    first, second = [c.kwargs["headers"] for c in post.call_args_list]
+    assert first["X-ENTS-Delivery"] != second["X-ENTS-Delivery"]
+    assert first["X-ENTS-Signature"].startswith("t=100,v1=")
+    assert second["X-ENTS-Signature"].startswith("t=200,v1=")
+
+
+def test_signature_changes_with_timestamp_and_delivery_id():
+    base = webhook_utils.sign_payload("secret", 100, "abc", b"{}")
+    assert base != webhook_utils.sign_payload("secret", 101, "abc", b"{}")
+    assert base != webhook_utils.sign_payload("secret", 100, "abd", b"{}")
+    assert base != webhook_utils.sign_payload("secret", 100, "abc", b"{ }")
 
 
 def generic_value(cell_id, name, value):

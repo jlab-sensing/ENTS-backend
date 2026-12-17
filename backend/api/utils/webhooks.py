@@ -13,6 +13,8 @@ import json
 import logging
 import socket
 import threading
+import time
+import uuid
 from urllib.parse import urlparse
 
 import gevent
@@ -29,6 +31,7 @@ WEBHOOK_TIMEOUT = 5
 WEBHOOK_DEADLINE = 10
 EVENT_HEADER = "X-ENTS-Event"
 SIGNATURE_HEADER = "X-ENTS-Signature"
+DELIVERY_HEADER = "X-ENTS-Delivery"
 
 
 def is_valid_webhook_url(url) -> bool:
@@ -66,20 +69,28 @@ def is_public_host(url: str) -> bool:
     return True
 
 
-def sign_payload(secret: str, body: bytes) -> str:
-    """HMAC-SHA256 of the body with the webhook secret"""
+def sign_payload(secret: str, timestamp: int, delivery_id: str, body: bytes) -> str:
+    """Signature header value: t=<timestamp>,v1=<hmac>
 
-    digest = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
-    return f"sha256={digest}"
+    The HMAC-SHA256 covers "<timestamp>.<delivery_id>.<body>" so receivers can
+    reject old or repeated requests, not only changed ones.
+    """
+
+    signed = f"{timestamp}.{delivery_id}.".encode() + body
+    digest = hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest()
+    return f"t={timestamp},v1={digest}"
 
 
 def post_webhooks(targets, body: bytes, event: str) -> None:
-    """POST the body to every (url, signature) target, logging failures"""
+    """POST the body to every (url, secret) target, logging failures"""
 
-    for url, signature in targets:
+    for url, secret in targets:
         if not is_public_host(url):
             logger.warning("webhook skipped, host is not public: %s", url)
             continue
+        # signed at send time, so the timestamp is when it actually left
+        delivery_id = uuid.uuid4().hex
+        signature = sign_payload(secret, int(time.time()), delivery_id, body)
         try:
             with gevent.Timeout(WEBHOOK_DEADLINE):
                 # stream=True so the response body is never downloaded
@@ -90,6 +101,7 @@ def post_webhooks(targets, body: bytes, event: str) -> None:
                         "Content-Type": "application/json",
                         EVENT_HEADER: event,
                         SIGNATURE_HEADER: signature,
+                        DELIVERY_HEADER: delivery_id,
                     },
                     timeout=WEBHOOK_TIMEOUT,
                     allow_redirects=False,
@@ -135,7 +147,7 @@ def send_measurement_webhooks(cell_id, measurements: list) -> None:
             return
         payload = {"cellId": cell_id, "measurements": measurements}
         body = json.dumps(payload, default=str).encode()
-        targets = [(w.url, sign_payload(w.secret, body)) for w in webhooks]
+        targets = [(w.url, w.secret) for w in webhooks]
         run_in_background(post_webhooks, targets, body, "measurement_received")
     except Exception as e:
         logger.error("error queueing webhooks for cell %s: %s", cell_id, e)
