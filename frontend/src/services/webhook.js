@@ -15,6 +15,10 @@ export const setCellWebhookEnabled = (axiosPrivate, cellId, webhookId, enabled) 
 export const deleteCellWebhook = (axiosPrivate, cellId, webhookId) =>
   axiosPrivate.delete(`${webhooksUrl(cellId)}/${webhookId}`).then((res) => res.data);
 
+// sends a signed POST right away, even when the webhook is off
+export const sendCellWebhookTest = (axiosPrivate, cellId, webhookId) =>
+  axiosPrivate.post(`${webhooksUrl(cellId)}/${webhookId}/test`).then((res) => res.data);
+
 export const useCellWebhooks = (axiosPrivate, cellId, enabled) =>
   useQuery({
     queryKey: ['cell webhooks', cellId],

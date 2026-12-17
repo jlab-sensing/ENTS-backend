@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import { useOutletContext } from 'react-router-dom';
+import { useMutation } from '@tanstack/react-query';
 import {
   Box,
   Button,
@@ -13,21 +14,35 @@ import {
   Typography,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
-import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import WebhookIcon from '@mui/icons-material/Webhook';
 import {
   createCellWebhook,
   deleteCellWebhook,
+  sendCellWebhookTest,
   setCellWebhookEnabled,
   useCellWebhookMutation,
   useCellWebhooks,
 } from '../../../services/webhook';
+import CopyButton from './CopyButton';
+import WebhookHelp from './WebhookHelp';
 
 const GREEN = '#588157';
 const GREEN_DARK = '#3a5a40';
 
 const errorMessage = (error) => error?.response?.data?.message || 'Something went wrong. Try again.';
+
+// catches a missing http(s):// before asking the server
+const isHttpUrl = (value) => {
+  try {
+    const parsed = new URL(value);
+    return ['http:', 'https:'].includes(parsed.protocol) && Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
+};
 
 const addedOn = (createdAt) =>
   createdAt ? ` · added ${new Date(createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : '';
@@ -36,9 +51,11 @@ function WebhooksModal({ cell }) {
   const axiosPrivate = useOutletContext()[10];
   const [isOpen, setOpen] = useState(false);
   const [url, setUrl] = useState('');
+  const [urlError, setUrlError] = useState('');
   // the secret is only returned on create, so it is kept until the modal closes
   const [created, setCreated] = useState(null);
-  const [copied, setCopied] = useState(false);
+  const [secretCopied, setSecretCopied] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
   const webhooks = useCellWebhooks(axiosPrivate, cell.id, isOpen);
@@ -47,38 +64,52 @@ function WebhooksModal({ cell }) {
     setCellWebhookEnabled(axiosPrivate, cell.id, id, enabled),
   );
   const removeWebhook = useCellWebhookMutation(cell.id, (id) => deleteCellWebhook(axiosPrivate, cell.id, id));
-  const actionError = toggleWebhook.error || removeWebhook.error;
+  // the last result stays in the mutation, so no extra state is needed
+  const testWebhook = useMutation({ mutationFn: (id) => sendCellWebhookTest(axiosPrivate, cell.id, id) });
+  const actionError = toggleWebhook.error || removeWebhook.error || testWebhook.error;
 
   const handleClose = () => {
     setOpen(false);
     setUrl('');
+    setUrlError('');
     setCreated(null);
-    setCopied(false);
+    setSecretCopied(false);
+    setConfirmClose(false);
     setConfirmDeleteId(null);
     addWebhook.reset();
     toggleWebhook.reset();
     removeWebhook.reset();
+    testWebhook.reset();
   };
+
+  // a secret that was never copied is lost on close, so ask first
+  const requestClose = () => (created && !secretCopied ? setConfirmClose(true) : handleClose());
 
   const handleAdd = (e) => {
     e.preventDefault();
+    if (!isHttpUrl(url.trim())) {
+      setUrlError('Enter a full URL that starts with https://');
+      return;
+    }
     addWebhook.mutate(url.trim(), {
       onSuccess: (webhook) => {
         setCreated(webhook);
-        setCopied(false);
+        setSecretCopied(false);
+        setConfirmClose(false);
         setUrl('');
       },
     });
   };
-
-  const handleCopy = () => navigator.clipboard.writeText(created.secret).then(() => setCopied(true));
 
   const handleDelete = (id) =>
     removeWebhook.mutate(id, {
       onSuccess: () => {
         setConfirmDeleteId(null);
         // the secret of a deleted webhook is no longer useful
-        if (created?.id === id) setCreated(null);
+        if (created?.id === id) {
+          setCreated(null);
+          setConfirmClose(false);
+        }
       },
     });
 
@@ -89,8 +120,8 @@ function WebhooksModal({ cell }) {
           key={webhook.id}
           sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 1, backgroundColor: '#fdecea' }}
         >
-          <Typography variant='body2' sx={{ flex: 1, color: '#b3261e' }}>
-            Delete this webhook?
+          <Typography variant='body2' sx={{ flex: 1, minWidth: 0, color: '#b3261e', overflowWrap: 'anywhere' }}>
+            Delete {webhook.url}?
           </Typography>
           <Button size='small' onClick={() => setConfirmDeleteId(null)} sx={{ color: '#666' }}>
             Cancel
@@ -108,6 +139,8 @@ function WebhooksModal({ cell }) {
       );
     }
     const isToggling = toggleWebhook.isLoading && toggleWebhook.variables.id === webhook.id;
+    const isTesting = testWebhook.isLoading && testWebhook.variables === webhook.id;
+    const testResult = testWebhook.variables === webhook.id ? testWebhook.data : undefined;
     return (
       <Box key={webhook.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 1 }}>
         <WebhookIcon sx={{ color: webhook.enabled ? GREEN : '#aaa' }} fontSize='small' />
@@ -122,11 +155,32 @@ function WebhooksModal({ cell }) {
               {webhook.url}
             </Typography>
           </Tooltip>
-          <Typography component='div' variant='caption' color='text.secondary'>
-            {webhook.enabled ? 'On' : 'Off'}
-            {addedOn(webhook.created_at)}
-          </Typography>
+          {testResult ? (
+            <Typography
+              component='div'
+              variant='caption'
+              role='status'
+              sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: testResult.ok ? '#2e7d32' : '#b3261e' }}
+            >
+              {testResult.ok ? <CheckCircleIcon sx={{ fontSize: 14 }} /> : <ErrorOutlineIcon sx={{ fontSize: 14 }} />}
+              {testResult.message}
+            </Typography>
+          ) : (
+            <Typography component='div' variant='caption' color='text.secondary'>
+              {webhook.enabled ? 'On' : 'Off'}
+              {addedOn(webhook.created_at)}
+            </Typography>
+          )}
         </Box>
+        <Button
+          size='small'
+          disabled={testWebhook.isLoading}
+          onClick={() => testWebhook.mutate(webhook.id)}
+          aria-label={`Send a test to ${webhook.url}`}
+          sx={{ color: GREEN_DARK, minWidth: 0, px: 1, textTransform: 'none', flexShrink: 0 }}
+        >
+          {isTesting ? 'Sending…' : 'Test'}
+        </Button>
         <Switch
           size='small'
           checked={webhook.enabled}
@@ -192,7 +246,7 @@ function WebhooksModal({ cell }) {
         Webhooks
       </Button>
 
-      <Modal open={isOpen} onClose={handleClose} aria-labelledby={`webhooks-title-${cell.id}`}>
+      <Modal open={isOpen} onClose={requestClose} aria-labelledby={`webhooks-title-${cell.id}`}>
         <Box
           sx={{
             position: 'absolute',
@@ -214,7 +268,7 @@ function WebhooksModal({ cell }) {
             <IconButton
               aria-label='close'
               size='small'
-              onClick={handleClose}
+              onClick={requestClose}
               sx={{ position: 'absolute', top: '0.75rem', right: '0.75rem', color: 'white' }}
             >
               <CloseIcon fontSize='small' />
@@ -239,6 +293,37 @@ function WebhooksModal({ cell }) {
               </Typography>
             ) : (
               <>
+                {confirmClose && (
+                  <Box
+                    role='alert'
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1,
+                      backgroundColor: '#fff4e5',
+                      border: '1px solid #f3d19e',
+                      borderRadius: '8px',
+                      px: 1.5,
+                      py: 1,
+                    }}
+                  >
+                    <Typography variant='body2' sx={{ flex: 1, color: '#7a4a00' }}>
+                      You haven&apos;t copied the secret. You can&apos;t see it again after closing.
+                    </Typography>
+                    <Button size='small' onClick={() => setConfirmClose(false)} sx={{ color: '#666', flexShrink: 0 }}>
+                      Keep open
+                    </Button>
+                    <Button
+                      size='small'
+                      variant='contained'
+                      onClick={handleClose}
+                      sx={{ backgroundColor: '#b26a00', '&:hover': { backgroundColor: '#8a5200' }, flexShrink: 0 }}
+                    >
+                      Close anyway
+                    </Button>
+                  </Box>
+                )}
+
                 {created && (
                   <Box sx={{ backgroundColor: '#eef5ea', border: '1px solid #c5dbbd', borderRadius: '8px', p: 1.5 }}>
                     <Typography component='div' variant='body2' sx={{ fontWeight: 600, color: GREEN_DARK }}>
@@ -266,15 +351,13 @@ function WebhooksModal({ cell }) {
                       >
                         {created.secret}
                       </Box>
-                      <Button
-                        variant='contained'
-                        size='small'
-                        startIcon={<ContentCopyIcon />}
-                        onClick={handleCopy}
-                        sx={{ backgroundColor: GREEN, '&:hover': { backgroundColor: GREEN_DARK }, flexShrink: 0 }}
-                      >
-                        {copied ? 'Copied' : 'Copy'}
-                      </Button>
+                      <CopyButton
+                        text={created.secret}
+                        onCopied={() => {
+                          setSecretCopied(true);
+                          setConfirmClose(false);
+                        }}
+                      />
                     </Box>
                   </Box>
                 )}
@@ -296,10 +379,13 @@ function WebhooksModal({ cell }) {
                     value={url}
                     onChange={(e) => {
                       setUrl(e.target.value);
+                      setUrlError('');
                       addWebhook.reset();
                     }}
-                    error={Boolean(addWebhook.error)}
-                    helperText={addWebhook.error ? errorMessage(addWebhook.error) : 'A public http or https URL'}
+                    error={Boolean(urlError || addWebhook.error)}
+                    helperText={
+                      urlError || (addWebhook.error ? errorMessage(addWebhook.error) : 'A public http or https URL')
+                    }
                     InputLabelProps={{ shrink: true }}
                     sx={{ '& .MuiOutlinedInput-root': { borderRadius: '8px' } }}
                   />
@@ -318,6 +404,8 @@ function WebhooksModal({ cell }) {
                     {addWebhook.isLoading ? 'Adding…' : 'Add'}
                   </Button>
                 </Box>
+
+                <WebhookHelp />
               </>
             )}
           </Box>

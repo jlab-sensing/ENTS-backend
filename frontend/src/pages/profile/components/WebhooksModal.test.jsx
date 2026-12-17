@@ -129,7 +129,8 @@ describe('WebhooksModal', () => {
     expect(screen.getByText('https://example.com/hook')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Delete https://example.com/hook' }));
-    expect(screen.getByText('Delete this webhook?')).toBeInTheDocument();
+    // the confirm names the url, so the right row is deleted
+    expect(screen.getByText('Delete https://example.com/hook?')).toBeInTheDocument();
     axiosPrivate.get.mockResolvedValue({ data: [] });
     await user.click(screen.getByRole('button', { name: 'Delete' }));
 
@@ -209,7 +210,98 @@ describe('WebhooksModal', () => {
     expect(await screen.findByText('abc123')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'close' }));
+    await user.click(screen.getByRole('button', { name: 'Close anyway' }));
     await user.click(screen.getByRole('button', { name: 'Webhooks' }));
     expect(screen.queryByText('abc123')).not.toBeInTheDocument();
+  });
+
+  it('warns before closing with a secret that was not copied', async () => {
+    axiosPrivate.post.mockResolvedValue({ data: { ...hook, id: 2, secret: 'abc123' } });
+    const user = await open();
+    vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    await screen.findByText('https://example.com/hook');
+
+    await user.type(screen.getByLabelText('Webhook URL'), 'https://example.com/2{Enter}');
+    expect(await screen.findByText('abc123')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'close' }));
+    expect(screen.getByRole('alert')).toHaveTextContent("You haven't copied the secret");
+    await user.click(screen.getByRole('button', { name: 'Keep open' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText('abc123')).toBeInTheDocument();
+
+    // copying removes the warning, then close works right away
+    await user.click(screen.getByRole('button', { name: 'close' }));
+    await user.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'close' }));
+    await waitFor(() => expect(screen.queryByText('abc123')).not.toBeInTheDocument());
+  });
+
+  it('checks the url format before sending it', async () => {
+    const user = await open();
+    await screen.findByText('https://example.com/hook');
+
+    await user.type(screen.getByLabelText('Webhook URL'), 'example.com/hook{Enter}');
+    expect(screen.getByText('Enter a full URL that starts with https://')).toBeInTheDocument();
+    expect(axiosPrivate.post).not.toHaveBeenCalled();
+
+    await user.clear(screen.getByLabelText('Webhook URL'));
+    await user.type(screen.getByLabelText('Webhook URL'), 'ftp://example.com{Enter}');
+    expect(screen.getByText('Enter a full URL that starts with https://')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Webhook URL'), 'x');
+    expect(screen.queryByText('Enter a full URL that starts with https://')).not.toBeInTheDocument();
+  });
+
+  it('sends a test and shows the result on the row', async () => {
+    axiosPrivate.post.mockResolvedValue({
+      data: { ok: true, status: 200, message: 'Delivered, your server answered 200' },
+    });
+    const user = await open();
+
+    await user.click(await screen.findByRole('button', { name: 'Send a test to https://example.com/hook' }));
+    await waitFor(() => expect(axiosPrivate.post).toHaveBeenCalledWith('/cell/7/webhooks/1/test'));
+    expect(await screen.findByRole('status')).toHaveTextContent('Delivered, your server answered 200');
+
+    axiosPrivate.post.mockResolvedValue({ data: { ok: false, status: 500, message: 'Your server answered 500' } });
+    await user.click(screen.getByRole('button', { name: 'Send a test to https://example.com/hook' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Your server answered 500'));
+  });
+
+  it('disables test while it is sending', async () => {
+    axiosPrivate.post.mockReturnValue(new Promise(() => {}));
+    const user = await open();
+
+    await user.click(await screen.findByRole('button', { name: 'Send a test to https://example.com/hook' }));
+    expect(await screen.findByText('Sending…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send a test to https://example.com/hook' })).toBeDisabled();
+  });
+
+  it('shows an error when a test request fails', async () => {
+    axiosPrivate.post.mockRejectedValue({ response: { data: { message: 'Webhook not found' } } });
+    const user = await open();
+
+    await user.click(await screen.findByRole('button', { name: 'Send a test to https://example.com/hook' }));
+    expect(await screen.findByText('Webhook not found')).toBeInTheDocument();
+  });
+
+  it('opens the help with the payload and a copyable check', async () => {
+    const user = await open();
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    await screen.findByText('https://example.com/hook');
+
+    const toggle = screen.getByRole('button', { name: 'How to receive webhooks' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/"measurements"/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('X-ENTS-Signature'));
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
+
+    await user.click(toggle);
+    await waitFor(() => expect(screen.queryByText(/"measurements"/)).not.toBeInTheDocument());
   });
 });
