@@ -1,9 +1,11 @@
+import json
+
 from flask_restful import Resource
 from flask import request
 from ..auth.auth import authenticate_apikey_or_jwt
 from ..models.cell import Cell as CellModel
 from ..models.webhook import Webhook as WebhookModel
-from ..utils.webhooks import is_public_host, is_valid_webhook_url
+from ..utils.webhooks import is_public_host, is_valid_webhook_url, send_webhook
 
 
 def get_owned_cell(user, cell_id):
@@ -22,6 +24,18 @@ def get_json_object():
     if json_data is None:
         return {}
     return json_data if isinstance(json_data, dict) else None
+
+
+def get_owned_webhook(user, cell_id, webhook_id):
+    """Return (webhook, None) if the user owns its cell, else (None, error)"""
+    cell, error = get_owned_cell(user, cell_id)
+    if error:
+        return None, error
+
+    webhook = WebhookModel.get(webhook_id)
+    if not webhook or webhook.cell_id != cell.id:
+        return None, ({"message": "Webhook not found"}, 404)
+    return webhook, None
 
 
 class CellWebhooks(Resource):
@@ -76,19 +90,9 @@ class CellWebhookDetail(Resource):
         "delete": [authenticate_apikey_or_jwt],
     }
 
-    def get_webhook(self, user, cell_id, webhook_id):
-        cell, error = get_owned_cell(user, cell_id)
-        if error:
-            return None, error
-
-        webhook = WebhookModel.get(webhook_id)
-        if not webhook or webhook.cell_id != cell.id:
-            return None, ({"message": "Webhook not found"}, 404)
-        return webhook, None
-
     def put(self, user, cell_id, webhook_id):
         """Update the url and/or enabled flag of a webhook"""
-        webhook, error = self.get_webhook(user, cell_id, webhook_id)
+        webhook, error = get_owned_webhook(user, cell_id, webhook_id)
         if error:
             return error
 
@@ -112,9 +116,35 @@ class CellWebhookDetail(Resource):
 
     def delete(self, user, cell_id, webhook_id):
         """Delete a webhook"""
-        webhook, error = self.get_webhook(user, cell_id, webhook_id)
+        webhook, error = get_owned_webhook(user, cell_id, webhook_id)
         if error:
             return error
 
         webhook.delete()
         return {"message": "Webhook deleted successfully"}
+
+
+class CellWebhookTest(Resource):
+    """Resource for sending a test POST to one webhook of a cell"""
+
+    method_decorators = {"post": [authenticate_apikey_or_jwt]}
+
+    def post(self, user, cell_id, webhook_id):
+        """Send an empty measurements list right away and report what happened
+
+        Works on a webhook that is off too, so it can be checked before use.
+        """
+        webhook, error = get_owned_webhook(user, cell_id, webhook_id)
+        if error:
+            return error
+
+        body = json.dumps({"cellId": webhook.cell_id, "measurements": []}).encode()
+        status, reason = send_webhook(webhook.url, webhook.secret, body, "test")
+        if reason:
+            message = f"Not delivered: {reason}"
+        elif status >= 400:
+            message = f"Your server answered {status}"
+        else:
+            message = f"Delivered, your server answered {status}"
+        ok = not reason and status < 400
+        return {"ok": ok, "status": status, "message": message}

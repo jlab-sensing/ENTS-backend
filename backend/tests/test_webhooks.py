@@ -578,3 +578,93 @@ def test_post_webhooks_works_in_a_plain_thread():
             t.join(5)
 
     post.assert_called_once()
+
+
+def make_test_webhook(email, cell_name, **kwargs):
+    owner = make_user(email)
+    cell = make_cell(cell_name, owner)
+    webhook = Webhook(
+        cell_id=cell.id, url="https://example.com/t", user_id=owner.id, **kwargs
+    )
+    webhook.save()
+    return owner, cell, webhook
+
+
+def test_send_test_webhook(init_database):
+    # works on a webhook that is off, so it can be checked before turning it on
+    owner, cell, webhook = make_test_webhook(
+        "hook-test@example.com", "hook_cell_test", enabled=False
+    )
+    url = f"/api/cell/{cell.id}/webhooks/{webhook.id}/test"
+
+    with sending() as post:
+        resp = init_database.post(url, headers=auth_header(owner))
+
+    assert resp.status_code == 200
+    assert resp.get_json() == {
+        "ok": True,
+        "status": 200,
+        "message": "Delivered, your server answered 200",
+    }
+    body = post.call_args.kwargs["data"]
+    assert json.loads(body) == {"cellId": cell.id, "measurements": []}
+    headers = post.call_args.kwargs["headers"]
+    assert headers["X-ENTS-Event"] == "test"
+    t, v1 = headers["X-ENTS-Signature"].split(",")
+    signed = f"{t[2:]}.{headers['X-ENTS-Delivery']}.".encode() + body
+    expected = hmac.new(webhook.secret.encode(), signed, hashlib.sha256).hexdigest()
+    assert v1 == f"v1={expected}"
+
+
+def test_send_test_webhook_reports_failures(init_database):
+    owner, cell, webhook = make_test_webhook("hook-testfail@example.com", "hook_tf")
+    url = f"/api/cell/{cell.id}/webhooks/{webhook.id}/test"
+    headers = auth_header(owner)
+    cases = [
+        ({"return_value": MagicMock(status_code=500)}, 500, "Your server answered 500"),
+        (
+            {"side_effect": requests.ConnectionError},
+            None,
+            "Not delivered: could not connect",
+        ),
+        ({"side_effect": requests.Timeout}, None, "Not delivered: no answer within 5s"),
+        (
+            {"side_effect": requests.RequestException},
+            None,
+            "Not delivered: the request failed",
+        ),
+        ({"side_effect": gevent.Timeout}, None, "Not delivered: no answer within 10s"),
+    ]
+    for post_kwargs, status, message in cases:
+        with sending(**post_kwargs):
+            resp = init_database.post(url, headers=headers)
+        assert resp.get_json() == {"ok": False, "status": status, "message": message}
+
+
+def test_send_test_webhook_skips_private_host(init_database):
+    owner, cell, webhook = make_test_webhook("hook-testpriv@example.com", "hook_tp")
+    private = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.5", 0))]
+
+    with patch.object(webhook_utils.socket, "getaddrinfo", return_value=private):
+        with patch.object(webhook_utils.requests, "post") as post:
+            resp = init_database.post(
+                f"/api/cell/{cell.id}/webhooks/{webhook.id}/test",
+                headers=auth_header(owner),
+            )
+
+    post.assert_not_called()
+    assert resp.get_json()["message"] == "Not delivered: the host is not public"
+
+
+def test_send_test_webhook_owner_only(init_database):
+    owner, cell, webhook = make_test_webhook("hook-testown@example.com", "hook_to")
+    other = make_user("hook-testother@example.com")
+    url = f"/api/cell/{cell.id}/webhooks/{webhook.id}/test"
+
+    with sending() as post:
+        assert init_database.post(url).status_code == 401
+        assert init_database.post(url, headers=auth_header(other)).status_code == 403
+        missing = f"/api/cell/{cell.id}/webhooks/{webhook.id + 1000}/test"
+        resp = init_database.post(missing, headers=auth_header(owner))
+        assert resp.status_code == 404
+    post.assert_not_called()

@@ -81,39 +81,57 @@ def sign_payload(secret: str, timestamp: int, delivery_id: str, body: bytes) -> 
     return f"t={timestamp},v1={digest}"
 
 
+def send_webhook(url: str, secret: str, body: bytes, event: str):
+    """POST the body to one webhook and log any failure
+
+    Returns (status code, None) if the receiver answered, else (None, reason).
+    """
+
+    if not is_public_host(url):
+        logger.warning("webhook skipped, host is not public: %s", url)
+        return None, "the host is not public"
+    # signed at send time, so the timestamp is when it actually left
+    delivery_id = uuid.uuid4().hex
+    signature = sign_payload(secret, int(time.time()), delivery_id, body)
+    try:
+        with gevent.Timeout(WEBHOOK_DEADLINE):
+            # stream=True so the response body is never downloaded
+            resp = requests.post(
+                url,
+                data=body,
+                headers={
+                    "Content-Type": "application/json",
+                    EVENT_HEADER: event,
+                    SIGNATURE_HEADER: signature,
+                    DELIVERY_HEADER: delivery_id,
+                },
+                timeout=WEBHOOK_TIMEOUT,
+                allow_redirects=False,
+                stream=True,
+            )
+            resp.close()
+    except gevent.Timeout:
+        logger.warning("webhook %s took longer than %ss", url, WEBHOOK_DEADLINE)
+        return None, f"no answer within {WEBHOOK_DEADLINE}s"
+    except requests.Timeout as e:
+        logger.warning("webhook %s failed: %s", url, e)
+        return None, f"no answer within {WEBHOOK_TIMEOUT}s"
+    except requests.ConnectionError as e:
+        logger.warning("webhook %s failed: %s", url, e)
+        return None, "could not connect"
+    except requests.RequestException as e:
+        logger.warning("webhook %s failed: %s", url, e)
+        return None, "the request failed"
+    if resp.status_code >= 400:
+        logger.warning("webhook %s returned %s", url, resp.status_code)
+    return resp.status_code, None
+
+
 def post_webhooks(targets, body: bytes, event: str) -> None:
-    """POST the body to every (url, secret) target, logging failures"""
+    """POST the body to every (url, secret) target"""
 
     for url, secret in targets:
-        if not is_public_host(url):
-            logger.warning("webhook skipped, host is not public: %s", url)
-            continue
-        # signed at send time, so the timestamp is when it actually left
-        delivery_id = uuid.uuid4().hex
-        signature = sign_payload(secret, int(time.time()), delivery_id, body)
-        try:
-            with gevent.Timeout(WEBHOOK_DEADLINE):
-                # stream=True so the response body is never downloaded
-                resp = requests.post(
-                    url,
-                    data=body,
-                    headers={
-                        "Content-Type": "application/json",
-                        EVENT_HEADER: event,
-                        SIGNATURE_HEADER: signature,
-                        DELIVERY_HEADER: delivery_id,
-                    },
-                    timeout=WEBHOOK_TIMEOUT,
-                    allow_redirects=False,
-                    stream=True,
-                )
-                resp.close()
-            if resp.status_code >= 400:
-                logger.warning("webhook %s returned %s", url, resp.status_code)
-        except gevent.Timeout:
-            logger.warning("webhook %s took longer than %ss", url, WEBHOOK_DEADLINE)
-        except requests.RequestException as e:
-            logger.warning("webhook %s failed: %s", url, e)
+        send_webhook(url, secret, body, event)
 
 
 def run_in_background(func, *args) -> None:
