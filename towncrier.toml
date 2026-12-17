@@ -1,0 +1,28 @@
+[tool.towncrier]
+directory = "changelog.d"
+filename = "CHANGELOG.md"
+start_string = "<!-- towncrier release notes start -->\n"
+template = "changelog.d/template.md.jinja"
+title_format = "### {version}"
+underlines = ["", "", ""]
+issue_format = "[#{issue}](https://github.com/jlab-sensing/ENTS-backend/issues/{issue})"
+
+[[tool.towncrier.type]]
+directory = "feat"
+name = "feat"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "fix"
+name = "fix"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "hotfix"
+name = "hotfix"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "chore"
+name = "chore"
+showcontent = true

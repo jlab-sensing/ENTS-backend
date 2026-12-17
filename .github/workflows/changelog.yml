@@ -1,0 +1,35 @@
+---
+name: Changelog
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  changelog-fragment:
+    # dependabot PRs and PRs labelled skip-changelog don't need a fragment
+    if: >-
+      !contains(github.event.pull_request.labels.*.name, 'skip-changelog') &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # towncrier check skips itself when CHANGELOG.md is edited, so also require a new fragment
+      - name: Require a new fragment
+        run: |
+          if git diff --name-only --diff-filter=A origin/${{ github.base_ref }}...HEAD -- 'changelog.d/*.md' | grep -q .; then
+            exit 0
+          fi
+          echo "::error::Add a fragment in changelog.d/ (see the top of CHANGELOG.md). Editing CHANGELOG.md is not enough."
+          exit 1
+
+      - name: Check for a changelog fragment
+        run: pipx run --spec towncrier==26.9.0 towncrier check --compare-with origin/${{ github.base_ref }}
