@@ -269,6 +269,31 @@ describe('WebhooksModal', () => {
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Your server answered 500'));
   });
 
+  it('says what to check when a test fails', async () => {
+    const user = await open();
+    const testButton = await screen.findByRole('button', { name: 'Send a test to https://example.com/hook' });
+    const cases = [
+      [405, 'Make sure the URL accepts POST requests.'],
+      [404, 'Check the path in the URL.'],
+      [401, 'Your server refused it. Check its login or signature check.'],
+      [403, 'Your server refused it. Check its login or signature check.'],
+      [502, 'Your server had an error. Check its logs.'],
+      [422, 'Check that your server accepts this JSON body.'],
+      [null, 'Check that your server is online and reachable from the internet.'],
+    ];
+    for (const [status, hint] of cases) {
+      axiosPrivate.post.mockResolvedValue({ data: { ok: false, status, message: `failed ${status}` } });
+      await user.click(testButton);
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(`failed ${status}`));
+      expect(screen.getByRole('status')).toHaveTextContent(hint);
+    }
+
+    // a test that worked needs no hint
+    axiosPrivate.post.mockResolvedValue({ data: { ok: true, status: 200, message: 'Delivered' } });
+    await user.click(testButton);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/^Delivered$/));
+  });
+
   it('disables test while it is sending', async () => {
     axiosPrivate.post.mockReturnValue(new Promise(() => {}));
     const user = await open();

@@ -44,6 +44,16 @@ const isHttpUrl = (value) => {
   }
 };
 
+// a next step for the common ways a test fails
+const testHint = (status) => {
+  if (status === null) return 'Check that your server is online and reachable from the internet.';
+  if (status === 404) return 'Check the path in the URL.';
+  if (status === 405) return 'Make sure the URL accepts POST requests.';
+  if (status === 401 || status === 403) return 'Your server refused it. Check its login or signature check.';
+  if (status >= 500) return 'Your server had an error. Check its logs.';
+  return 'Check that your server accepts this JSON body.';
+};
+
 const addedOn = (createdAt) =>
   createdAt ? ` · added ${new Date(createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : '';
 
@@ -142,9 +152,13 @@ function WebhooksModal({ cell }) {
     const isTesting = testWebhook.isLoading && testWebhook.variables === webhook.id;
     const testResult = testWebhook.variables === webhook.id ? testWebhook.data : undefined;
     return (
-      <Box key={webhook.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 1 }}>
+      <Box
+        key={webhook.id}
+        sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, px: 1.5, py: 1 }}
+      >
         <WebhookIcon sx={{ color: webhook.enabled ? GREEN : '#aaa' }} fontSize='small' />
-        <Box sx={{ flex: 1, minWidth: 0 }}>
+        {/* on phones the text takes the whole line and the controls wrap below it */}
+        <Box sx={{ flex: { xs: '1 1 calc(100% - 32px)', sm: '1 1 0' }, minWidth: 0 }}>
           <Tooltip title={webhook.url} placement='top-start'>
             <Typography
               component='div'
@@ -156,15 +170,21 @@ function WebhooksModal({ cell }) {
             </Typography>
           </Tooltip>
           {testResult ? (
-            <Typography
-              component='div'
-              variant='caption'
-              role='status'
-              sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: testResult.ok ? '#2e7d32' : '#b3261e' }}
-            >
-              {testResult.ok ? <CheckCircleIcon sx={{ fontSize: 14 }} /> : <ErrorOutlineIcon sx={{ fontSize: 14 }} />}
-              {testResult.message}
-            </Typography>
+            <Box role='status'>
+              <Typography
+                component='div'
+                variant='caption'
+                sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: testResult.ok ? '#2e7d32' : '#b3261e' }}
+              >
+                {testResult.ok ? <CheckCircleIcon sx={{ fontSize: 14 }} /> : <ErrorOutlineIcon sx={{ fontSize: 14 }} />}
+                {testResult.message}
+              </Typography>
+              {!testResult.ok && (
+                <Typography component='div' variant='caption' color='text.secondary'>
+                  {testHint(testResult.status)}
+                </Typography>
+              )}
+            </Box>
           ) : (
             <Typography component='div' variant='caption' color='text.secondary'>
               {webhook.enabled ? 'On' : 'Off'}
@@ -172,29 +192,31 @@ function WebhooksModal({ cell }) {
             </Typography>
           )}
         </Box>
-        <Button
-          size='small'
-          disabled={testWebhook.isLoading}
-          onClick={() => testWebhook.mutate(webhook.id)}
-          aria-label={`Send a test to ${webhook.url}`}
-          sx={{ color: GREEN_DARK, minWidth: 0, px: 1, textTransform: 'none', flexShrink: 0 }}
-        >
-          {isTesting ? 'Sending…' : 'Test'}
-        </Button>
-        <Switch
-          size='small'
-          checked={webhook.enabled}
-          disabled={isToggling}
-          onChange={(e) => toggleWebhook.mutate({ id: webhook.id, enabled: e.target.checked })}
-          inputProps={{ 'aria-label': `Send uploads to ${webhook.url}` }}
-          sx={{
-            '& .MuiSwitch-switchBase.Mui-checked': { color: GREEN },
-            '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { backgroundColor: GREEN },
-          }}
-        />
-        <IconButton size='small' aria-label={`Delete ${webhook.url}`} onClick={() => setConfirmDeleteId(webhook.id)}>
-          <DeleteOutlineIcon fontSize='small' />
-        </IconButton>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 'auto' }}>
+          <Button
+            size='small'
+            disabled={testWebhook.isLoading}
+            onClick={() => testWebhook.mutate(webhook.id)}
+            aria-label={`Send a test to ${webhook.url}`}
+            sx={{ color: GREEN_DARK, minWidth: 0, px: 1, textTransform: 'none', flexShrink: 0 }}
+          >
+            {isTesting ? 'Sending…' : 'Test'}
+          </Button>
+          <Switch
+            size='small'
+            checked={webhook.enabled}
+            disabled={isToggling}
+            onChange={(e) => toggleWebhook.mutate({ id: webhook.id, enabled: e.target.checked })}
+            inputProps={{ 'aria-label': `Send uploads to ${webhook.url}` }}
+            sx={{
+              '& .MuiSwitch-switchBase.Mui-checked': { color: GREEN },
+              '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { backgroundColor: GREEN },
+            }}
+          />
+          <IconButton size='small' aria-label={`Delete ${webhook.url}`} onClick={() => setConfirmDeleteId(webhook.id)}>
+            <DeleteOutlineIcon fontSize='small' />
+          </IconButton>
+        </Box>
       </Box>
     );
   };
@@ -264,7 +286,9 @@ function WebhooksModal({ cell }) {
             overflow: 'hidden',
           }}
         >
-          <Box sx={{ backgroundColor: GREEN, padding: '1.5rem 2rem', position: 'relative' }}>
+          <Box
+            sx={{ backgroundColor: GREEN, padding: { xs: '1.25rem 1rem', sm: '1.5rem 2rem' }, position: 'relative' }}
+          >
             <IconButton
               aria-label='close'
               size='small'
@@ -286,7 +310,15 @@ function WebhooksModal({ cell }) {
             </Typography>
           </Box>
 
-          <Box sx={{ padding: '1.5rem 2rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box
+            sx={{
+              padding: { xs: '1.25rem 1rem', sm: '1.5rem 2rem' },
+              overflowY: 'auto',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 2,
+            }}
+          >
             {webhooks.error ? (
               <Typography variant='body2' color='error'>
                 {errorMessage(webhooks.error)}
