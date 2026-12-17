@@ -1,10 +1,16 @@
+import pytest
+
 from api.models.user import User
 from .test_apikey_auth import make_jwt_header
 
 
-def make_user(email="user-data@x.com", api_key="user-data-key"):
-    user = User(first_name="Ada", last_name="Lovelace", email=email, password="pw")
-    user.api_key = api_key
+@pytest.fixture(scope="module")
+def user(init_database):
+    """A user with a known API key, created once for this module."""
+    user = User(
+        first_name="Ada", last_name="Lovelace", email="user-data@x.com", password="pw"
+    )
+    user.api_key = "user-data-key"
     user.save()
     return user
 
@@ -40,14 +46,12 @@ def test_get_user_rejects_invalid_token(init_database):
     assert resp.status_code == 403
 
 
-def test_get_user_returns_only_public_fields(init_database):
+def test_get_user_returns_only_public_fields(init_database, user):
     """
     GIVEN a user with an API key
     WHEN they request their own data
     THEN check only the email and names are returned
     """
-    make_user()
-
     resp = init_database.get("/api/user", headers={"X-API-Key": "user-data-key"})
 
     assert resp.status_code == 200
@@ -58,21 +62,21 @@ def test_get_user_returns_only_public_fields(init_database):
     }
 
 
-def test_get_user_works_with_jwt(init_database):
+def test_get_user_works_with_jwt(init_database, user):
     """
     GIVEN a user and a valid JWT
     WHEN they request their own data
     THEN check the same data is returned
     """
-    user = User.query.filter_by(email="user-data@x.com").one()
+    saved = User.query.filter_by(api_key="user-data-key").one()
 
-    resp = init_database.get("/api/user", headers=make_jwt_header(user))
+    resp = init_database.get("/api/user", headers=make_jwt_header(saved))
 
     assert resp.status_code == 200
     assert resp.get_json()["email"] == "user-data@x.com"
 
 
-def test_put_user_updates_names_only(init_database):
+def test_put_user_updates_names_only(init_database, user):
     """
     GIVEN a user
     WHEN they send new names and a different email
@@ -86,12 +90,12 @@ def test_put_user_updates_names_only(init_database):
 
     assert resp.status_code == 200
     assert resp.get_json()["first_name"] == "Grace"
-    user = User.query.filter_by(api_key="user-data-key").one()
-    assert (user.first_name, user.last_name) == ("Grace", "Hopper")
-    assert user.email == "user-data@x.com"
+    saved = User.query.filter_by(api_key="user-data-key").one()
+    assert (saved.first_name, saved.last_name) == ("Grace", "Hopper")
+    assert saved.email == "user-data@x.com"
 
 
-def test_put_user_without_body_returns_400(init_database):
+def test_put_user_without_body_returns_400(init_database, user):
     """
     GIVEN a user
     WHEN they send an empty JSON body
