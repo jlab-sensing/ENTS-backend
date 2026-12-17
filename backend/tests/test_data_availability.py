@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from api.models.power_data import PowerData
 from api.models.teros_data import TEROSData
 from api.models.sensor import Sensor
@@ -70,6 +70,8 @@ def test_data_availability_all_sources(test_client, init_database):
     assert data["has_recent_data"] is True
     assert data["latest_timestamp"] is not None
     assert data["earliest_timestamp"] is not None
+    assert datetime.fromisoformat(data["latest_timestamp"]).tzinfo == timezone.utc
+    assert datetime.fromisoformat(data["earliest_timestamp"]).tzinfo == timezone.utc
     assert data["message"] == "success"
 
 
