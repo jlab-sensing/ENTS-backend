@@ -60,4 +60,41 @@ describe('AddLoggerModal LoRaWAN fields', () => {
     await waitFor(() => expect(axiosPrivate.post).toHaveBeenCalledTimes(1));
     expect(axiosPrivate.post.mock.calls[0][1]).not.toHaveProperty('dev_eui');
   });
+
+  const addEntsLogger = async (devEui) => {
+    const user = userEvent.setup();
+    fireEvent.change(screen.getByLabelText(/Logger Name/i), { target: { value: 'my-logger' } });
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    fireEvent.click(within(screen.getByRole('listbox')).getByText('EnTS'));
+    if (devEui) {
+      await user.type(screen.getByPlaceholderText('e.g., 0080E1150546D093'), devEui);
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Add Logger' }));
+  };
+
+  it('warns when the logger was created but not registered on TTN', async () => {
+    axiosPrivate.post.mockResolvedValue({ data: { logger_id: 7, ttn_registered: false } });
+    await addEntsLogger('0080E1150546D093');
+
+    expect(await screen.findByText('Logger Not Registered on TTN')).toBeInTheDocument();
+    expect(screen.getByText(/dirtviz-7/)).toBeInTheDocument();
+    expect(screen.queryByText('Logger Created Successfully!')).not.toBeInTheDocument();
+  });
+
+  it('shows success when the logger was registered on TTN', async () => {
+    axiosPrivate.post.mockResolvedValue({ data: { logger_id: 7, ttn_registered: true } });
+    await addEntsLogger('0080E1150546D093');
+
+    expect(await screen.findByText('Logger Created Successfully!')).toBeInTheDocument();
+    expect(screen.queryByText('Logger Not Registered on TTN')).not.toBeInTheDocument();
+  });
+
+  it('does not warn when the user chose to skip LoRaWAN', async () => {
+    axiosPrivate.post.mockResolvedValue({ data: { logger_id: 7, ttn_registered: false } });
+    await addEntsLogger();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(await screen.findByText('Logger Created Successfully!')).toBeInTheDocument();
+    expect(screen.queryByText('Logger Not Registered on TTN')).not.toBeInTheDocument();
+  });
 });

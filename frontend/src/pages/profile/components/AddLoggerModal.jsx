@@ -112,6 +112,9 @@ function AddLoggerModal() {
   const devEuiInvalid = devEuiTyped && !isValidEui64(cleanDevEui);
   const nameInvalid = nameTouched && !name.trim();
 
+  // Without a Device EUI the user already chose to skip TTN
+  const ttnSkipped = Boolean(response?.devEui) && response.ttn_registered === false;
+
   const submitLogger = ({ submitDevEui }) => {
     addLogger(name, type, submitDevEui, description, user.email, axiosPrivate)
       .then((res) => {
@@ -461,7 +464,7 @@ function AddLoggerModal() {
                 {/* Success Header */}
                 <Box
                   sx={{
-                    backgroundColor: '#2e7d32',
+                    backgroundColor: ttnSkipped ? '#b45309' : '#2e7d32',
                     padding: '1.5rem 2rem',
                     position: 'relative',
                     mb: 0,
@@ -476,7 +479,7 @@ function AddLoggerModal() {
                       fontSize: '1.5rem',
                     }}
                   >
-                    Logger Created Successfully!
+                    {ttnSkipped ? 'Logger Not Registered on TTN' : 'Logger Created Successfully!'}
                   </Typography>
                   <Typography
                     variant='body2'
@@ -485,12 +488,19 @@ function AddLoggerModal() {
                       mt: 0.5,
                     }}
                   >
-                    Your environmental sensor logger has been configured
+                    {ttnSkipped
+                      ? 'The logger was added here, but not on The Things Network'
+                      : 'Your environmental sensor logger has been configured'}
                   </Typography>
                 </Box>
 
                 {/* Success Content */}
                 <Box sx={{ padding: '2rem' }}>
+                  {ttnSkipped && (
+                    <Typography variant='body1' sx={{ mb: 3, color: '#666', lineHeight: 1.6 }}>
+                      {`This server is missing valid TTN settings, so the logger cannot send data over LoRaWAN yet. Ask an administrator to register it on The Things Network with the device ID dirtviz-${response.logger_id}.`}
+                    </Typography>
+                  )}
                   <Box
                     sx={{
                       backgroundColor: '#f8f9fa',
