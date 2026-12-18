@@ -20,6 +20,7 @@ When adding a new entry, please use the following format:
 
 - [2026-12-13] fix: an invalid `resample` value on the data endpoints now returns 400 instead of 500 [#927](https://github.com/jlab-sensing/ENTS-backend/issues/927)
 - [2026-12-13] feat: add `/tools/protobuf` page and `POST /api/proto/decode` endpoint for decoding ENTS measurement protobuf payloads [#917](https://github.com/jlab-sensing/ENTS-backend/issues/917)
+- [2026-12-12] fix: an upload with a missing or non number field returns 400 and saves nothing, instead of saving part of the measurement and returning 500 [#925](https://github.com/jlab-sensing/ENTS-backend/issues/925)
 - [2026-12-11] feat: add JSON text input mode for cell metadata [#893](https://github.com/jlab-sensing/ENTS-backend/issues/893)
 - [2026-12-11] fix: dev compose waits for postgres to be healthy before running migrations, and for migrations to finish before starting the backend [#919](https://github.com/jlab-sensing/ENTS-backend/issues/919)
 - [2026-12-11] fix: fallback to generic POWER_VOLTAGE and POWER_CURRENT sensor rows for derived power equations when legacy power_data lacks timestamps [#877](https://github.com/jlab-sensing/ENTS-backend/pull/877)

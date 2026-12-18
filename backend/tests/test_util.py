@@ -1,5 +1,7 @@
 import logging
 
+import pytest
+
 from api.resources.util import (
     MAX_LOGGED_PAYLOAD_BYTES,
     log_upload_payload,
@@ -331,3 +333,106 @@ def test_log_upload_payload_truncates_large_payloads(caplog):
     message = _upload_records(caplog)[-1]
     assert f"({MAX_LOGGED_PAYLOAD_BYTES + 10} bytes total)" in message
     assert message.count("01") < (MAX_LOGGED_PAYLOAD_BYTES + 10)
+
+
+def _partial_cell(name):
+    cell = Cell(name, "", 1, 1, False, None)
+    cell.save()
+    return cell
+
+
+def _meas(cell, meas_type, data):
+    return {"type": meas_type, "cellId": cell.id, "ts": 1705176162, "data": data}
+
+
+@pytest.mark.parametrize(
+    "meas_type,data,bad",
+    [
+        ("phytos31", {"voltage": 1.5}, "data.leafWetness"),
+        ("bme280", {"pressure": 1000, "temperature": 20}, "data.humidity"),
+        ("phytos31", {"voltage": 1.5, "leafWetness": None}, "data.leafWetness"),
+        ("phytos31", {"voltage": 1.5, "leafWetness": "2"}, "data.leafWetness"),
+        ("phytos31", {"voltage": True, "leafWetness": 2.0}, "data.voltage"),
+        ("sen0308", [1.5, 20.0], "data"),
+    ],
+)
+def test_measurement_with_bad_field_saves_nothing(
+    init_database, clear_data, request, meas_type, data, bad
+):
+    """A missing or non number field is a 400 and nothing is saved (#925)"""
+    cell = _partial_cell(request.node.name)
+
+    resp = process_measurement_dict(_meas(cell, meas_type, data))
+
+    assert resp.status_code == 400
+    assert bad in resp.get_data(as_text=True)
+    assert Sensor.query.count() == 0
+    assert Data.query.count() == 0
+
+
+def test_measurement_missing_meta_saves_nothing(init_database, clear_data):
+    """cellId, ts and loggerId for power are checked too"""
+    cell = _partial_cell("test_cell_bad_meta")
+
+    no_ts = _meas(cell, "phytos31", {"voltage": 1.5, "leafWetness": 2.0})
+    del no_ts["ts"]
+    for ts in (None, 1e20, float("nan")):
+        no_ts["ts"] = ts
+        resp = process_measurement_dict(no_ts)
+        assert resp.status_code == 400
+        assert "invalid ts" in resp.get_data(as_text=True)
+
+    no_cell = _meas(cell, "phytos31", {"voltage": 1.5, "leafWetness": 2.0})
+    no_cell["cellId"] = "1"
+    resp = process_measurement_dict(no_cell)
+    assert resp.status_code == 400
+    assert "invalid cellId" in resp.get_data(as_text=True)
+
+    power = _meas(cell, "power", {"voltage": 3.3, "current": 0.5})
+    resp = process_measurement_dict(power)
+    assert resp.status_code == 400
+    assert "loggerId" in resp.get_data(as_text=True)
+
+    for meas in ({"cellId": cell.id, "ts": 1705176162, "data": {}}, ["power"]):
+        resp = process_measurement_dict(meas)
+        assert resp.status_code == 400
+        assert "type" in resp.get_data(as_text=True)
+
+    assert Sensor.query.count() == 0
+    assert Data.query.count() == 0
+
+
+def test_complete_measurement_still_saves(init_database, clear_data):
+    cell = _partial_cell("test_cell_complete")
+
+    resp = process_measurement_dict(
+        _meas(cell, "phytos31", {"voltage": 1.5, "leafWetness": 2})
+    )
+
+    assert resp.status_code == 200
+    assert Sensor.query.count() == 2
+    assert Data.query.count() == 2
+
+
+def test_unknown_measurement_type_is_unchanged(init_database, clear_data):
+    """Unknown types save nothing and still get a 200, as before"""
+    resp = process_measurement_dict({"type": "not_a_sensor"})
+
+    assert resp.status_code == 200
+    assert Sensor.query.count() == 0
+
+
+def test_sensor_json_endpoint_rejects_missing_field(init_database, clear_data):
+    cell = _partial_cell("test_cell_json_missing")
+
+    resp = init_database.post(
+        "/api/sensor_json/", json=_meas(cell, "phytos31", {"voltage": 1.5})
+    )
+    assert resp.status_code == 400
+
+    resp = init_database.post(
+        "/api/sensor_json/", data="null", content_type="application/json"
+    )
+    assert resp.status_code == 400
+
+    assert Data.query.count() == 0
