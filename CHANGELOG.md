@@ -18,6 +18,7 @@ When adding a new entry, please use the following format:
 
 ## Log
 
+- [2026-12-18] fix: show a warning instead of the success message when a new logger is not registered on The Things Network [#941](https://github.com/jlab-sensing/ENTS-backend/issues/941)
 - [2026-12-13] fix: an invalid `resample` value on the data endpoints now returns 400 instead of 500 [#927](https://github.com/jlab-sensing/ENTS-backend/issues/927)
 - [2026-12-13] feat: add `/tools/protobuf` page and `POST /api/proto/decode` endpoint for decoding ENTS measurement protobuf payloads [#917](https://github.com/jlab-sensing/ENTS-backend/issues/917)
 - [2026-12-11] feat: add JSON text input mode for cell metadata [#893](https://github.com/jlab-sensing/ENTS-backend/issues/893)
