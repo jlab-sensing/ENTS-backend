@@ -18,12 +18,17 @@ When adding a new entry, please use the following format:
 
 ## Log
 
+- [2026-12-13] fix: an invalid `resample` value on the data endpoints now returns 400 instead of 500 [#927](https://github.com/jlab-sensing/ENTS-backend/issues/927)
+- [2026-12-13] feat: add `/tools/protobuf` page and `POST /api/proto/decode` endpoint for decoding ENTS measurement protobuf payloads [#917](https://github.com/jlab-sensing/ENTS-backend/issues/917)
 - [2026-12-12] fix: an upload with a missing or non number field returns 400 and saves nothing, instead of saving part of the measurement and returning 500 [#925](https://github.com/jlab-sensing/ENTS-backend/issues/925)
+- [2026-12-11] feat: add JSON text input mode for cell metadata [#893](https://github.com/jlab-sensing/ENTS-backend/issues/893)
 - [2026-12-11] fix: dev compose waits for postgres to be healthy before running migrations, and for migrations to finish before starting the backend [#919](https://github.com/jlab-sensing/ENTS-backend/issues/919)
 - [2026-12-11] fix: fallback to generic POWER_VOLTAGE and POWER_CURRENT sensor rows for derived power equations when legacy power_data lacks timestamps [#877](https://github.com/jlab-sensing/ENTS-backend/pull/877)
 - [2026-12-10] chore: backend tests drop their tables after each test module, and the outdated FIXMEs in `conftest.py` are removed [#722](https://github.com/jlab-sensing/ENTS-backend/issues/722)
 - [2026-12-10] fix: the landing page statistics load on large databases, using PostgreSQL's row estimate for big data tables instead of an exact count [#911](https://github.com/jlab-sensing/ENTS-backend/issues/911)
+- [2026-12-10] feat: add a dashboard button that moves the date range up to now, to fetch the latest data [#208](https://github.com/jlab-sensing/ENTS-backend/issues/208)
 - [2026-12-09] feat: add API key copy button [#889](https://github.com/jlab-sensing/ENTS-backend/issues/889)
+- [2026-12-05] fix: `POST /api/cell/` now requires authentication and sets the cell owner from the authenticated user instead of the `userEmail` in the request body [#721](https://github.com/jlab-sensing/ENTS-backend/issues/721)
 - [2026-12-05] fix: sensor uploads that cannot be decoded now return 400 with an error message instead of 500 [#498](https://github.com/jlab-sensing/ENTS-backend/issues/498)
 - [2026-12-05] feat: log the raw hex payload and decoded measurement of every sensor upload to help debug upload errors [#603](https://github.com/jlab-sensing/ENTS-backend/issues/603)
 - [2026-12-04] fix: CSV export includes data for every selected cell sharing a sensor type, instead of only the first [#842](https://github.com/jlab-sensing/ENTS-backend/issues/842)
@@ -31,6 +36,7 @@ When adding a new entry, please use the following format:
 - [2026-11-30] fix: hidden legend labels now stay hidden when entering and leaving the fullscreen chart [#415](https://github.com/jlab-sensing/ENTS-backend/issues/415)
 - [2026-11-23] feat: add `GET /api/cell/<cell_id>/statistics` returning count, min, max, mean, median, std and latest value for each measurement of a cell [#874](https://github.com/jlab-sensing/ENTS-backend/issues/874)
 - [2026-10-30] feat: add platform statistics section to landing page [#855](https://github.com/jlab-sensing/ENTS-backend/pull/855)
+- [2026-11-11] fix: dashboard zoom tool selects a rectangle on both axes, and zoom in/out anchor on the most recent data point [#848](https://github.com/jlab-sensing/ENTS-backend/issues/848)
 - [2026-11-09] feat: remove Join EUI and App Key from logger creation; read TTN_JOIN_EUI/TTN_APP_KEY from .env [#851](https://github.com/jlab-sensing/ENTS-backend/issues/851)
 - [2026-11-05] fix: dashboard Export to CSV button no longer shows DOWNLOADING before it is pressed, is greyed out when the selected cells have no data, and turns green while a download is in progress [#849](https://github.com/jlab-sensing/ENTS-backend/issues/849)
 - [2026-11-03] fix: logger name field is no longer marked as an error when the Add Logger modal opens [#850](https://github.com/jlab-sensing/ENTS-backend/issues/850)

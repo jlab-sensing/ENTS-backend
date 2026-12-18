@@ -150,6 +150,8 @@ print(parse_sensor_measurement(bytes.fromhex("<payload hex>")))
 
 Uploads from `SensorVersion: 2` (and TTN `f_port` 2) use `parse_sensor_measurement`. Older uploads use `ents.proto.decode_measurement(data, raw=False)`.
 
+You can also decode logged hex or TTN base64 payloads directly in the web UI at `/tools/protobuf` (backed by `POST /api/proto/decode`).
+
 ### Migrate Database
 
 Alembic is used to manage database migrations. Alembic is a python package and acts as a complement to sqlalchemy which is used to query the database. The following will upgrade the database to the most recent version and should be done any time the database schema changes.

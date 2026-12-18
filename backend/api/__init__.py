@@ -138,6 +138,7 @@ def create_app(debug: bool = False) -> Flask:
     from .resources.data_availability import DataAvailability
     from .resources.sensor_catalog import SensorCatalog
     from .resources.equation_validate import EquationValidate
+    from .resources.proto_decode import ProtoDecode
     from .resources.cell_sensors import Cell_Sensors
     from .resources.cell_statistics import Cell_Statistics
     from .resources.tag import Tag, TagDetail
@@ -164,6 +165,7 @@ def create_app(debug: bool = False) -> Flask:
     api.add_resource(DataAvailability, "/data-availability/")
     api.add_resource(SensorCatalog, "/catalog/sensors")
     api.add_resource(EquationValidate, "/equations/validate")
+    api.add_resource(ProtoDecode, "/proto/decode")
     api.add_resource(Session_r, "/session")
     api.add_resource(User_Data, "/user")
     api.add_resource(ApiKey, "/apikey/")
