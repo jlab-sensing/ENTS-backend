@@ -497,7 +497,7 @@ function AddLoggerModal() {
                 {/* Success Content */}
                 <Box sx={{ padding: '2rem' }}>
                   {ttnSkipped && (
-                    <Typography variant='body1' sx={{ mb: 3, color: '#666', lineHeight: 1.6 }}>
+                    <Typography variant='body1' component='p' sx={{ mb: 3, color: '#666', lineHeight: 1.6 }}>
                       {`This server is missing valid TTN settings, so the logger cannot send data over LoRaWAN yet. Ask an administrator to register it on The Things Network with the device ID dirtviz-${response.logger_id}.`}
                     </Typography>
                   )}
