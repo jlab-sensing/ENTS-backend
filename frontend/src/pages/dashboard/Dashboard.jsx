@@ -704,7 +704,14 @@ useEffect(() => {
   };
 
   // Move the end of the range to the present, which refetches the charts
-  const handleFetchLatest = () => handleEndDateChange(DateTime.now());
+  const handleFetchLatest = () => {
+    const now = DateTime.now();
+    const currentStart = stream ? startDate : hourlyStartDate;
+    if (currentStart && now < currentStart) {
+      handleStartDateChange(now.minus({ days: 14 }));
+    }
+    handleEndDateChange(now);
+  };
 
   // Handle switching between streaming and hourly modes
   const handleStreamToggle = (newStreamMode) => {

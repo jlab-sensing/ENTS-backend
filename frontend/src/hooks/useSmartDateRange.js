@@ -39,7 +39,9 @@ export function useSmartDateRange() {
         };
       }
 
-      const latestDate = DateTime.fromISO(availability.latest_timestamp);
+      const latestDate = DateTime.fromISO(availability.latest_timestamp, {
+        zone: 'utc',
+      }).toLocal();
       if (!latestDate.isValid) {
         return {
           startDate: DateTime.now().minus({ days: 14 }),
@@ -54,7 +56,9 @@ export function useSmartDateRange() {
           return defaultStartDate;
         }
 
-        const earliestDate = DateTime.fromISO(availability.earliest_timestamp);
+        const earliestDate = DateTime.fromISO(availability.earliest_timestamp, {
+          zone: 'utc',
+        }).toLocal();
         if (!earliestDate.isValid) {
           return defaultStartDate;
         }

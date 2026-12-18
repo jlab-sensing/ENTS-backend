@@ -5,8 +5,24 @@ from ..models.data import Data
 from ..models.teros_data import TEROSData
 from ..models.power_data import PowerData
 from .. import db
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from typing import Optional
 from sqlalchemy import func, union_all, select
+
+
+def _to_utc(dt: Optional[datetime]) -> Optional[datetime]:
+    """Normalize a naive-UTC or tz-aware datetime to an aware UTC datetime."""
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _to_utc_iso(dt: Optional[datetime]) -> Optional[str]:
+    """Serialize a naive-UTC or tz-aware datetime as a UTC ISO-8601 string."""
+    utc_dt = _to_utc(dt)
+    return utc_dt.isoformat() if utc_dt is not None else None
 
 
 def _get_cell_availability(cell_id: int) -> dict:
@@ -78,13 +94,12 @@ class DataAvailability(Resource):
 
         latest_timestamp = max(all_latest)
         earliest_timestamp = min(all_earliest) if all_earliest else None
-        two_weeks_ago = datetime.now() - timedelta(days=14)
+        two_weeks_ago = datetime.now(timezone.utc) - timedelta(days=14)
+        latest_utc = _to_utc(latest_timestamp)
 
         return {
-            "latest_timestamp": latest_timestamp.isoformat(),
-            "earliest_timestamp": (
-                earliest_timestamp.isoformat() if earliest_timestamp else None
-            ),
-            "has_recent_data": latest_timestamp >= two_weeks_ago,
+            "latest_timestamp": _to_utc_iso(latest_timestamp),
+            "earliest_timestamp": _to_utc_iso(earliest_timestamp),
+            "has_recent_data": latest_utc >= two_weeks_ago,
             "message": "success",
         }

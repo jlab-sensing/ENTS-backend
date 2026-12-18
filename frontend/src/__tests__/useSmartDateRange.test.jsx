@@ -99,4 +99,24 @@ describe('useSmartDateRange', () => {
     expect(output.startDate.isValid).toBe(true);
     expect(Math.round(output.endDate.diff(output.startDate, 'days').days)).toBe(14);
   });
+
+  it('interprets naive ISO timestamps from API as UTC rather than local time', async () => {
+    const naiveLatest = '2026-12-17T04:01:12';
+    const naiveEarliest = '2026-12-17T03:20:54';
+    getDataAvailability.mockResolvedValue({
+      latest_timestamp: naiveLatest,
+      earliest_timestamp: naiveEarliest,
+      has_recent_data: true,
+    });
+
+    const { result } = renderHook(() => useSmartDateRange());
+
+    let output;
+    await act(async () => {
+      output = await result.current.calculateSmartDateRange([{ id: 3692 }]);
+    });
+
+    expect(output.endDate.toMillis()).toBe(DateTime.fromISO(`${naiveLatest}Z`).toMillis());
+    expect(output.startDate.toMillis()).toBe(DateTime.fromISO(`${naiveEarliest}Z`).toMillis());
+  });
 });

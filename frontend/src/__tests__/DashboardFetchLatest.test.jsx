@@ -64,4 +64,30 @@ describe('Dashboard fetch latest button', () => {
     await waitFor(() => expect(DateTime.fromISO(lastParams().get('endDate')) >= clickedAt).toBe(true));
     expect(DateTime.fromISO(lastParams().get('startDate')).toMillis()).toBe(start.toMillis());
   });
+
+  it('resets start date when start date is in the future so end date is never earlier than start date', async () => {
+    const futureStart = DateTime.now().plus({ days: 2 }).startOf('minute');
+    const futureEnd = DateTime.now().plus({ days: 3 }).startOf('minute');
+    mocks.searchParams = new URLSearchParams({
+      cell_id: '1',
+      startDate: futureStart.toISO(),
+      endDate: futureEnd.toISO(),
+    });
+    DataAvailabilityService.getDataAvailability.mockResolvedValue({
+      latest_timestamp: futureEnd.toISO(),
+      earliest_timestamp: futureStart.toISO(),
+      has_recent_data: true,
+    });
+    renderDashboard();
+    const button = screen.getByRole('button', { name: 'Fetch latest data' });
+    await waitFor(() => expect(button).toBeEnabled());
+
+    const clickedAt = DateTime.now();
+    fireEvent.click(button);
+
+    await waitFor(() => expect(DateTime.fromISO(lastParams().get('endDate')) >= clickedAt).toBe(true));
+    const updatedStart = DateTime.fromISO(lastParams().get('startDate'));
+    const updatedEnd = DateTime.fromISO(lastParams().get('endDate'));
+    expect(updatedStart <= updatedEnd).toBe(true);
+  });
 });
