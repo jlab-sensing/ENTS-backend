@@ -274,6 +274,7 @@ describe('WebhooksModal', () => {
     const testButton = await screen.findByRole('button', { name: 'Send a test to https://example.com/hook' });
     const cases = [
       [405, 'Make sure the URL accepts POST requests.'],
+      [301, 'Your URL redirects. Use the address it redirects to.'],
       [404, 'Check the path in the URL.'],
       [401, 'Your server refused it. Check its login or signature check.'],
       [403, 'Your server refused it. Check its login or signature check.'],

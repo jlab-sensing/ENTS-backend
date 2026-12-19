@@ -11,6 +11,7 @@ import gevent
 import jwt
 import requests
 
+from api import db
 from api.auth.auth import config
 from api.models.cell import Cell
 from api.models.user import User
@@ -273,7 +274,7 @@ def test_upload_sends_signed_webhook(init_database):
 
 
 def test_each_post_gets_its_own_delivery_id_and_send_time():
-    targets = [("https://example.com/a", "s1"), ("https://example.com/b", "s2")]
+    targets = [(1, "https://example.com/a", "s1"), (2, "https://example.com/b", "s2")]
     with patch.object(webhook_utils.socket, "getaddrinfo", public_dns):
         with patch.object(webhook_utils.requests, "post") as post:
             post.return_value = MagicMock(status_code=200)
@@ -452,7 +453,7 @@ def test_post_webhooks_skips_private_and_unresolvable_hosts():
     private = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 0))]
     with patch.object(webhook_utils.socket, "getaddrinfo", return_value=private):
         with patch.object(webhook_utils.requests, "post") as post:
-            webhook_utils.post_webhooks([("http://localhost/x", "sig")], b"{}", "e")
+            webhook_utils.post_webhooks([(1, "http://localhost/x", "sig")], b"{}", "e")
     post.assert_not_called()
 
     unresolvable = patch.object(
@@ -460,7 +461,9 @@ def test_post_webhooks_skips_private_and_unresolvable_hosts():
     )
     with unresolvable:
         with patch.object(webhook_utils.requests, "post") as post:
-            webhook_utils.post_webhooks([("http://nope.invalid/x", "sig")], b"{}", "e")
+            webhook_utils.post_webhooks(
+                [(1, "http://nope.invalid/x", "sig")], b"{}", "e"
+            )
     post.assert_not_called()
 
 
@@ -468,8 +471,42 @@ def test_post_webhooks_logs_error_status(caplog):
     with patch.object(webhook_utils.socket, "getaddrinfo", public_dns):
         error = MagicMock(status_code=500)
         with patch.object(webhook_utils.requests, "post", return_value=error):
-            webhook_utils.post_webhooks([("https://example.com/x", "sig")], b"{}", "e")
+            webhook_utils.post_webhooks(
+                [(1, "https://example.com/x", "sig")], b"{}", "e"
+            )
     assert "returned 500" in caplog.text
+
+
+def test_post_webhooks_logs_id_not_url(caplog):
+    # urls like Slack's carry a secret in the path, so logs only name the id
+    url = "https://example.com/services/T0/B0/secrettoken"
+    private = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.5", 0))]
+    cases = [
+        ({"return_value": MagicMock(status_code=302)}, "webhook 7 returned 302"),
+        ({"side_effect": gevent.Timeout}, "webhook 7 took longer than 10s"),
+        ({"side_effect": requests.Timeout(url)}, "webhook 7 failed: Timeout"),
+        (
+            {"side_effect": requests.ConnectionError(url)},
+            "webhook 7 failed: ConnectionError",
+        ),
+        (
+            {"side_effect": requests.RequestException(url)},
+            "webhook 7 failed: RequestException",
+        ),
+    ]
+    for post_kwargs, line in cases:
+        caplog.clear()
+        with patch.object(webhook_utils.socket, "getaddrinfo", public_dns):
+            with patch.object(webhook_utils.requests, "post", **post_kwargs):
+                webhook_utils.post_webhooks([(7, url, "sig")], b"{}", "e")
+        assert line in caplog.text
+        assert "secrettoken" not in caplog.text
+
+    caplog.clear()
+    with patch.object(webhook_utils.socket, "getaddrinfo", return_value=private):
+        webhook_utils.post_webhooks([(7, url, "sig")], b"{}", "e")
+    assert "webhook 7 skipped, host is not public" in caplog.text
+    assert "secrettoken" not in caplog.text
 
 
 def test_post_webhooks_stops_slow_receiver(caplog):
@@ -480,7 +517,7 @@ def test_post_webhooks_stops_slow_receiver(caplog):
         with patch.object(webhook_utils.socket, "getaddrinfo", public_dns):
             with patch.object(webhook_utils.requests, "post", slow_post):
                 webhook_utils.post_webhooks(
-                    [("https://example.com/x", "sig")], b"{}", "e"
+                    [(1, "https://example.com/x", "sig")], b"{}", "e"
                 )
     assert "took longer than" in caplog.text
 
@@ -492,7 +529,9 @@ def test_post_webhooks_logs_deadline(caplog):
             webhook_utils.requests, "post", side_effect=gevent.Timeout
         )
         with timeout:
-            webhook_utils.post_webhooks([("https://example.com/x", "sig")], b"{}", "e")
+            webhook_utils.post_webhooks(
+                [(1, "https://example.com/x", "sig")], b"{}", "e"
+            )
     assert "took longer than" in caplog.text
 
 
@@ -569,7 +608,7 @@ def test_post_webhooks_works_in_a_plain_thread():
             t = threading.Thread(
                 target=webhook_utils.post_webhooks,
                 args=(
-                    [("https://example.com/t", "sig")],
+                    [(1, "https://example.com/t", "sig")],
                     b"{}",
                     "measurement_received",
                 ),
@@ -622,6 +661,8 @@ def test_send_test_webhook_reports_failures(init_database):
     headers = auth_header(owner)
     cases = [
         ({"return_value": MagicMock(status_code=500)}, 500, "Your server answered 500"),
+        # redirects are not followed, so the data never reached the final url
+        ({"return_value": MagicMock(status_code=302)}, 302, "Your server answered 302"),
         (
             {"side_effect": requests.ConnectionError},
             None,
@@ -639,6 +680,25 @@ def test_send_test_webhook_reports_failures(init_database):
         with sending(**post_kwargs):
             resp = init_database.post(url, headers=headers)
         assert resp.get_json() == {"ok": False, "status": status, "message": message}
+
+
+def test_send_test_webhook_frees_db_connection(init_database):
+    # a slow receiver must not keep a pooled db connection checked out
+    owner, cell, webhook = make_test_webhook("hook-testdb@example.com", "hook_tdb")
+    in_transaction = []
+
+    def receiver(*args, **kwargs):
+        in_transaction.append(db.session().in_transaction())
+        return MagicMock(status_code=200)
+
+    with sending(side_effect=receiver):
+        resp = init_database.post(
+            f"/api/cell/{cell.id}/webhooks/{webhook.id}/test",
+            headers=auth_header(owner),
+        )
+
+    assert resp.get_json()["ok"] is True
+    assert in_transaction == [False]
 
 
 def test_send_test_webhook_skips_private_host(init_database):

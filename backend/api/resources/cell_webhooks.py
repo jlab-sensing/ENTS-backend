@@ -5,7 +5,13 @@ from flask import request
 from ..auth.auth import authenticate_apikey_or_jwt
 from ..models.cell import Cell as CellModel
 from ..models.webhook import Webhook as WebhookModel
-from ..utils.webhooks import is_public_host, is_valid_webhook_url, send_webhook
+from ..models import db
+from ..utils.webhooks import (
+    is_delivered,
+    is_public_host,
+    is_valid_webhook_url,
+    send_webhook,
+)
 
 
 def get_owned_cell(user, cell_id):
@@ -139,12 +145,15 @@ class CellWebhookTest(Resource):
             return error
 
         body = json.dumps({"cellId": webhook.cell_id, "measurements": []}).encode()
-        status, reason = send_webhook(webhook.url, webhook.secret, body, "test")
+        webhook_id, url, secret = webhook.id, webhook.url, webhook.secret
+        # give the db connection back before waiting on the receiver
+        db.session.close()
+        status, reason = send_webhook(webhook_id, url, secret, body, "test")
+        ok = not reason and is_delivered(status)
         if reason:
             message = f"Not delivered: {reason}"
-        elif status >= 400:
-            message = f"Your server answered {status}"
-        else:
+        elif ok:
             message = f"Delivered, your server answered {status}"
-        ok = not reason and status < 400
+        else:
+            message = f"Your server answered {status}"
         return {"ok": ok, "status": status, "message": message}

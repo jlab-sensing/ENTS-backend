@@ -47,6 +47,7 @@ const isHttpUrl = (value) => {
 // a next step for the common ways a test fails
 const testHint = (status) => {
   if (status === null) return 'Check that your server is online and reachable from the internet.';
+  if (status >= 300 && status < 400) return 'Your URL redirects. Use the address it redirects to.';
   if (status === 404) return 'Check the path in the URL.';
   if (status === 405) return 'Make sure the URL accepts POST requests.';
   if (status === 401 || status === 403) return 'Your server refused it. Check its login or signature check.';
