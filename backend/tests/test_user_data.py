@@ -1,16 +1,21 @@
+import uuid
 import pytest
 
 from api.models.user import User
 from .test_apikey_auth import make_jwt_header
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def user(init_database):
-    """A user with a known API key, created once for this module."""
+    """Create an isolated user for each authenticated test."""
+    suffix = uuid.uuid4().hex
     user = User(
-        first_name="Ada", last_name="Lovelace", email="user-data@x.com", password="pw"
+        first_name="Ada",
+        last_name="Lovelace",
+        email=f"user-data-{suffix}@x.com",
+        password="pw",
     )
-    user.api_key = "user-data-key"
+    user.api_key = f"user-data-{suffix}"
     user.save()
     return user
 
@@ -52,11 +57,11 @@ def test_get_user_returns_only_public_fields(init_database, user):
     WHEN they request their own data
     THEN check only the email and names are returned
     """
-    resp = init_database.get("/api/user", headers={"X-API-Key": "user-data-key"})
+    resp = init_database.get("/api/user", headers={"X-API-Key": user.api_key})
 
     assert resp.status_code == 200
     assert resp.get_json() == {
-        "email": "user-data@x.com",
+        "email": user.email,
         "first_name": "Ada",
         "last_name": "Lovelace",
     }
@@ -68,12 +73,10 @@ def test_get_user_works_with_jwt(init_database, user):
     WHEN they request their own data
     THEN check the same data is returned
     """
-    saved = User.query.filter_by(api_key="user-data-key").one()
-
-    resp = init_database.get("/api/user", headers=make_jwt_header(saved))
+    resp = init_database.get("/api/user", headers=make_jwt_header(user))
 
     assert resp.status_code == 200
-    assert resp.get_json()["email"] == "user-data@x.com"
+    assert resp.get_json()["email"] == user.email
 
 
 def test_put_user_updates_names_only(init_database, user):
@@ -85,14 +88,14 @@ def test_put_user_updates_names_only(init_database, user):
     resp = init_database.put(
         "/api/user",
         json={"first_name": "Grace", "last_name": "Hopper", "email": "evil@x.com"},
-        headers={"X-API-Key": "user-data-key"},
+        headers={"X-API-Key": user.api_key},
     )
 
     assert resp.status_code == 200
     assert resp.get_json()["first_name"] == "Grace"
-    saved = User.query.filter_by(api_key="user-data-key").one()
+    saved = User.query.filter_by(api_key=user.api_key).one()
     assert (saved.first_name, saved.last_name) == ("Grace", "Hopper")
-    assert saved.email == "user-data@x.com"
+    assert saved.email == user.email
 
 
 def test_put_user_without_body_returns_400(init_database, user):
@@ -102,7 +105,7 @@ def test_put_user_without_body_returns_400(init_database, user):
     THEN check a 400 is returned
     """
     resp = init_database.put(
-        "/api/user", json={}, headers={"X-API-Key": "user-data-key"}
+        "/api/user", json={}, headers={"X-API-Key": user.api_key}
     )
 
     assert resp.status_code == 400
