@@ -7,6 +7,7 @@ from ..models.cell import Cell as CellModel
 from ..models.webhook import Webhook as WebhookModel
 from ..models import db
 from ..utils.webhooks import (
+    MAX_WEBHOOKS_PER_CELL,
     is_delivered,
     is_public_host,
     is_valid_webhook_url,
@@ -65,6 +66,9 @@ class CellWebhooks(Resource):
         cell, error = get_owned_cell(user, cell_id)
         if error:
             return error
+        if WebhookModel.count_by_cell(cell.id) >= MAX_WEBHOOKS_PER_CELL:
+            limit = MAX_WEBHOOKS_PER_CELL
+            return {"message": f"a cell can have at most {limit} webhooks"}, 400
 
         json_data = get_json_object()
         if json_data is None:

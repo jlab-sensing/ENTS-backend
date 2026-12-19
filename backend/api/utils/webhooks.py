@@ -20,6 +20,7 @@ from urllib.parse import urlparse
 import gevent
 import gevent.monkey
 import requests
+from requests.adapters import HTTPAdapter
 
 from .. import socketio
 from ..models.webhook import Webhook
@@ -32,12 +33,15 @@ WEBHOOK_DEADLINE = 10
 EVENT_HEADER = "X-ENTS-Event"
 SIGNATURE_HEADER = "X-ENTS-Signature"
 DELIVERY_HEADER = "X-ENTS-Delivery"
+# each one is sent in turn after every upload, so keep the fan-out small
+MAX_WEBHOOKS_PER_CELL = 5
+MAX_URL_LENGTH = 2048
 
 
 def is_valid_webhook_url(url) -> bool:
     """Check the url is http(s) and has a host"""
 
-    if not isinstance(url, str):
+    if not isinstance(url, str) or len(url) > MAX_URL_LENGTH:
         return False
     try:
         parsed = urlparse(url.strip())
@@ -48,25 +52,55 @@ def is_valid_webhook_url(url) -> bool:
     return parsed.scheme in ("http", "https") and bool(parsed.hostname)
 
 
-def is_public_host(url: str) -> bool:
-    """Check every address the host resolves to is public
+def find_public_address(url: str):
+    """Return an address of the url's host if every address it has is public
 
     Stops webhooks from reaching the server's own network (localhost, the
-    database container, cloud metadata addresses).
+    database container, cloud metadata addresses). Returns None otherwise.
     """
 
-    host = urlparse(url).hostname
-    if not host:
-        return False
     try:
-        infos = socket.getaddrinfo(host, None)
-    except (socket.gaierror, UnicodeError):
-        return False
-    for info in infos:
-        addr = ipaddress.ip_address(info[4][0])
-        if not addr.is_global:
-            return False
-    return True
+        parsed = urlparse(url)
+        if not parsed.hostname:
+            return None
+        infos = socket.getaddrinfo(parsed.hostname, parsed.port)
+        addrs = [ipaddress.ip_address(info[4][0]) for info in infos]
+    except (OSError, UnicodeError, ValueError):
+        return None
+    if not addrs or not all(a.is_global and not a.is_multicast for a in addrs):
+        return None
+    # IPv4 first, since not every server can reach IPv6 addresses
+    return str(min(addrs, key=lambda a: a.version))
+
+
+def is_public_host(url: str) -> bool:
+    """Check every address the host resolves to is public"""
+
+    return find_public_address(url) is not None
+
+
+def pin_url(url: str, address: str):
+    """Return (url with the host swapped for address, Host header value)"""
+
+    parsed = urlparse(url)
+    userinfo, at, hostport = parsed.netloc.rpartition("@")
+    ip = f"[{address}]" if ":" in address else address
+    port = f":{parsed.port}" if parsed.port else ""
+    return parsed._replace(netloc=f"{userinfo}{at}{ip}{port}").geturl(), hostport
+
+
+class PinnedHostAdapter(HTTPAdapter):
+    """Checks the TLS certificate for the host while connecting to its IP"""
+
+    def __init__(self, host: str):
+        # certificates do not have the trailing dot a host can end with
+        self.host = host.rstrip(".")
+        super().__init__()
+
+    def init_poolmanager(self, *args, **kwargs):
+        super().init_poolmanager(
+            *args, server_hostname=self.host, assert_hostname=self.host, **kwargs
+        )
 
 
 def is_delivered(status: int) -> bool:
@@ -94,19 +128,26 @@ def send_webhook(webhook_id, url: str, secret: str, body: bytes, event: str):
     Returns (status code, None) if the receiver answered, else (None, reason).
     """
 
-    if not is_public_host(url):
+    address = find_public_address(url)
+    if address is None:
         logger.warning("webhook %s skipped, host is not public", webhook_id)
         return None, "the host is not public"
+    # connect to the checked address, since a second lookup could give a private one
+    pinned_url, host_header = pin_url(url, address)
     # signed at send time, so the timestamp is when it actually left
     delivery_id = uuid.uuid4().hex
     signature = sign_payload(secret, int(time.time()), delivery_id, body)
     try:
-        with gevent.Timeout(WEBHOOK_DEADLINE):
+        with gevent.Timeout(WEBHOOK_DEADLINE), requests.Session() as session:
+            # a proxy from the environment would look the host up again
+            session.trust_env = False
+            session.mount("https://", PinnedHostAdapter(urlparse(url).hostname))
             # stream=True so the response body is never downloaded
-            resp = requests.post(
-                url,
+            resp = session.post(
+                pinned_url,
                 data=body,
                 headers={
+                    "Host": host_header,
                     "Content-Type": "application/json",
                     EVENT_HEADER: event,
                     SIGNATURE_HEADER: signature,

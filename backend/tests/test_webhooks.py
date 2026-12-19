@@ -48,11 +48,13 @@ def public_dns(host, port):
 
 @contextmanager
 def sending(**post_kwargs):
-    """Send webhooks right away to a public address with requests.post mocked"""
+    """Send webhooks right away to a public address with Session.post mocked"""
     post_kwargs.setdefault("return_value", MagicMock(status_code=200))
     with patch.object(webhook_utils, "run_in_background", run_now):
         with patch.object(webhook_utils.socket, "getaddrinfo", public_dns):
-            with patch.object(webhook_utils.requests, "post", **post_kwargs) as post:
+            with patch.object(
+                webhook_utils.requests.Session, "post", **post_kwargs
+            ) as post:
                 yield post
 
 
@@ -167,6 +169,7 @@ def test_webhook_validation(init_database):
         {"url": "not a url"},
         {"url": 5},
         {"url": "http://[::1"},
+        {"url": "https://example.com/" + "a" * 2048},
         {"url": "https://example.com", "enabled": "yes"},
         ["https://example.com"],
         "https://example.com",
@@ -189,6 +192,23 @@ def test_webhook_validation(init_database):
     resp = init_database.put(f"{base}/{webhook.id}", json=["url"], headers=headers)
     assert resp.status_code == 400
     assert Webhook.get(webhook.id).url == "https://example.com/keep"
+
+
+@patch.object(webhook_utils.socket, "getaddrinfo", public_dns)
+def test_webhooks_per_cell_are_limited(init_database):
+    owner = make_user("hook-limit@example.com")
+    cell = make_cell("hook_cell_limit", owner)
+    base = f"/api/cell/{cell.id}/webhooks"
+    headers = auth_header(owner)
+    for i in range(webhook_utils.MAX_WEBHOOKS_PER_CELL):
+        body = {"url": f"https://example.com/{i}"}
+        assert init_database.post(base, json=body, headers=headers).status_code == 201
+
+    body = {"url": "https://example.com/one-more"}
+    resp = init_database.post(base, json=body, headers=headers)
+    assert resp.status_code == 400
+    assert resp.get_json()["message"] == "a cell can have at most 5 webhooks"
+    assert Webhook.count_by_cell(cell.id) == 5
 
 
 def test_private_webhook_url_is_rejected(init_database):
@@ -254,7 +274,9 @@ def test_upload_sends_signed_webhook(init_database):
     post.assert_called_once()
     url = post.call_args.args[0]
     kwargs = post.call_args.kwargs
-    assert url == "https://example.com/on"
+    # sent to the address that was checked, with the real host in the header
+    assert url == "https://93.184.216.34/on"
+    assert kwargs["headers"]["Host"] == "example.com"
     assert kwargs["timeout"] == webhook_utils.WEBHOOK_TIMEOUT
     assert kwargs["allow_redirects"] is False
     assert kwargs["stream"] is True
@@ -276,7 +298,7 @@ def test_upload_sends_signed_webhook(init_database):
 def test_each_post_gets_its_own_delivery_id_and_send_time():
     targets = [(1, "https://example.com/a", "s1"), (2, "https://example.com/b", "s2")]
     with patch.object(webhook_utils.socket, "getaddrinfo", public_dns):
-        with patch.object(webhook_utils.requests, "post") as post:
+        with patch.object(webhook_utils.requests.Session, "post") as post:
             post.return_value = MagicMock(status_code=200)
             with patch.object(webhook_utils.time, "time", side_effect=[100.5, 200.9]):
                 webhook_utils.post_webhooks(targets, b"{}", "e")
@@ -359,11 +381,11 @@ def test_generic_upload_with_two_cells_sends_one_post_each(init_database):
         for c in post.call_args_list
     }
     assert len(post.call_args_list) == 2
-    assert [m["data"] for m in sent["https://example.com/a"]] == [
+    assert [m["data"] for m in sent["https://93.184.216.34/a"]] == [
         {"humidity": 1},
         {"temperature": 3},
     ]
-    assert [m["data"] for m in sent["https://example.com/b"]] == [{"humidity": 2}]
+    assert [m["data"] for m in sent["https://93.184.216.34/b"]] == [{"humidity": 2}]
 
 
 def test_generic_upload_error_still_sends_saved_values(init_database):
@@ -452,7 +474,7 @@ def test_deleting_cell_deletes_its_webhooks(init_database):
 def test_post_webhooks_skips_private_and_unresolvable_hosts():
     private = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 0))]
     with patch.object(webhook_utils.socket, "getaddrinfo", return_value=private):
-        with patch.object(webhook_utils.requests, "post") as post:
+        with patch.object(webhook_utils.requests.Session, "post") as post:
             webhook_utils.post_webhooks([(1, "http://localhost/x", "sig")], b"{}", "e")
     post.assert_not_called()
 
@@ -460,7 +482,7 @@ def test_post_webhooks_skips_private_and_unresolvable_hosts():
         webhook_utils.socket, "getaddrinfo", side_effect=socket.gaierror
     )
     with unresolvable:
-        with patch.object(webhook_utils.requests, "post") as post:
+        with patch.object(webhook_utils.requests.Session, "post") as post:
             webhook_utils.post_webhooks(
                 [(1, "http://nope.invalid/x", "sig")], b"{}", "e"
             )
@@ -470,7 +492,7 @@ def test_post_webhooks_skips_private_and_unresolvable_hosts():
 def test_post_webhooks_logs_error_status(caplog):
     with patch.object(webhook_utils.socket, "getaddrinfo", public_dns):
         error = MagicMock(status_code=500)
-        with patch.object(webhook_utils.requests, "post", return_value=error):
+        with patch.object(webhook_utils.requests.Session, "post", return_value=error):
             webhook_utils.post_webhooks(
                 [(1, "https://example.com/x", "sig")], b"{}", "e"
             )
@@ -497,7 +519,7 @@ def test_post_webhooks_logs_id_not_url(caplog):
     for post_kwargs, line in cases:
         caplog.clear()
         with patch.object(webhook_utils.socket, "getaddrinfo", public_dns):
-            with patch.object(webhook_utils.requests, "post", **post_kwargs):
+            with patch.object(webhook_utils.requests.Session, "post", **post_kwargs):
                 webhook_utils.post_webhooks([(7, url, "sig")], b"{}", "e")
         assert line in caplog.text
         assert "secrettoken" not in caplog.text
@@ -515,7 +537,7 @@ def test_post_webhooks_stops_slow_receiver(caplog):
 
     with patch.object(webhook_utils, "WEBHOOK_DEADLINE", 0.01):
         with patch.object(webhook_utils.socket, "getaddrinfo", public_dns):
-            with patch.object(webhook_utils.requests, "post", slow_post):
+            with patch.object(webhook_utils.requests.Session, "post", slow_post):
                 webhook_utils.post_webhooks(
                     [(1, "https://example.com/x", "sig")], b"{}", "e"
                 )
@@ -526,7 +548,7 @@ def test_post_webhooks_logs_deadline(caplog):
     # coverage loses track after a gevent switch, so raise the timeout directly
     with patch.object(webhook_utils.socket, "getaddrinfo", public_dns):
         timeout = patch.object(
-            webhook_utils.requests, "post", side_effect=gevent.Timeout
+            webhook_utils.requests.Session, "post", side_effect=gevent.Timeout
         )
         with timeout:
             webhook_utils.post_webhooks(
@@ -570,6 +592,65 @@ def test_is_valid_webhook_url():
 
 def test_is_public_host_without_hostname():
     assert webhook_utils.is_public_host("not a url") is False
+    assert webhook_utils.is_public_host("http://example.com:99999") is False
+
+
+def addresses(*ips):
+    return [
+        (socket.AF_INET6 if ":" in ip else socket.AF_INET, 1, 6, "", (ip, 0))
+        for ip in ips
+    ]
+
+
+def test_find_public_address():
+    find = webhook_utils.find_public_address
+    with patch.object(webhook_utils.socket, "getaddrinfo") as dns:
+        dns.return_value = addresses("2606:2800:220:1::1", "93.184.216.34")
+        # IPv4 first, since not every server can reach IPv6
+        assert find("https://example.com") == "93.184.216.34"
+        dns.return_value = addresses("2606:2800:220:1::1")
+        assert find("https://example.com") == "2606:2800:220:1::1"
+        for bad in ["224.0.1.1", "::ffff:127.0.0.1", "169.254.169.254", "100.64.0.1"]:
+            dns.return_value = addresses("93.184.216.34", bad)
+            assert find("https://example.com") is None, bad
+        dns.return_value = []
+        assert find("https://example.com") is None
+
+
+def test_pin_url():
+    pin = webhook_utils.pin_url
+    assert pin("https://Example.com/x?y=1", "93.184.216.34") == (
+        "https://93.184.216.34/x?y=1",
+        "Example.com",
+    )
+    assert pin("http://u:p@example.com:8080/x", "2606:2800:220:1::1") == (
+        "http://u:p@[2606:2800:220:1::1]:8080/x",
+        "example.com:8080",
+    )
+
+
+def test_pinned_adapter_checks_the_certificate_for_the_host():
+    adapter = webhook_utils.PinnedHostAdapter("example.com.")
+    pool_kw = adapter.poolmanager.connection_pool_kw
+    assert pool_kw["server_hostname"] == "example.com"
+    assert pool_kw["assert_hostname"] == "example.com"
+
+
+def test_send_uses_the_first_lookup_and_ignores_env_proxies():
+    # a second lookup giving 127.0.0.1 (DNS rebinding) must not be used
+    dns = [addresses("93.184.216.34"), addresses("127.0.0.1")]
+    with patch.object(webhook_utils.socket, "getaddrinfo", side_effect=dns):
+        with patch.object(
+            webhook_utils.requests.Session, "post", autospec=True
+        ) as post:
+            post.return_value = MagicMock(status_code=200)
+            webhook_utils.send_webhook(1, "https://example.com/x", "s", b"{}", "e")
+
+    session, url = post.call_args.args
+    assert url == "https://93.184.216.34/x"
+    assert session.trust_env is False
+    adapter = session.get_adapter("https://93.184.216.34/x")
+    assert adapter.poolmanager.connection_pool_kw["server_hostname"] == "example.com"
 
 
 def test_background_uses_socketio_when_gevent_is_patched():
@@ -603,7 +684,9 @@ def test_post_webhooks_works_in_a_plain_thread():
     """The dev server path runs post_webhooks outside gevent"""
     with patch.object(webhook_utils.socket, "getaddrinfo", public_dns):
         with patch.object(
-            webhook_utils.requests, "post", return_value=MagicMock(status_code=200)
+            webhook_utils.requests.Session,
+            "post",
+            return_value=MagicMock(status_code=200),
         ) as post:
             t = threading.Thread(
                 target=webhook_utils.post_webhooks,
@@ -706,7 +789,7 @@ def test_send_test_webhook_skips_private_host(init_database):
     private = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.5", 0))]
 
     with patch.object(webhook_utils.socket, "getaddrinfo", return_value=private):
-        with patch.object(webhook_utils.requests, "post") as post:
+        with patch.object(webhook_utils.requests.Session, "post") as post:
             resp = init_database.post(
                 f"/api/cell/{cell.id}/webhooks/{webhook.id}/test",
                 headers=auth_header(owner),

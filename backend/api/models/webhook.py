@@ -53,6 +53,10 @@ class Webhook(db.Model):
         return Webhook.query.filter_by(cell_id=cell_id).order_by(Webhook.id).all()
 
     @staticmethod
+    def count_by_cell(cell_id):
+        return Webhook.query.filter_by(cell_id=cell_id).count()
+
+    @staticmethod
     def get_enabled_by_cell(cell_id):
         return Webhook.query.filter_by(cell_id=cell_id, enabled=True).all()
 
