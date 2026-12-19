@@ -4,6 +4,7 @@ import { useOutletContext } from 'react-router-dom';
 import AddCellModal from './AddCellModal';
 import DeleteCellModal from './DeleteCellModal';
 import EditCellModal from './EditCellModal';
+import WebhooksModal from './WebhooksModal';
 import { React, useState } from 'react';
 import ShareButton from './ShareButton';
 import { formatMetadataSummary } from '../../../components/metadataUtils';
@@ -46,10 +47,16 @@ function CellsList() {
     {
       field: 'edit',
       headerName: '',
+      width: 240,
       sortable: false,
       filterable: false,
       disableColumnMenu: true,
-      renderCell: (params) => <EditCellModal cell={params.row} />, // edit button in new column
+      renderCell: (params) => (
+        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', height: '100%' }}>
+          <EditCellModal cell={params.row} />
+          <WebhooksModal cell={params.row} />
+        </Box>
+      ),
     },
   ];
 

@@ -13,3 +13,4 @@ from . import power_data as power_data  # noqa: E402,F401
 from . import sensor as sensor  # noqa: E402,F401
 from . import teros_data as teros_data  # noqa: E402,F401
 from . import user as user  # noqa: E402,F401
+from . import webhook as webhook  # noqa: E402,F401
