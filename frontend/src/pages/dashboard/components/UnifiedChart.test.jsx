@@ -70,4 +70,56 @@ describe('UnifiedChart live mode', () => {
     expect(screen.queryByTestId('universal-chart')).not.toBeInTheDocument();
     expect(screen.getByText('No data for the selected cells or date range.')).toBeInTheDocument();
   });
+
+  it('handles sensorSpec without axisIds and units without re-render loops and resets on cell switch', () => {
+    const specWithoutAxisIds = {
+      sensor_name: 'BME280',
+      measurements: ['Temperature'],
+      chartId: 'db-sensor-BME280',
+    };
+    const liveData = [
+      {
+        type: 'bme280',
+        cellId: 1,
+        timestamp: 1700000000,
+        data: { temp: 22.5 },
+      },
+    ];
+
+    const { rerender } = render(
+      <UnifiedChart
+        sensorSpec={specWithoutAxisIds}
+        cells={[{ id: 2, name: 'ALIA_BME_280' }]}
+        stream={true}
+        liveData={[]}
+      />,
+    );
+
+    expect(screen.queryByText('Loading chart...')).not.toBeInTheDocument();
+    expect(screen.getByText('No data for the selected cells or date range.')).toBeInTheDocument();
+
+    rerender(
+      <UnifiedChart
+        sensorSpec={specWithoutAxisIds}
+        cells={[{ id: 1, name: 'CELL_A' }]}
+        stream={true}
+        liveData={liveData}
+      />,
+    );
+
+    expect(screen.getByTestId('universal-chart')).toHaveTextContent('CELL_A Temperature ()');
+
+    rerender(
+      <UnifiedChart
+        sensorSpec={specWithoutAxisIds}
+        cells={[{ id: 2, name: 'ALIA_BME_280' }]}
+        stream={true}
+        liveData={liveData}
+      />,
+    );
+
+    expect(screen.queryByText('Loading chart...')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('universal-chart')).not.toBeInTheDocument();
+    expect(screen.getByText('No data for the selected cells or date range.')).toBeInTheDocument();
+  });
 });

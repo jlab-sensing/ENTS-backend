@@ -15,6 +15,11 @@ import { buildUnifiedChartDataFromCache } from '../catalog/historicalDataLoader'
 import ChartPanelPlaceholder from './ChartPanelPlaceholder';
 
 const EMPTY_CELL_SENSORS_BY_ID = {};
+const EMPTY_MEASUREMENTS = [];
+const EMPTY_UNITS = [];
+const DEFAULT_UNITS = [''];
+const DEFAULT_AXIS_IDS = ['y'];
+const EMPTY_CHART_DATA = { labels: [], datasets: [] };
 
 function getCellMeasurementData(cellData, measurement) {
   if (!cellData || !measurement) return null;
@@ -58,17 +63,17 @@ function UnifiedChart({
     ? {
         sensor_name: sensorSpec.sensor_name,
         measurements: sensorSpec.measurements,
-        units: sensorSpec.units ?? [''],
-        axisIds: sensorSpec.axisIds ?? ['y'],
+        units: sensorSpec.units ?? DEFAULT_UNITS,
+        axisIds: sensorSpec.axisIds ?? DEFAULT_AXIS_IDS,
         chartId: sensorSpec.chartId ?? `db-sensor-${sensorSpec.sensor_name}`,
         axisPolicy: sensorSpec.axisPolicy,
       }
     : CHART_CONFIGS[type];
   const { sensor_name, measurements, units, axisIds, chartId, axisPolicy } = config || {
     sensor_name: undefined,
-    measurements: [],
-    units: [],
-    axisIds: ['y'],
+    measurements: EMPTY_MEASUREMENTS,
+    units: EMPTY_UNITS,
+    axisIds: DEFAULT_AXIS_IDS,
     chartId: 'missing',
     axisPolicy: undefined,
   };
@@ -317,8 +322,16 @@ function UnifiedChart({
 
     setIsLoading(false);
 
+    const resetChartData = () => {
+      setSensorChartData((prev) =>
+        prev.datasets.length === 0 && Array.isArray(prev.labels) && prev.labels.length === 0
+          ? prev
+          : EMPTY_CHART_DATA,
+      );
+    };
+
     if (!liveData || liveData.length === 0) {
-      setSensorChartData({ labels: [], datasets: [] });
+      resetChartData();
       return;
     }
 
@@ -386,10 +399,10 @@ function UnifiedChart({
         if (hasAnyData) {
           setSensorChartData({ ...newSensorChartData });
         } else {
-          setSensorChartData({ labels: [], datasets: [] });
+          resetChartData();
         }
     } else {
-      setSensorChartData({ labels: [], datasets: [] });
+      resetChartData();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stream, liveData, cells, processedData, type, sensor_name, measurements, units, axisIds]);
