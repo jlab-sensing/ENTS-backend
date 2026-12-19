@@ -313,14 +313,22 @@ function UnifiedChart({
   }
 
   useEffect(() => {
-    if (stream && liveData && liveData.length > 0) {
-      const sensorMeasurements = liveData.filter((measurement) => {
-        return (
-          matchesSensorStreamType(measurement.type, sensor_name) && cells.some((cell) => cell.id === measurement.cellId)
-        );
-      });
+    if (!stream) return;
 
-      if (sensorMeasurements.length > 0) {
+    setIsLoading(false);
+
+    if (!liveData || liveData.length === 0) {
+      setSensorChartData({ labels: [], datasets: [] });
+      return;
+    }
+
+    const sensorMeasurements = liveData.filter((measurement) => {
+      return (
+        matchesSensorStreamType(measurement.type, sensor_name) && cells.some((cell) => cell.id === measurement.cellId)
+      );
+    });
+
+    if (sensorMeasurements.length > 0) {
         const cellData = {};
         sensorMeasurements.forEach((measurement) => {
           if (!cellData[measurement.cellId]) {
@@ -377,8 +385,11 @@ function UnifiedChart({
 
         if (hasAnyData) {
           setSensorChartData({ ...newSensorChartData });
+        } else {
+          setSensorChartData({ labels: [], datasets: [] });
         }
-      }
+    } else {
+      setSensorChartData({ labels: [], datasets: [] });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stream, liveData, cells, processedData, type, sensor_name, measurements, units, axisIds]);
@@ -433,7 +444,7 @@ function UnifiedChart({
     return <ChartPanelPlaceholder />;
   }
 
-  if (isLoading) {
+  if (isLoading && !stream) {
     return <ChartPanelPlaceholder loading />;
   }
 
