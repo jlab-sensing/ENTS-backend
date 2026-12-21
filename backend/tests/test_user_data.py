@@ -104,8 +104,6 @@ def test_put_user_without_body_returns_400(init_database, user):
     WHEN they send an empty JSON body
     THEN check a 400 is returned
     """
-    resp = init_database.put(
-        "/api/user", json={}, headers={"X-API-Key": user.api_key}
-    )
+    resp = init_database.put("/api/user", json={}, headers={"X-API-Key": user.api_key})
 
     assert resp.status_code == 400
