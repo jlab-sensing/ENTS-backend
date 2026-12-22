@@ -123,10 +123,10 @@ export const useUserCells = (axiosPrivate) =>
     refetchOnWindowFocus: true,
   });
 
-export const setCellArchive = async (cellId, archive) => {
-  const url = `${process.env.PUBLIC_URL}/api/cell/${cellId}`;
+export const setCellArchive = async (cellId, archive, axiosPrivate) => {
+  const url = `/cell/${cellId}`;
   try {
-    const response = await axios.put(url, { archive }, { headers: { 'Content-Type': 'application/json' } });
+    const response = await axiosPrivate.put(url, { archive });
     return response.data;
   } catch (error) {
     console.error('Error setting cell archive:', error.response ? error.response.data : error.message);
@@ -134,16 +134,16 @@ export const setCellArchive = async (cellId, archive) => {
   }
 };
 
-export const useSetCellArchive = () => {
+export const useSetCellArchive = (axiosPrivate) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ cellId, archive }) => setCellArchive(cellId, archive),
+    mutationFn: ({ cellId, archive }) => setCellArchive(cellId, archive, axiosPrivate),
     onSuccess: () => {
       // Invalidate or refetch the cells query to get updated data
       queryClient.invalidateQueries(['cell info']);
     },
     onError: (error) => {
-      console.error('Error setting cell archive:', error);
+      console.error('Error setting cell archive:', error.response ? error.response.data : error.message);
     },
   });
 };

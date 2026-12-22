@@ -234,3 +234,86 @@ def test_cell_post_accepts_null_user_email(init_database):
 
     assert response.status_code == 200
     assert Cell.get(response.get_json()["id"]).user_id == user.id
+
+
+def test_cell_put_requires_authentication(init_database):
+    """
+    GIVEN a cell and no credentials
+    WHEN sending PUT to /api/cell/<id> to archive it
+    THEN the request is rejected with 401 and archive stays False
+    """
+    owner = _make_user("putowner1@example.com", "put-owner-1-key")
+    cell = Cell.add_cell_for_user("put_unauth_cell", "loc", 1.0, 2.0, False, owner)
+
+    response = init_database.put(
+        f"/api/cell/{cell.id}",
+        json={"archive": True},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 401
+    assert Cell.get(cell.id).archive is False
+
+
+def test_cell_put_allows_owner_to_archive(init_database):
+    """
+    GIVEN a cell owned by the authenticated user
+    WHEN sending PUT to /api/cell/<id> with archive=True
+    THEN the cell is archived
+    """
+    owner = _make_user("putowner2@example.com", "put-owner-2-key")
+    cell = Cell.add_cell_for_user("put_owner_cell", "loc", 1.0, 2.0, False, owner)
+
+    response = init_database.put(
+        f"/api/cell/{cell.id}",
+        json={"archive": True},
+        headers={"X-API-Key": owner.api_key},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 200
+    assert Cell.get(cell.id).archive is True
+
+
+def test_cell_put_forbids_shared_user_from_archiving(init_database):
+    """
+    GIVEN a cell shared with another user
+    WHEN that shared user sends PUT to /api/cell/<id> with archive=True
+    THEN the request is rejected with 403 and archive stays unchanged
+    """
+    owner = _make_user("putowner3@example.com", "put-owner-3-key")
+    shared_user = _make_user("putshared3@example.com", "put-shared-3-key")
+    cell = Cell.add_cell_for_user("put_shared_cell", "loc", 1.0, 2.0, False, owner)
+    cell.users.append(shared_user)
+    cell.save()
+
+    response = init_database.put(
+        f"/api/cell/{cell.id}",
+        json={"archive": True},
+        headers={"X-API-Key": shared_user.api_key},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 403
+    assert Cell.get(cell.id).archive is False
+
+
+def test_cell_put_forbids_non_owner(init_database):
+    """
+    GIVEN a cell owned by one user
+    WHEN a different user without access sends PUT to /api/cell/<id>
+    THEN the request is rejected with 403 and archive stays unchanged
+    """
+    owner = _make_user("putowner4@example.com", "put-owner-4-key")
+    other = _make_user("putother4@example.com", "put-other-4-key")
+    cell = Cell.add_cell_for_user("put_forbidden_cell", "loc", 1.0, 2.0, False, owner)
+
+    response = init_database.put(
+        f"/api/cell/{cell.id}",
+        json={"archive": True},
+        headers={"X-API-Key": other.api_key},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 403
+    assert Cell.get(cell.id).archive is False

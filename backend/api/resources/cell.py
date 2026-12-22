@@ -112,12 +112,17 @@ class Cell(Resource):
         except Exception as e:
             return {"message": "Error adding cell", "error": str(e)}, 500
 
-    def put(self, _user, cellId):
+    def put(self, user, cellId):
         json_data = request.json
         cell = CellModel.get(cellId)
 
         if not cell:
             return jsonify({"message": "Cell not found"}), 404
+
+        if cell.user_id != user.id:
+            return {
+                "message": "Forbidden: only the cell creator can update this cell"
+            }, 403
 
         try:
             # Update basic cell fields
