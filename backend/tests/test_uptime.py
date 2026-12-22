@@ -1,6 +1,8 @@
 """Tests for uptime detection before scheduling and delivery are chosen."""
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
+from threading import Barrier
 
 from api import db
 from api.models.cell import Cell
@@ -202,3 +204,82 @@ def test_users_manage_separate_uptime_rules_on_the_same_cell(init_database):
     assert init_database.delete(url, headers=first_headers).status_code == 200
     assert init_database.get(url, headers=first_headers).status_code == 404
     assert init_database.get(url, headers=second_headers).status_code == 200
+
+
+def test_rule_changes_preserve_transition_history(init_database):
+    now = datetime(2026, 12, 19, 12)
+    user = User(email="uptime-edit@example.com", password="")
+    user.api_key = "uptime-edit-key"
+    user.save()
+    cell = Cell(name="edited_uptime_cell")
+    cell.save()
+    upload = PowerData(
+        cell_id=cell.id,
+        ts=now - timedelta(hours=25),
+        ts_server=now - timedelta(hours=25),
+    )
+    db.session.add(upload)
+    db.session.commit()
+    url = f"/api/cell/{cell.id}/uptime-alert"
+    headers = {"X-API-Key": user.api_key}
+    assert (
+        init_database.put(
+            url, json={"threshold_hours": 24}, headers=headers
+        ).status_code
+        == 201
+    )
+    alert = UptimeAlert.query.filter_by(user_id=user.id, cell_id=cell.id).one()
+    alert_id = alert.id
+
+    check_uptime_alerts(now)
+    assert alert.state == "overdue"
+    init_database.put(url, json={"threshold_hours": 48}, headers=headers)
+    assert alert.state == "overdue"
+    check_uptime_alerts(now)
+    assert alert.state == "healthy"
+
+    init_database.put(url, json={"threshold_hours": 12}, headers=headers)
+    check_uptime_alerts(now)
+    assert alert.state == "overdue"
+
+    init_database.put(url, json={"enabled": False}, headers=headers)
+    upload.ts_server = now + timedelta(minutes=1)
+    db.session.commit()
+    check_uptime_alerts(now + timedelta(minutes=2))
+    assert alert.state == "overdue"
+    init_database.put(url, json={"enabled": True}, headers=headers)
+    check_uptime_alerts(now + timedelta(minutes=3))
+    assert alert.state == "healthy"
+    assert [
+        event.kind
+        for event in UptimeEvent.query.filter_by(alert_id=alert_id)
+        .order_by(UptimeEvent.id)
+        .all()
+    ] == ["overdue", "recovered", "overdue", "recovered"]
+
+
+def test_concurrent_first_time_saves_create_one_rule(init_database):
+    user = User(email="uptime-race@example.com", password="")
+    user.api_key = "uptime-race-key"
+    user.save()
+    cell = Cell(name="uptime_race_cell")
+    cell.save()
+    cell_id = cell.id
+    barrier = Barrier(2)
+    app = init_database.application
+
+    def save(threshold):
+        with app.test_client() as client:
+            barrier.wait(timeout=10)
+            response = client.put(
+                f"/api/cell/{cell_id}/uptime-alert",
+                json={"threshold_hours": threshold},
+                headers={"X-API-Key": "uptime-race-key"},
+            )
+            return response.status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(save, [12, 48]))
+
+    assert sorted(results) == [200, 201]
+    assert UptimeAlert.query.filter_by(user_id=user.id, cell_id=cell_id).count() == 1

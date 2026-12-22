@@ -57,6 +57,11 @@ class CellUptimeAlert(Resource):
         if enabled is not None and not isinstance(enabled, bool):
             return {"message": "enabled must be a boolean"}, 400
 
+        # Serialize first-time saves for this cell before checking the alert row.
+        # This lets concurrent PUTs for the same user reach the update path.
+        cell = db.session.query(Cell.id).filter_by(id=cell_id).with_for_update().first()
+        if cell is None:
+            return {"message": "Cell not found"}, 404
         alert = UptimeAlert.query.filter_by(user_id=user.id, cell_id=cell_id).first()
         created = alert is None
         if created:
@@ -64,13 +69,8 @@ class CellUptimeAlert(Resource):
             db.session.add(alert)
         if threshold is not None and threshold != alert.threshold_hours:
             alert.threshold_hours = threshold
-            alert.state = "unknown"
-            alert.last_transition_at = None
         if enabled is not None and enabled != alert.enabled:
             alert.enabled = enabled
-            if enabled:
-                alert.state = "unknown"
-                alert.last_transition_at = None
         db.session.commit()
         return _response(alert), 201 if created else 200
 
