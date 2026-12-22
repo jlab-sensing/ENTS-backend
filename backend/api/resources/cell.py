@@ -122,10 +122,13 @@ class Cell(Resource):
         try:
             # Update basic cell fields
             if "name" in json_data:
-                existing = CellModel.find_by_name(json_data.get("name"))
+                name = json_data["name"]
+                if not isinstance(name, str):
+                    return {"message": "name must be a string"}, 400
+                existing = CellModel.find_by_name(name)
                 if existing and existing.id != cell.id:
                     return {"message": "Duplicate cell name"}, 400
-                cell.name = json_data.get("name")
+                cell.name = name
             if "location" in json_data:
                 cell.location = json_data.get("location")
             if "lat" in json_data:

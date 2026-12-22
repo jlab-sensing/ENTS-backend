@@ -47,3 +47,16 @@ def test_keeping_own_name_is_allowed(init_database, cells_and_key):
     )
 
     assert resp.status_code == 200
+
+
+@pytest.mark.parametrize("invalid_name", [None, 42, {}])
+def test_rename_rejects_non_string_name(init_database, cells_and_key, invalid_name):
+    cell_id, headers = cells_and_key
+
+    resp = init_database.put(
+        f"/api/cell/{cell_id}", json={"name": invalid_name}, headers=headers
+    )
+
+    assert resp.status_code == 400
+    assert resp.get_json() == {"message": "name must be a string"}
+    assert Cell.get(cell_id).name == "rename_1"
