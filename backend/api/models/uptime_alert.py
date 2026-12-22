@@ -6,6 +6,7 @@ from ..models import db
 class UptimeAlert(db.Model):
     __tablename__ = "uptime_alert"
     __table_args__ = (
+        db.UniqueConstraint("user_id", "cell_id", name="uq_uptime_alert_user_cell"),
         db.CheckConstraint("threshold_hours > 0", name="ck_uptime_threshold_positive"),
         db.CheckConstraint(
             "state IN ('unknown', 'healthy', 'overdue')",
@@ -14,10 +15,12 @@ class UptimeAlert(db.Model):
     )
 
     id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Uuid(), db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False
+    )
     cell_id = db.Column(
         db.Integer,
         db.ForeignKey("cell.id", ondelete="CASCADE"),
-        unique=True,
         nullable=False,
     )
     threshold_hours = db.Column(db.Integer, nullable=False, default=24)

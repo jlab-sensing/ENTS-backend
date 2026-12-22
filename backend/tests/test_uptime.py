@@ -9,6 +9,7 @@ from api.models.power_data import PowerData
 from api.models.sensor import Sensor
 from api.models.teros_data import TEROSData
 from api.models.uptime_alert import UptimeAlert, UptimeEvent
+from api.models.user import User
 from api.utils.uptime import (
     check_uptime_alerts,
     latest_upload_for_cell,
@@ -69,9 +70,11 @@ def test_latest_upload_uses_server_receipt_across_all_data_tables(init_database)
 
 def test_check_persists_one_event_per_transition(init_database):
     now = datetime(2026, 12, 19, 12)
+    user = User(email="uptime-check@example.com", password="")
+    user.save()
     cell = Cell(name="alert_cell")
     cell.save()
-    alert = UptimeAlert(cell_id=cell.id, threshold_hours=24)
+    alert = UptimeAlert(user_id=user.id, cell_id=cell.id, threshold_hours=24)
     upload = PowerData(
         cell_id=cell.id,
         ts=now - timedelta(days=2),
@@ -102,9 +105,11 @@ def test_check_persists_one_event_per_transition(init_database):
 
 
 def test_check_leaves_never_seen_cell_unknown(init_database):
+    user = User(email="uptime-never@example.com", password="")
+    user.save()
     cell = Cell(name="never_seen_cell")
     cell.save()
-    alert = UptimeAlert(cell_id=cell.id, threshold_hours=24)
+    alert = UptimeAlert(user_id=user.id, cell_id=cell.id, threshold_hours=24)
     db.session.add(alert)
     db.session.commit()
 
@@ -115,9 +120,11 @@ def test_check_leaves_never_seen_cell_unknown(init_database):
 
 def test_cli_command_records_overdue_event(init_database):
     now = datetime.utcnow()
+    user = User(email="uptime-cli@example.com", password="")
+    user.save()
     cell = Cell(name="cli_uptime_cell")
     cell.save()
-    alert = UptimeAlert(cell_id=cell.id, threshold_hours=24)
+    alert = UptimeAlert(user_id=user.id, cell_id=cell.id, threshold_hours=24)
     db.session.add_all(
         [
             alert,
@@ -136,3 +143,62 @@ def test_cli_command_records_overdue_event(init_database):
     assert result.exit_code == 0, result.output
     assert "Recorded" in result.output
     assert UptimeEvent.query.filter_by(alert_id=alert_id, kind="overdue").count() == 1
+
+
+def test_users_manage_separate_uptime_rules_on_the_same_cell(init_database):
+    first = User(email="uptime-first@example.com", password="")
+    first.api_key = "uptime-first-key"
+    first.save()
+    second = User(email="uptime-second@example.com", password="")
+    second.api_key = "uptime-second-key"
+    second.save()
+    cell = Cell(name="shared_uptime_cell")
+    cell.save()
+    url = f"/api/cell/{cell.id}/uptime-alert"
+    first_headers = {"X-API-Key": first.api_key}
+    second_headers = {"X-API-Key": second.api_key}
+
+    assert init_database.get(url).status_code == 401
+    assert (
+        init_database.put(
+            url, json={"threshold_hours": 0}, headers=first_headers
+        ).status_code
+        == 400
+    )
+    assert (
+        init_database.put(
+            url, json={"threshold_hours": True}, headers=first_headers
+        ).status_code
+        == 400
+    )
+    assert (
+        init_database.put(
+            url, json={"enabled": "false"}, headers=first_headers
+        ).status_code
+        == 400
+    )
+
+    created = init_database.put(
+        url, json={"threshold_hours": 12}, headers=first_headers
+    )
+    assert created.status_code == 201
+    assert created.get_json()["threshold_hours"] == 12
+    assert init_database.get(url, headers=second_headers).status_code == 404
+    assert (
+        init_database.put(
+            url, json={"threshold_hours": 48}, headers=second_headers
+        ).status_code
+        == 201
+    )
+    assert UptimeAlert.query.filter_by(cell_id=cell.id).count() == 2
+
+    assert (
+        init_database.put(
+            url, json={"enabled": False}, headers=first_headers
+        ).status_code
+        == 200
+    )
+    assert init_database.get(url, headers=second_headers).get_json()["enabled"] is True
+    assert init_database.delete(url, headers=first_headers).status_code == 200
+    assert init_database.get(url, headers=first_headers).status_code == 404
+    assert init_database.get(url, headers=second_headers).status_code == 200
