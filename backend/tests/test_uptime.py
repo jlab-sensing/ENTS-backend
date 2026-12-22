@@ -111,3 +111,28 @@ def test_check_leaves_never_seen_cell_unknown(init_database):
     assert check_uptime_alerts(datetime(2026, 12, 19, 12)) == []
     assert alert.state == "unknown"
     assert UptimeEvent.query.filter_by(alert_id=alert.id).count() == 0
+
+
+def test_cli_command_records_overdue_event(init_database):
+    now = datetime.utcnow()
+    cell = Cell(name="cli_uptime_cell")
+    cell.save()
+    alert = UptimeAlert(cell_id=cell.id, threshold_hours=24)
+    db.session.add_all(
+        [
+            alert,
+            PowerData(
+                cell_id=cell.id,
+                ts=now - timedelta(hours=25),
+                ts_server=now - timedelta(hours=25),
+            ),
+        ]
+    )
+    db.session.commit()
+    alert_id = alert.id
+
+    result = init_database.application.test_cli_runner().invoke(args=["check-uptime"])
+
+    assert result.exit_code == 0, result.output
+    assert "Recorded" in result.output
+    assert UptimeEvent.query.filter_by(alert_id=alert_id, kind="overdue").count() == 1
