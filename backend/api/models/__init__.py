@@ -12,4 +12,5 @@ from . import oauth_token as oauth_token  # noqa: E402,F401
 from . import power_data as power_data  # noqa: E402,F401
 from . import sensor as sensor  # noqa: E402,F401
 from . import teros_data as teros_data  # noqa: E402,F401
+from . import uptime_alert as uptime_alert  # noqa: E402,F401
 from . import user as user  # noqa: E402,F401
