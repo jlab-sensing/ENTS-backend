@@ -13,6 +13,7 @@ import { Box, Button, Fade, Modal, Stack, Tooltip, Typography } from '@mui/mater
 import { PropTypes } from 'prop-types';
 import { React, useState } from 'react';
 import archive from '../../../assets/archive.svg';
+import useAxiosPrivate from '../../../auth/hooks/useAxiosPrivate';
 import { useSetCellArchive } from '../../../services/cell';
 import { DragItem } from './DragItem/DragItem';
 import { DropList } from './DropList/DropList';
@@ -30,8 +31,10 @@ export default function ArchiveModal({ cells }) {
   const handleOpen = () => setOpen(true);
   const handleClose = () => setOpen(false);
   const [activeCell, setActiveCell] = useState(null);
-  const { mutate: setCellArchive } = useSetCellArchive();
+  const axiosPrivate = useAxiosPrivate();
+  const { mutate: setCellArchive } = useSetCellArchive(axiosPrivate);
   const [draggedItem, setDraggedItem] = useState(null);
+  const [previousCellsList, setPreviousCellsList] = useState(null);
 
   // Configure sensors with better activation constraints
   const mouseSensor = useSensor(MouseSensor, {
@@ -78,8 +81,9 @@ export default function ArchiveModal({ cells }) {
       setCellsList((cellsList) => {
         ///If the tasks are in different columns
         if (cellsList[activeIndex].isArchived !== cellsList[overIndex].isArchived) {
-          cellsList[activeIndex].isArchived = cellsList[overIndex].isArchived;
-          return arrayMove(cellsList, activeIndex, overIndex);
+          const updated = [...cellsList];
+          updated[activeIndex] = { ...updated[activeIndex], isArchived: updated[overIndex].isArchived };
+          return arrayMove(updated, activeIndex, overIndex);
         } else {
           ///If the tasks are in the same column
           return arrayMove(cellsList, activeIndex, overIndex);
@@ -89,30 +93,51 @@ export default function ArchiveModal({ cells }) {
     /// If the active is a task and the over is a column
     else if (cellsList[activeIndex].isArchived != (overID === 'archive')) {
       setCellsList((cellsList) => {
-        cellsList[activeIndex].isArchived = !cellsList[activeIndex].isArchived;
-        return arrayMove(cellsList, activeIndex, activeIndex);
+        const updated = [...cellsList];
+        updated[activeIndex] = { ...updated[activeIndex], isArchived: !updated[activeIndex].isArchived };
+        return updated;
       });
     }
   };
 
   const handleDragEnd = (event) => {
     const { over } = event;
+    const rollback = () => {
+      if (previousCellsList) {
+        setCellsList(previousCellsList);
+      }
+      setPreviousCellsList(null);
+    };
+
+    if (!over) {
+      rollback();
+      return;
+    }
+
     /// Over a column
     if (over.id === 'unarchive' || over.id === 'archive') {
-      setCellArchive({ cellId: activeCell.id, archive: over.id === 'archive' });
+      setCellArchive(
+        { cellId: activeCell.id, archive: over.id === 'archive' },
+        { onError: rollback, onSettled: () => setPreviousCellsList(null) },
+      );
       return;
     }
     /// Over a cell
     else if (activeCell.data.current.columnID !== over.data.current.columnID) {
-      setCellArchive({ cellId: activeCell.id, archive: !(activeCell.data.current.columnID === 'archive') });
+      setCellArchive(
+        { cellId: activeCell.id, archive: !(activeCell.data.current.columnID === 'archive') },
+        { onError: rollback, onSettled: () => setPreviousCellsList(null) },
+      );
       return;
     }
     /// Not changed
+    setPreviousCellsList(null);
     return;
   };
 
   const handleDragStart = (event) => {
     const { active } = event;
+    setPreviousCellsList(cellsList.map((cell) => ({ ...cell })));
     setActiveCell(active);
     const draggedCell = cellsList.find((cell) => cell.id === active.id);
     setDraggedItem(draggedCell);
