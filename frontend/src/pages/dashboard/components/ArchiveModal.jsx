@@ -11,7 +11,7 @@ import { arrayMove } from '@dnd-kit/sortable';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import { Box, Button, Fade, Modal, Stack, Tooltip, Typography } from '@mui/material';
 import { PropTypes } from 'prop-types';
-import { React, useState } from 'react';
+import { React, useRef, useState } from 'react';
 import archive from '../../../assets/archive.svg';
 import useAxiosPrivate from '../../../auth/hooks/useAxiosPrivate';
 import { useSetCellArchive } from '../../../services/cell';
@@ -32,9 +32,9 @@ export default function ArchiveModal({ cells }) {
   const handleClose = () => setOpen(false);
   const [activeCell, setActiveCell] = useState(null);
   const axiosPrivate = useAxiosPrivate();
-  const { mutate: setCellArchive } = useSetCellArchive(axiosPrivate);
+  const { mutateAsync: setCellArchive } = useSetCellArchive(axiosPrivate);
   const [draggedItem, setDraggedItem] = useState(null);
-  const [previousCellsList, setPreviousCellsList] = useState(null);
+  const dragOriginRef = useRef(null);
 
   // Configure sensors with better activation constraints
   const mouseSensor = useSensor(MouseSensor, {
@@ -100,46 +100,68 @@ export default function ArchiveModal({ cells }) {
     }
   };
 
+  const restoreCell = (cellId, originalIsArchived) => {
+    setCellsList((prev) =>
+      prev.map((cell) => (cell.id === cellId ? { ...cell, isArchived: originalIsArchived } : cell)),
+    );
+  };
+
+  const clearDragState = () => {
+    dragOriginRef.current = null;
+    setActiveCell(null);
+    setDraggedItem(null);
+  };
+
+  const handleDragCancel = () => {
+    const origin = dragOriginRef.current;
+    if (origin) {
+      restoreCell(origin.id, origin.isArchived);
+    }
+    clearDragState();
+  };
+
   const handleDragEnd = (event) => {
     const { over } = event;
-    const rollback = () => {
-      if (previousCellsList) {
-        setCellsList(previousCellsList);
-      }
-      setPreviousCellsList(null);
-    };
+    const origin = dragOriginRef.current;
+    const dragged = activeCell;
+    clearDragState();
+
+    if (!dragged) return;
 
     if (!over) {
-      rollback();
+      if (origin) {
+        restoreCell(origin.id, origin.isArchived);
+      }
       return;
     }
 
+    let targetArchive = null;
     /// Over a column
     if (over.id === 'unarchive' || over.id === 'archive') {
-      setCellArchive(
-        { cellId: activeCell.id, archive: over.id === 'archive' },
-        { onError: rollback, onSettled: () => setPreviousCellsList(null) },
-      );
-      return;
+      targetArchive = over.id === 'archive';
     }
     /// Over a cell
-    else if (activeCell.data.current.columnID !== over.data.current.columnID) {
-      setCellArchive(
-        { cellId: activeCell.id, archive: !(activeCell.data.current.columnID === 'archive') },
-        { onError: rollback, onSettled: () => setPreviousCellsList(null) },
-      );
+    else if (dragged.data.current.columnID !== over.data.current.columnID) {
+      targetArchive = !(dragged.data.current.columnID === 'archive');
+    }
+
+    if (targetArchive === null || (origin && targetArchive === origin.isArchived)) {
       return;
     }
-    /// Not changed
-    setPreviousCellsList(null);
-    return;
+
+    const cellId = dragged.id;
+    const originalIsArchived = origin ? origin.isArchived : !targetArchive;
+
+    setCellArchive({ cellId, archive: targetArchive }).catch(() => {
+      restoreCell(cellId, originalIsArchived);
+    });
   };
 
   const handleDragStart = (event) => {
     const { active } = event;
-    setPreviousCellsList(cellsList.map((cell) => ({ ...cell })));
-    setActiveCell(active);
     const draggedCell = cellsList.find((cell) => cell.id === active.id);
+    dragOriginRef.current = draggedCell ? { id: draggedCell.id, isArchived: draggedCell.isArchived } : null;
+    setActiveCell(active);
     setDraggedItem(draggedCell);
   };
 
@@ -226,6 +248,7 @@ export default function ArchiveModal({ cells }) {
               onDragStart={handleDragStart}
               onDragOver={handleDragOver}
               onDragEnd={handleDragEnd}
+              onDragCancel={handleDragCancel}
               collisionDetection={closestCorners}
             >
               <Stack

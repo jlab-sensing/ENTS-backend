@@ -120,7 +120,9 @@ class Cell(Resource):
             return jsonify({"message": "Cell not found"}), 404
 
         if cell.user_id != user.id:
-            return {"message": "Forbidden: only the cell creator can update this cell"}, 403
+            return {
+                "message": "Forbidden: only the cell creator can update this cell"
+            }, 403
 
         try:
             # Update basic cell fields
