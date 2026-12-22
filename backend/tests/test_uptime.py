@@ -1,8 +1,9 @@
 """Tests for uptime detection before scheduling and delivery are chosen."""
 
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
-from threading import Barrier
+from threading import Event, Thread
+
+from sqlalchemy import text
 
 from api import db
 from api.models.cell import Cell
@@ -258,28 +259,44 @@ def test_rule_changes_preserve_transition_history(init_database):
     ] == ["overdue", "recovered", "overdue", "recovered"]
 
 
-def test_concurrent_first_time_saves_create_one_rule(init_database):
+def test_first_time_save_waits_for_cell_lock(init_database):
     user = User(email="uptime-race@example.com", password="")
     user.api_key = "uptime-race-key"
     user.save()
     cell = Cell(name="uptime_race_cell")
     cell.save()
     cell_id = cell.id
-    barrier = Barrier(2)
     app = init_database.application
+    started = Event()
+    finished = Event()
+    result = {}
 
-    def save(threshold):
+    def save():
         with app.test_client() as client:
-            barrier.wait(timeout=10)
+            started.set()
             response = client.put(
                 f"/api/cell/{cell_id}/uptime-alert",
-                json={"threshold_hours": threshold},
+                json={"threshold_hours": 12},
                 headers={"X-API-Key": "uptime-race-key"},
             )
-            return response.status_code
+            result["status"] = response.status_code
+            finished.set()
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        results = list(pool.map(save, [12, 48]))
+    worker = Thread(target=save)
+    with db.engine.connect() as connection:
+        transaction = connection.begin()
+        connection.execute(
+            text("SELECT id FROM cell WHERE id = :cell_id FOR UPDATE"),
+            {"cell_id": cell_id},
+        )
+        try:
+            worker.start()
+            assert started.wait(timeout=5)
+            assert not finished.wait(timeout=0.5)
+        finally:
+            transaction.commit()
+            worker.join(timeout=10)
 
-    assert sorted(results) == [200, 201]
+    assert not worker.is_alive()
+    assert result["status"] == 201
     assert UptimeAlert.query.filter_by(user_id=user.id, cell_id=cell_id).count() == 1
