@@ -18,6 +18,7 @@ from authlib.integrations.flask_client import OAuth
 from .config import DevelopmentConfig, ProductionConfig, TestingConfig
 from .conn import dburl
 from flask_socketio import SocketIO
+import click
 
 db = SQLAlchemy()
 ma = Marshmallow()
@@ -148,6 +149,7 @@ def create_app(debug: bool = False) -> Flask:
     from .resources.apikey import ApiKey
     from .resources.statistics import Statistics
     from .resources.logger_downlink import LoggerDownlink
+    from .resources.cell_uptime_alert import CellUptimeAlert
 
     from .auth.routes import auth
 
@@ -170,6 +172,7 @@ def create_app(debug: bool = False) -> Flask:
     api.add_resource(User_Data, "/user")
     api.add_resource(ApiKey, "/apikey/")
     api.add_resource(LoggerDownlink, "/logger/<int:logger_id>/downlink")
+    api.add_resource(CellUptimeAlert, "/cell/<int:cell_id>/uptime-alert")
 
     # Tag management endpoints
     api.add_resource(Tag, "/tag/")
@@ -187,4 +190,13 @@ def create_app(debug: bool = False) -> Flask:
     api.add_resource(CellShare, "/cell/<int:cell_id>/share")
 
     app.register_blueprint(auth, url_prefix="/api")
+
+    @app.cli.command("check-uptime")
+    def check_uptime_command():
+        """Check configured cell uptime rules once; suitable for cron."""
+        from .utils.uptime import check_uptime_alerts
+
+        events = check_uptime_alerts()
+        click.echo(f"Recorded {len(events)} uptime transition(s)")
+
     return app
