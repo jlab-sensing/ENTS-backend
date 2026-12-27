@@ -17,9 +17,11 @@ import EmailIcon from '@mui/icons-material/Email';
 import PersonIcon from '@mui/icons-material/Person';
 import KeyIcon from '@mui/icons-material/Key';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import StraightenIcon from '@mui/icons-material/Straighten';
 import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import useAxiosPrivate from '../../../auth/hooks/useAxiosPrivate';
+import UnitToggle from '../../../components/UnitToggle';
 
 function AccountInfo() {
   const axiosPrivate = useAxiosPrivate();
@@ -523,6 +525,43 @@ function AccountInfo() {
                   )}
                 </Box>
 
+              </Box>
+            </Box>
+          </CardContent>
+        </Card>
+
+        {/* Units Card */}
+        <Card
+          sx={{
+            borderRadius: '12px',
+            boxShadow: '0 4px 16px rgba(0, 0, 0, 0.08)',
+            border: '1px solid #e9ecef',
+            transition: 'all 0.2s ease-in-out',
+            '&:hover': {
+              boxShadow: '0 6px 20px rgba(0, 0, 0, 0.12)',
+              transform: 'translateY(-2px)'
+            }
+          }}
+        >
+          <CardContent sx={{ p: 3 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <StraightenIcon sx={{ fontSize: '1.5rem', color: '#588157' }} />
+              <Box>
+                <Typography
+                  variant='body2'
+                  sx={{
+                    display: 'block',
+                    color: '#666',
+                    fontSize: '0.875rem',
+                    fontWeight: 500,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px',
+                    mb: 0.5
+                  }}
+                >
+                  Units
+                </Typography>
+                <UnitToggle />
               </Box>
             </Box>
           </CardContent>

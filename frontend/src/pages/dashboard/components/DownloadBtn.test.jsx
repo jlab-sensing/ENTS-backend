@@ -1,6 +1,7 @@
 import { buttonClasses } from '@mui/material';
 import { fireEvent, render, screen, act } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { UnitSystemContext } from '../../../units/useUnitSystem';
 import DownloadBtn from './DownloadBtn';
 
 describe('DownloadBtn', () => {
@@ -53,6 +54,30 @@ describe('DownloadBtn', () => {
     expect(blob.type).toContain('text/csv');
     expect(clickSpy).toHaveBeenCalled();
     expect(revokeObjectURL).toHaveBeenCalled();
+  });
+
+  it('exports in the selected unit system', () => {
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const BlobSpy = vi.spyOn(globalThis, 'Blob');
+
+    render(
+      <UnitSystemContext.Provider value={{ unitSystem: 'imperial', setUnitSystem: vi.fn() }}>
+        <DownloadBtn
+          cells={[{ id: 1, name: 'Cell A' }]}
+          panelOrder={['temp']}
+          historicalPowerByCell={{}}
+          historicalTerosByCell={{ 1: { terosData: { timestamp: ['Thu, 01 Jan 2026 00:00:00 GMT'], temp: [20] } } }}
+          historicalSensorByKey={{}}
+        />
+      </UnitSystemContext.Provider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Export to CSV/i }));
+    act(() => {
+      vi.runAllTimers();
+    });
+
+    expect(BlobSpy.mock.calls[0][0][0]).toBe('timestamp,Temperature\ns,°F\nTIME,TEROS12_TEMP\n1767225600,68\n');
   });
 
   it('downloads one csv file per selected cell', () => {

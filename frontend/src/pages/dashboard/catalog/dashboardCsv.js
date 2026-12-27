@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon';
+import { METRIC, displayUnit, resolveSourceUnit, toDisplayValue } from '../../../units/units';
 import { CHART_CONFIGS } from '../components/chartConfigs';
 import { isSensorPanelEntry, panelIdToUnifiedType } from './dashboardCatalog';
 import { findSensorByPanelId, measurementMatches, sensorDataCacheKey } from './historicalDataLoader';
@@ -157,7 +158,7 @@ function addSensorColumns(columnsByKey, cell, config, historicalSensorByKey, mul
     const payload = historicalSensorByKey?.[cacheKey];
     if (!payload?.timestamp?.length) return;
 
-    const unit = config.units?.[idx] || payload.unit || '';
+    const unit = resolveSourceUnit(config.units?.[idx] || payload.unit || '', payload.unit);
     const type = String(config.sensor_name || measurement).toUpperCase();
     addColumn(columnsByKey, {
       key: `${cell.id}:sensor:${config.sensor_name}:${measurement}`,
@@ -202,6 +203,16 @@ function addDbSensorPanelColumn(
   });
 }
 
+function toDisplayColumn(column, unitSystem) {
+  const unit = displayUnit(column.unit, unitSystem, column.type);
+  if (unit === column.unit) return column;
+  const valuesByTs = new Map();
+  column.valuesByTs.forEach((value, ts) => {
+    valuesByTs.set(ts, toDisplayValue(value, column.unit, unitSystem, column.type));
+  });
+  return { ...column, unit, valuesByTs };
+}
+
 /**
  * Collect export columns from currently loaded dashboard historical caches.
  *
@@ -212,6 +223,7 @@ function addDbSensorPanelColumn(
  * @param {Record<string, { name?: string, terosData?: object }>} [params.historicalTerosByCell]
  * @param {Record<string, object>} [params.historicalSensorByKey]
  * @param {Record<string, unknown[]>} [params.cellSensorsById]
+ * @param {string} [params.unitSystem]
  * @returns {CsvColumn[]}
  */
 export function collectExportColumns({
@@ -221,6 +233,7 @@ export function collectExportColumns({
   historicalTerosByCell = {},
   historicalSensorByKey = {},
   cellSensorsById = {},
+  unitSystem = METRIC,
 }) {
   const columnsByKey = new Map();
   const loadCells = (Array.isArray(cells) ? cells : []).map((cell) => ({
@@ -273,7 +286,7 @@ export function collectExportColumns({
     });
   });
 
-  return [...columnsByKey.values()];
+  return [...columnsByKey.values()].map((column) => toDisplayColumn(column, unitSystem));
 }
 
 /**

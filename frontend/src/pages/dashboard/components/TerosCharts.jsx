@@ -1,12 +1,16 @@
 import { Box, Grid } from '@mui/material';
 import { DateTime } from 'luxon';
 import PropTypes from 'prop-types';
-import { React, useEffect, useRef, useState } from 'react';
+import { React, useEffect, useMemo, useRef, useState } from 'react';
 import TempChart from '../../../charts/TempChart/TempChart';
 import VwcChart from '../../../charts/VwcChart/VwcChart';
 import { getTerosData } from '../../../services/teros';
 import { toPercentIfFraction } from '../../../charts/VwcChart/vwcValue';
+import { displayUnit, toDisplayChartData } from '../../../units/units';
+import useUnitSystem from '../../../units/useUnitSystem';
 import ChartPanelPlaceholder from './ChartPanelPlaceholder';
+
+const TEMP_UNIT = '°C';
 
 function TerosCharts({
   cells,
@@ -123,7 +127,8 @@ function TerosCharts({
         );
 
         newTempChartData.datasets.push({
-          label: name + ' Temperature (°C)',
+          label: name + ' Temperature',
+          unit: TEMP_UNIT,
           data: tempData,
           borderColor: tempColors[selectCounter],
           borderWidth: 2,
@@ -266,7 +271,8 @@ function TerosCharts({
           // Add temperature dataset
           newTempChartData.labels = timestamps;
           newTempChartData.datasets.push({
-            label: name + ' Temperature (°C)',
+            label: name + ' Temperature',
+            unit: TEMP_UNIT,
             data: tempDataset,
             borderColor: tempColors[selectCounter],
             borderWidth: 2,
@@ -297,6 +303,11 @@ function TerosCharts({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cells, stream, resample, startDate, endDate, historicalTerosByCell, centralHistoricalActive, historicalLoading]);
+
+  // State keeps the stored values, so switching units only re-renders
+  const { unitSystem } = useUnitSystem();
+  const displayTempData = useMemo(() => toDisplayChartData(tempChartData, unitSystem), [tempChartData, unitSystem]);
+  const tempUnit = displayUnit(TEMP_UNIT, unitSystem);
 
   const handleResampleChange = (newResample) => {
     if (onResampleChange) onResampleChange(newResample);
@@ -336,7 +347,9 @@ function TerosCharts({
 
   const tempChart = (
     <TempChart
-      data={tempChartData}
+      key={tempUnit} // zoom and pan ranges do not carry over to another unit
+      data={displayTempData}
+      unit={tempUnit}
       stream={stream}
       {...(!stream && { startDate, endDate })}
       onResampleChange={handleResampleChange}

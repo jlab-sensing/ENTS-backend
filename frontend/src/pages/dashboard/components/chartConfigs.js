@@ -66,14 +66,14 @@ export const CHART_CONFIGS = {
   presHum: {
     sensor_name: 'bme280',
     measurements: ['pressure', 'humidity'],
-    units: ['kPa', '%'],
+    units: ['hPa', '%'],
     axisIds: ['pressureAxis', 'humidityAxis'],
     chartId: 'presHum',
   },
   bme280Pressure: {
     sensor_name: 'bme280',
     measurements: ['pressure'],
-    units: ['kPa'],
+    units: ['hPa'],
     axisIds: ['y'],
     chartId: 'bme280pressure',
   },

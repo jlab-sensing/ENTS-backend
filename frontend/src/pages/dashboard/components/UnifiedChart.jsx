@@ -1,9 +1,11 @@
 import { Box } from '@mui/material';
 import { DateTime } from 'luxon';
 import PropTypes from 'prop-types';
-import { React, useEffect, useState, useRef } from 'react';
+import { React, useEffect, useMemo, useState, useRef } from 'react';
 import { getSensorData } from '../../../services/sensor';
 import UniversalChart from '../../../charts/UniversalChart';
+import { resolveSourceUnit, toDisplayChartData } from '../../../units/units';
+import useUnitSystem from '../../../units/useUnitSystem';
 import {
   extractUnifiedStreamValue,
   matchesSensorStreamType,
@@ -52,6 +54,7 @@ function UnifiedChart({
   const [isLoading, setIsLoading] = useState(true);
   const debounceTimer = useRef(null);
   const fetchGenerationRef = useRef(0);
+  const { unitSystem } = useUnitSystem();
   const sensorsById = cellSensorsById ?? EMPTY_CELL_SENSORS_BY_ID;
 
   const config = sensorSpec
@@ -201,7 +204,8 @@ function UnifiedChart({
               const measData = createDataset(timestamp, normalizedData);
               newSensorChartData.labels = timestamp;
               newSensorChartData.datasets.push({
-                label: name + ` ${meas} (${units[idx]})`,
+                label: name + ` ${meas}`,
+                unit: resolveSourceUnit(units[idx], measPayload.unit),
                 data: measData,
                 borderColor: meas_colors[(selectCounter * measurements.length + idx) % meas_colors.length],
                 borderWidth: 2,
@@ -360,7 +364,8 @@ function UnifiedChart({
               // Add dataset to chart
               newSensorChartData.labels = timestamps;
               newSensorChartData.datasets.push({
-                label: `${name} ${meas} (${units[measIndex]})`,
+                label: `${name} ${meas}`,
+                unit: units[measIndex],
                 data: measDataset,
                 borderColor: meas_colors[selectCounter % meas_colors.length],
                 borderWidth: 2,
@@ -415,6 +420,15 @@ function UnifiedChart({
     else setLocalResample(newResample);
   };
 
+  // State keeps the stored values, so switching units only re-renders
+  const displayChartData = useMemo(
+    () => toDisplayChartData(sensorChartData, unitSystem, sensor_name),
+    [sensorChartData, unitSystem, sensor_name],
+  );
+  const displayUnits = units.map(
+    (unit, idx) => displayChartData.datasets.find((ds) => ds.yAxisID === axisIds[idx])?.unit ?? unit,
+  );
+
   const hasRenderableData = sensorChartData.datasets.some((ds) => Array.isArray(ds.data) && ds.data.length > 0);
 
   // Notify parent component when data status changes
@@ -447,11 +461,12 @@ function UnifiedChart({
   return (
     <Box sx={{ height: '100%', width: '100%', minWidth: 0, minHeight: 0 }}>
       <UniversalChart
-        data={sensorChartData}
+        key={displayUnits.join()} // zoom and pan ranges do not carry over to another unit
+        data={displayChartData}
         stream={stream}
         chartId={chartId}
         measurements={measurements}
-        units={units}
+        units={displayUnits}
         axisIds={axisIds}
         axisPolicy={axisPolicy}
         {...(!stream && { startDate, endDate })}
