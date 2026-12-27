@@ -66,10 +66,7 @@ def reject_upload(source: str, message: str, details: str = "") -> Response:
     if details:
         details = f" ({details})"
     upload_logger.warning("upload %s rejected: %s%s", source, message, details)
-    resp = Response()
-    resp.status_code = 400
-    resp.data = message
-    return resp
+    return Response(message, status=400, mimetype="text/plain")
 
 
 def process_generic_measurement_json(meas: dict) -> Response:

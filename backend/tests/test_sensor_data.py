@@ -128,6 +128,7 @@ def test_upload_invalid_content_type(init_database, caplog, content_type):
 
     assert resp.status_code == 400
     assert b"Invalid Content-Type" in resp.data
+    assert resp.mimetype == "text/plain"
     (warning,) = upload_warnings(caplog)
     assert f"Content-Type: {content_type or ''!r}, payload length: 4" in warning
     assert "secret" not in caplog.text
@@ -174,6 +175,22 @@ def test_upload_ttn_missing_payload(init_database, caplog, f_port, payload):
     assert b"Missing or invalid frm_payload" in resp.data
     (warning,) = upload_warnings(caplog)
     assert "upload ttn rejected: Missing or invalid frm_payload" in warning
+
+
+@pytest.mark.parametrize(
+    "f_port,message",
+    [(1, b"Error decoding measurement"), (2, b"Error parsing sensor measurements")],
+)
+def test_upload_ttn_undecodable_payload(init_database, f_port, message):
+    """The f_port selects which decoder handles the payload."""
+
+    payload = base64.b64encode(b"\xff\xff\xff\xff").decode()
+    uplink = {"uplink_message": {"f_port": f_port, "frm_payload": payload}}
+
+    resp = init_database.post("/api/sensor/", json=uplink)
+
+    assert resp.status_code == 400
+    assert message in resp.data
 
 
 @pytest.mark.parametrize("f_port", [1, 2])
