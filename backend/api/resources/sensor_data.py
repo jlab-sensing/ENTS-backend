@@ -32,7 +32,7 @@ from flask import request, jsonify, Response
 from flask_restful import Resource
 from marshmallow import ValidationError
 
-from .util import process_measurement, process_generic_measurement
+from .util import process_measurement, process_generic_measurement, reject_upload
 
 from ..models.sensor import Sensor
 from ..schemas.get_sensor_data_schema import GetSensorDataSchema
@@ -76,22 +76,28 @@ class SensorData(Resource):
             Response indicating success or failure. See util.process_measurement
             for full description.
         """
-        content_type = request.headers.get("Content-Type")
+        # excludes parameters such as charset
+        content_type = request.mimetype
 
         # response to request
         resp = None
 
         if content_type == "application/json":
-            # get uplink json
-            uplink_json = request.json
+            # get uplink json, None if it cannot be parsed
+            uplink_json = request.get_json(silent=True)
             resp = self.handle_ttn(uplink_json)
         elif content_type == "application/octet-stream":
             # get uplink binary data
             data = request.data
             resp = self.handle_binary(data)
         else:
-            err_str = f"Content-Type header of '{content_type}' incorrect"
-            raise ValueError(err_str)
+            header = request.headers.get("Content-Type", "")[:100]
+            resp = reject_upload(
+                "sensor",
+                "Invalid Content-Type for POST request, "
+                "must be application/json or application/octet-stream",
+                f"Content-Type: {header!r}, payload length: {request.content_length}",
+            )
         return resp
 
     @staticmethod
@@ -112,36 +118,37 @@ class SensorData(Resource):
             for full description.
         """
 
-        if (
-            "uplink_message" in uplink_json
-            and "f_port" in uplink_json["uplink_message"]
-        ):
-            if uplink_json["uplink_message"]["f_port"] == 1:
+        if not isinstance(uplink_json, dict):
+            return reject_upload("ttn", "Uplink must be a JSON object")
+
+        uplink_message = uplink_json.get("uplink_message", {})
+        if not isinstance(uplink_message, dict):
+            return reject_upload("ttn", "uplink_message must be a JSON object")
+
+        if "f_port" in uplink_message:
+            f_port = uplink_message["f_port"]
+
+            if f_port in (1, 2):
                 # get payload
-                payload_str = uplink_json["uplink_message"]["frm_payload"]
+                payload_str = uplink_message.get("frm_payload")
+                if not payload_str or not isinstance(payload_str, str):
+                    return reject_upload("ttn", "Missing or invalid frm_payload")
+
                 try:
                     payload = base64.b64decode(payload_str, validate=True)
                 except ValueError as e:
-                    resp = Response()
-                    resp.status_code = 400
-                    resp.data = f"Error decoding payload: {e}"
-                    return resp
+                    return reject_upload(
+                        "ttn",
+                        f"Error decoding payload: {e}",
+                        f"payload length: {len(payload_str)}",
+                    )
 
-                resp = process_measurement(payload)
+                if f_port == 1:
+                    resp = process_measurement(payload)
+                else:
+                    resp = process_generic_measurement(payload)
 
-            elif uplink_json["uplink_message"]["f_port"] == 2:
-                payload_str = uplink_json["uplink_message"]["frm_payload"]
-                try:
-                    payload = base64.b64decode(payload_str, validate=True)
-                except ValueError as e:
-                    resp = Response()
-                    resp.status_code = 400
-                    resp.data = f"Error decoding payload: {e}"
-                    return resp
-
-                resp = process_generic_measurement(payload)
-
-            elif uplink_json["uplink_message"]["f_port"] == 202:
+            elif f_port == 202:
                 resp = Response()
                 resp.status_code = 200
                 resp.set_data("Ignoring timesync request.")
@@ -169,7 +176,7 @@ class SensorData(Resource):
             for full description.
         """
 
-        content_type = request.headers.get("Content-Type")
+        content_type = request.mimetype
 
         # check for correct content type and get json
         if content_type == "application/octet-stream":
