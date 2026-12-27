@@ -151,6 +151,33 @@ describe('buildDashboardCsv', () => {
     expect(exports[0].csvText).not.toContain('3');
   });
 
+  it('keeps each cell identifiable when names produce the same CSV filename', () => {
+    const cells = [
+      { id: 11, name: 'Plot A' },
+      { id: 22, name: 'Plot_A' },
+      { id: 33, name: 'Control' },
+    ];
+    const filenames = (selection) =>
+      buildDashboardCsvExports({ cells: selection }).map((file) => file.filename);
+
+    const expected = ['Plot_A_cell_11.csv', 'Plot_A_cell_22.csv', 'Control.csv'];
+    expect(filenames(cells)).toEqual(expected);
+    expect(filenames([...cells].reverse())).toEqual([...expected].reverse());
+  });
+
+  it('avoids case-insensitive collisions with an existing suffixed name', () => {
+    const files = buildDashboardCsvExports({
+      cells: [
+        { id: 1, name: 'Plot' },
+        { id: 2, name: 'plot' },
+        { id: 3, name: 'Plot_cell_1' },
+      ],
+    });
+
+    expect(files[2].filename).toBe('Plot_cell_1.csv');
+    expect(new Set(files.map((file) => file.filename.toLowerCase())).size).toBe(3);
+  });
+
   it('includes unified sensor panels from the historical sensor cache', () => {
     const csv = buildDashboardCsv({
       cells: [{ id: 1, name: 'Cell A' }],

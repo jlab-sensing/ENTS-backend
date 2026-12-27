@@ -333,6 +333,32 @@ export function defaultCsvFilename(cells) {
   return 'dirtviz-export.csv';
 }
 
+// Per-cell CSV headers omit the cell name. Keep filenames distinct even on
+// case-insensitive filesystems, without renaming unrelated exports.
+function csvFilenamesForCells(cells) {
+  const names = cells.map(csvFilenameForCell);
+  const reserved = new Set();
+  const collisions = new Set();
+  for (const name of names) {
+    const key = name.toLowerCase();
+    if (reserved.has(key)) collisions.add(key);
+    reserved.add(key);
+  }
+
+  return names.map((name, index) => {
+    if (!collisions.has(name.toLowerCase())) return name;
+
+    const stem = `${name.slice(0, -4)}_cell_${cells[index].id}`;
+    let candidate = `${stem}.csv`;
+    let suffix = 2;
+    while (reserved.has(candidate.toLowerCase())) {
+      candidate = `${stem}_${suffix++}.csv`;
+    }
+    reserved.add(candidate.toLowerCase());
+    return candidate;
+  });
+}
+
 /**
  * Build one CSV export per selected cell (mentor request on #797).
  *
@@ -341,9 +367,10 @@ export function defaultCsvFilename(cells) {
  */
 export function buildDashboardCsvExports(params) {
   const cells = Array.isArray(params?.cells) ? params.cells : [];
-  return cells.map((cell) => ({
+  const filenames = csvFilenamesForCells(cells);
+  return cells.map((cell, index) => ({
     cell,
-    filename: csvFilenameForCell(cell),
+    filename: filenames[index],
     csvText: buildDashboardCsv({
       ...params,
       cells: [cell],
