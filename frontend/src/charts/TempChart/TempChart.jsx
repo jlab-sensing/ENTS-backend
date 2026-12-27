@@ -6,7 +6,7 @@ import { getAxisBoundsAndStepValues } from '../alignAxis';
 import { getNonStreamTimeDomain } from '../timeDomain';
 import ChartWrapper from '../ChartWrapper';
 
-export default function TempChart({ data, stream, startDate, endDate, onResampleChange, resample }) {
+export default function TempChart({ data, unit = '°C', stream, startDate, endDate, onResampleChange, resample }) {
   const { leftYMin, leftYMax, leftYStep } = getAxisBoundsAndStepValues(data.datasets, [], 10, 5);
   const nonStreamXDomain = getNonStreamTimeDomain(stream, startDate, endDate);
 
@@ -48,7 +48,7 @@ export default function TempChart({ data, stream, startDate, endDate, onResample
         max: leftYMax,
         title: {
           display: true,
-          text: 'Temperature (°C)',
+          text: `Temperature (${unit})`,
         },
       },
     },
@@ -94,7 +94,7 @@ export default function TempChart({ data, stream, startDate, endDate, onResample
         position: 'left',
         title: {
           display: true,
-          text: 'Temperature (°C)',
+          text: `Temperature (${unit})`,
         },
       },
     },
@@ -113,6 +113,7 @@ export default function TempChart({ data, stream, startDate, endDate, onResample
 }
 TempChart.propTypes = {
   data: PropTypes.object,
+  unit: PropTypes.string,
   stream: PropTypes.bool,
   startDate: PropTypes.object,
   endDate: PropTypes.object,

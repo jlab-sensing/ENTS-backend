@@ -1,6 +1,7 @@
 import { Button } from '@mui/material';
 import PropTypes from 'prop-types';
 import { useState } from 'react';
+import useUnitSystem from '../../../units/useUnitSystem';
 import {
   buildDashboardCsvExports,
   triggerCsvDownload,
@@ -23,6 +24,7 @@ function DownloadBtn({
   historicalLoading = false,
   disabled = false,
 }) {
+  const { unitSystem } = useUnitSystem();
   const [downloadStatus, setDownloadStatus] = useState(false);
 
   const exportToCsv = (event) => {
@@ -38,6 +40,7 @@ function DownloadBtn({
         historicalTerosByCell,
         historicalSensorByKey,
         cellSensorsById,
+        unitSystem,
       });
 
       if (exports.length === 0) {

@@ -43,6 +43,13 @@ Use the grid icons above the charts:
 - **Two columns** — side-by-side panels (default on wide screens).
 - **Single column** — full-width panels stacked vertically.
 
+### Switch units
+
+Use the **Metric / Imperial** toggle above the charts, or the same setting under **Profile → Account**. Your choice is remembered in the browser.
+
+- **Imperial** shows temperature in °F and barometric pressure in inHg, in charts and CSV exports. Other measurements keep their units.
+- Equation panels always use the stored metric values.
+
 ### Add a chart
 
 1. Click **+ ADD CHART**.

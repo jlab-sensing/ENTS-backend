@@ -5,6 +5,7 @@ import ViewStreamOutlinedIcon from '@mui/icons-material/ViewStreamOutlined';
 import { Box, Button, Stack, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import PropTypes from 'prop-types';
+import UnitToggle from '../../../components/UnitToggle';
 
 const layoutIconButtonSx = (selected) => ({
   minWidth: 0,
@@ -37,7 +38,8 @@ function DashboardPanelActions({ onAddChart, onAddEquation, panelColumns, onPane
       <Typography variant="body2" color="text.secondary">
         Hover a chart for ≡ to reorder · × removes a panel
       </Typography>
-      <Stack direction="row" spacing={1} alignItems="center">
+      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+        <UnitToggle />
         <Stack direction="row" spacing={0.5} alignItems="center" role="group" aria-label="Panel column layout">
           <Tooltip title="Two columns" placement="bottom" disableInteractive>
             <Button

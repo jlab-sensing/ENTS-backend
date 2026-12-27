@@ -271,6 +271,47 @@ describe('buildDashboardCsv', () => {
   });
 });
 
+describe('buildDashboardCsv units', () => {
+  const timestamp = ['Thu, 01 Jan 2026 00:00:00 GMT', 'Thu, 01 Jan 2026 01:00:00 GMT'];
+  const params = {
+    cells: [{ id: 1, name: 'Cell A' }],
+    panelOrder: ['temp', 'u:bme280Pressure', 's:5', 'u:waterPress', 'u:co2'],
+    historicalTerosByCell: { 1: { terosData: { timestamp, temp: [20, null] } } },
+    cellSensorsById: { 1: [{ id: 5, name: 'BME280_PRESSURE', measurement: 'Pressure', unit: 'kPa' }] },
+    historicalSensorByKey: {
+      '1:bme280:pressure': { timestamp, data: [1013, null], unit: 'hPa' },
+      '1:bme280_pressure:pressure': { timestamp, data: [101.3, 101.3], unit: 'kPa' },
+      '1:sen0257:pressure': { timestamp, data: [50, 51], unit: 'kPa' },
+      '1:co2:co2': { timestamp, data: [400, 410], unit: 'PPM' },
+    },
+  };
+  const rows = (unitSystem) =>
+    buildDashboardCsv({ ...params, unitSystem })
+      .trimEnd()
+      .split('\n')
+      .slice(1)
+      .map((line) => line.split(','));
+
+  it('exports stored values and their real units by default', () => {
+    const [units, , first, second] = rows(undefined);
+    expect(units).toEqual(['s', 'C', 'hPa', 'kPa', 'kPa', 'ppm']);
+    expect(first.slice(1)).toEqual(['20', '1013', '101.3', '50', '400']);
+    expect(second.slice(1)).toEqual([CSV_MISSING, CSV_MISSING, '101.3', '51', '410']);
+  });
+
+  it('exports imperial values and units without changing the cache', () => {
+    const snapshot = structuredClone(params);
+    const [units, , first, second] = rows('imperial');
+    expect(units).toEqual(['s', '°F', 'inHg', 'inHg', 'kPa', 'ppm']);
+    expect(first[1]).toBe('68');
+    expect(Number(first[2])).toBeCloseTo(29.91, 2);
+    expect(Number(first[3])).toBeCloseTo(29.91, 2);
+    expect(first.slice(4)).toEqual(['50', '400']);
+    expect(second.slice(1, 3)).toEqual([CSV_MISSING, CSV_MISSING]);
+    expect(params).toEqual(snapshot);
+  });
+});
+
 describe('buildDashboardCsv scale', () => {
   it('builds a large aligned export within a reproducible budget', () => {
     const pointCount = 50_000;
