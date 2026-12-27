@@ -185,6 +185,7 @@ function Nav({ user, setUser, loggedIn, setLoggedIn }) {
                 Hi, {user?.first_name}
               </Button>
               <Menu id='user-menu' anchorEl={anchorElProfileMenu} anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }} keepMounted transformOrigin={{ vertical: 'top', horizontal: 'left' }} open={Boolean(anchorElProfileMenu)} onClose={handleCloseProfileMenu}>
+                <MenuItem onClick={() => { handleCloseProfileMenu(); navigate('/docs#hardware'); }}>Hardware Guide</MenuItem>
                 <MenuItem onClick={() => { handleCloseProfileMenu(); navigate('/tools/protobuf'); }}>Protobuf Decoder</MenuItem>
                 <MenuItem onClick={() => logout()}>Logout</MenuItem>
               </Menu>
