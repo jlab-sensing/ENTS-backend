@@ -2,7 +2,7 @@ import jwt
 import pytest
 from marshmallow import ValidationError
 from api.auth.auth import config
-from api.models.cell import Cell
+from api.models.cell import Cell, Tag
 from api.models.user import User
 from api.schemas.cell_schema import CellSchema
 from api.schemas.add_cell_schema import AddCellSchema
@@ -234,3 +234,98 @@ def test_cell_post_accepts_null_user_email(init_database):
 
     assert response.status_code == 200
     assert Cell.get(response.get_json()["id"]).user_id == user.id
+
+
+def test_cell_post_unknown_tag_does_not_create_cell(init_database):
+    """
+    GIVEN an authenticated user and a tag id that does not exist
+    WHEN posting to /api/cell/ with that tag id, then again with a real tag
+    THEN the first request is 404 and saves nothing, and the retry succeeds
+    """
+    user = _make_user("cellbadtag@example.com", "cell-bad-tag-key")
+    tag = Tag(name="cell_post_real_tag")
+    tag.save()
+
+    response = init_database.post(
+        "/api/cell/",
+        json=_cell_payload("bad_tag_cell", tag_ids=[999999]),
+        headers={"X-API-Key": user.api_key},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 404
+    assert response.get_json()["message"] == "Tag with ID 999999 not found"
+    assert Cell.find_by_name("bad_tag_cell") is None
+
+    response = init_database.post(
+        "/api/cell/",
+        json=_cell_payload("bad_tag_cell", tag_ids=[tag.id]),
+        headers={"X-API-Key": user.api_key},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 200
+    assert Cell.get(response.get_json()["id"]).tags == [tag]
+
+
+def test_cell_post_one_unknown_tag_among_real_ones(init_database):
+    """
+    GIVEN an authenticated user, one real tag and one tag id that does not exist
+    WHEN posting to /api/cell/ with both
+    THEN the request is 404 and no cell is created
+    """
+    user = _make_user("cellmixedtags@example.com", "cell-mixed-tags-key")
+    tag = Tag(name="cell_post_mixed_tag")
+    tag.save()
+
+    response = init_database.post(
+        "/api/cell/",
+        json=_cell_payload("mixed_tags_cell", tag_ids=[tag.id, 999998]),
+        headers={"X-API-Key": user.api_key},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 404
+    assert response.get_json()["message"] == "Tag with ID 999998 not found"
+    assert Cell.find_by_name("mixed_tags_cell") is None
+
+
+def test_cell_post_repeated_tag_id_is_added_once(init_database):
+    """
+    GIVEN an authenticated user and a real tag
+    WHEN posting to /api/cell/ with that tag id twice
+    THEN the cell is created with the tag once
+    """
+    user = _make_user("cellrepeatedtag@example.com", "cell-repeated-tag-key")
+    tag = Tag(name="cell_post_repeated_tag")
+    tag.save()
+
+    response = init_database.post(
+        "/api/cell/",
+        json=_cell_payload("repeated_tag_cell", tag_ids=[tag.id, tag.id]),
+        headers={"X-API-Key": user.api_key},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 200
+    assert Cell.get(response.get_json()["id"]).tags == [tag]
+
+
+def test_cell_post_tag_id_too_big_for_the_db(init_database):
+    """
+    GIVEN an authenticated user and a tag id past the integer column's range
+    WHEN posting to /api/cell/ with that tag id
+    THEN the request is 404 instead of a database error and no cell is created
+    """
+    user = _make_user("cellbigtag@example.com", "cell-big-tag-key")
+
+    response = init_database.post(
+        "/api/cell/",
+        json=_cell_payload("big_tag_cell", tag_ids=[2**31]),
+        headers={"X-API-Key": user.api_key},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 404
+    assert response.get_json()["message"] == f"Tag with ID {2**31} not found"
+    assert Cell.find_by_name("big_tag_cell") is None

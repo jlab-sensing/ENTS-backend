@@ -85,20 +85,21 @@ class Cell(Resource):
             return {"message": "Duplicate cell name"}, 400
 
         try:
+            # Look up every tag before saving, so an unknown tag leaves no cell behind.
+            # A repeated id is skipped, since adding the same tag twice fails the save.
+            tags = []
+            for tag_id in dict.fromkeys(tag_ids):
+                # An id past the integer column's range can't exist and would error out.
+                tag = TagModel.get(tag_id) if 0 < tag_id <= 2**31 - 1 else None
+                if not tag:
+                    return {"message": f"Tag with ID {tag_id} not found"}, 404
+                tags.append(tag)
+
             new_cell = CellModel.add_cell_for_user(
                 cell_name, location, lat, long, archive, user, metadata=metadata
             )
 
-            if new_cell and tag_ids:
-                # Assign tags to the new cell
-                tags = []
-                for tag_id in tag_ids:
-                    tag = TagModel.get(tag_id)
-                    if tag:
-                        tags.append(tag)
-                    else:
-                        return {"message": f"Tag with ID {tag_id} not found"}, 404
-
+            if new_cell and tags:
                 new_cell.tags = tags
                 new_cell.save()
 
