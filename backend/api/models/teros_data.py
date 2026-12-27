@@ -101,6 +101,10 @@ class TEROSData(db.Model):
         timestamp is from the measurement itself. When True, no data aggregation
         is preformed and the timestamp is when the measurement is inserted into
         the server.
+
+        VWC readings are normalized to percentages before aggregation, so
+        resampled averages are already percentages and must not be normalized a
+        second time when building the response.
         """
 
         if start_time is None:
@@ -119,6 +123,8 @@ class TEROSData(db.Model):
         }
 
         stmt = None
+        # Aggregated VWC values were already normalized to percentages per point.
+        aggregated = not stream and resample != "none"
 
         if not stream:
             if resample == "none":
@@ -175,7 +181,10 @@ class TEROSData(db.Model):
 
         for row in db.session.execute(stmt).yield_per(1000):
             data["timestamp"].append(row.ts)
-            data["vwc"].append(TEROSData._to_percent_if_fraction(row.vwc))
+            if aggregated:
+                data["vwc"].append(row.vwc)
+            else:
+                data["vwc"].append(TEROSData._to_percent_if_fraction(row.vwc))
             data["temp"].append(row.temp)
             # returns decimals as integers for chart parsing
             data["ec"].append(int(row.ec) if row.ec is not None else None)

@@ -277,3 +277,33 @@ def test_get_teros_obj_hour_resample_normalizes_before_averaging(init_database):
 
     assert len(teros_data_obj["vwc"]) == 1
     assert teros_data_obj["vwc"][0] == pytest.approx(40.0)
+
+
+@pytest.mark.parametrize("resample", ["hour", "day"])
+@pytest.mark.parametrize(
+    "readings, expected",
+    [
+        ((0, 1.6), 0.8),
+        ((14, 16), 15.0),
+    ],
+)
+def test_get_teros_obj_resample_does_not_rescale_vwc_average(
+    init_database, resample, readings, expected
+):
+    """
+    GIVEN adjusted VWC readings in the same resample bucket
+    WHEN TEROS data is hourly or daily resampled
+    THEN the average of the percentage readings is returned without rescaling
+    """
+    ts_a = datetime.fromtimestamp(1705176000)
+    ts_b = datetime.fromtimestamp(1705176180)
+    cell = Cell(f"cell_{resample}_{readings[0]}", "", 1, 1, False, None)
+    cell.save()
+
+    for ts, vwc in zip((ts_a, ts_b), readings):
+        TEROSData.add_teros_data(cell.name, ts, vwc, 2, 3, 4, 5)
+
+    teros_data_obj = TEROSData.get_teros_data_obj(cell.id, resample, ts_a, ts_b, False)
+
+    assert len(teros_data_obj["vwc"]) == 1
+    assert teros_data_obj["vwc"][0] == pytest.approx(expected)
