@@ -1,5 +1,6 @@
-import { React } from 'react';
+import { React, useEffect } from 'react';
 import PropTypes from 'prop-types';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { Box, Button, Container, Divider, Grid, Stack, Typography } from '@mui/material';
 import TopNav from '../../components/TopNav.jsx';
 import LandingFooter from '../../components/LandingFooter.jsx';
@@ -27,9 +28,33 @@ AnchorLink.propTypes = {
   children: PropTypes.node.isRequired,
 };
 
+const HARDWARE_QUICKSTART_URL = 'https://github.com/jlab-sensing/ENTS-node-firmware/blob/main/docs/quickstart.md';
+const LOCAL_UPLOAD_URL =
+  'https://github.com/jlab-sensing/ENTS-backend/blob/main/docs/quickstart.md#4-uploading-to-local-instance-of-ents-backend';
+
 function Docs() {
+  const location = useLocation();
+
+  // The router does not scroll to the hash when arriving from another route
+  useEffect(() => {
+    if (location.hash) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    }
+  }, [location]);
+
+  // The board firmware uploads over plain HTTP only, even if this page is served over HTTPS
+  const uploadUrl = `http://${window.location.host}/api/sensor/`;
+
   return (
-    <Box sx={{ width: '100vw', position: 'relative', background: '#FFFFFF' }}>
+    <Box
+      sx={{
+        width: '100vw',
+        position: 'relative',
+        background: '#FFFFFF',
+        // Keep linked sections clear of the sticky nav
+        '& [id]': { scrollMarginTop: '96px' },
+      }}
+    >
       <TopNav />
 
       <Container maxWidth='lg' sx={{ py: { xs: 4, md: 6 } }}>
@@ -55,13 +80,13 @@ function Docs() {
         >
           <AnchorLink href='#overview'>Overview</AnchorLink>
           <Divider orientation='vertical' flexItem sx={{ mx: 0.5, borderColor: '#E5E7EB' }} />
+          <AnchorLink href='#hardware'>Hardware Guide</AnchorLink>
+          <Divider orientation='vertical' flexItem sx={{ mx: 0.5, borderColor: '#E5E7EB' }} />
           <AnchorLink href='#frontend'>Frontend</AnchorLink>
           <Divider orientation='vertical' flexItem sx={{ mx: 0.5, borderColor: '#E5E7EB' }} />
           <AnchorLink href='#backend'>Backend</AnchorLink>
           <Divider orientation='vertical' flexItem sx={{ mx: 0.5, borderColor: '#E5E7EB' }} />
           <AnchorLink href='#schema'>Function</AnchorLink>
-          <Divider orientation='vertical' flexItem sx={{ mx: 0.5, borderColor: '#E5E7EB' }} />
-          <AnchorLink href='#setup'>Setup</AnchorLink>
         </Box>
 
         {/* Overview */}
@@ -74,6 +99,117 @@ function Docs() {
             frontend with a Python backend and a relational database to stream, store, and visualize sensor data in real
             time.
           </Typography>
+        </Box>
+
+        {/* Hardware guide */}
+        <Box id='hardware' sx={{ mb: { xs: 4, md: 6 } }}>
+          <Typography variant='h5' sx={{ fontWeight: 800, mb: 1 }}>
+            Getting started with the hardware
+          </Typography>
+          <Typography variant='body1' sx={{ color: '#374151' }}>
+            How to add an EnTS board to DirtViz. The board needs firmware on it first. For flashing, wiring and other
+            board details, see the{' '}
+            <Link href={HARDWARE_QUICKSTART_URL} target='_blank' rel='noopener'>
+              hardware quickstart
+            </Link>
+            .
+          </Typography>
+
+          <ol style={{ margin: '12px 0 0 20px', color: '#374151' }}>
+            <li>
+              <b>Sign in.</b> Use <b>Sign in</b> in the top menu, then open <b>Profile</b>.
+            </li>
+            <li>
+              <b>Register the logger.</b> The logger is your board. On your{' '}
+              <Link component={RouterLink} to='/profile/loggers'>
+                Loggers
+              </Link>{' '}
+              page, click the + icon, enter a <b>Logger Name</b> and set <b>Logger Type</b> to <b>EnTS</b>. The{' '}
+              <b>Device EUI</b> is only needed for LoRaWAN and cannot be added later. The board&apos;s configuration
+              page (step 4) shows it under <b>ENTS Identity Information</b>. Without it, click <b>Continue</b> when
+              asked. Note the <b>Logger ID</b> shown in the table.
+            </li>
+            <li>
+              <b>Create a cell.</b> A cell groups the readings from one place or experiment. On your{' '}
+              <Link component={RouterLink} to='/profile/cells'>
+                Cells
+              </Link>{' '}
+              page, click the + icon and fill in <b>Cell Name</b>, <b>Location</b>, <b>Latitude</b> and <b>Longitude</b>
+              . Note the <b>Cell ID</b> shown in the table.
+            </li>
+            <li id='setup'>
+              <b>Configure the board.</b> Power the board and connect your computer to its WiFi network, named{' '}
+              <code>ents-</code> followed by 8 characters, such as <code>ents-05471EA7</code>. The default password is
+              in the{' '}
+              <Link
+                href={`${HARDWARE_QUICKSTART_URL}#6-use-the-wifi-userconfig-to-set-device-parameters`}
+                target='_blank'
+                rel='noopener'
+              >
+                hardware quickstart
+              </Link>
+              . Open{' '}
+              <Link href='http://192.168.4.1/' target='_blank' rel='noopener'>
+                http://192.168.4.1/
+              </Link>{' '}
+              and enter:
+              <ul>
+                <li>
+                  <b>Logger ID</b> and <b>Default Cell ID</b>: the two IDs you noted.
+                </li>
+                <li>
+                  <b>Upload Method</b>: WiFi is the easiest to start with. LoRa needs a LoRaWAN gateway and a logger
+                  registered with its Device EUI.
+                </li>
+                <li>
+                  <b>Upload Interval</b>: 60 seconds or more is recommended.
+                </li>
+                <li>
+                  The sensors attached to the board. The ADS1219 voltage and current sensors also need the calibration
+                  values described on that page.
+                </li>
+                <li>
+                  <b>WiFi SSID</b> and <b>WiFi Password</b>: the network the board should upload through.
+                </li>
+                <li>
+                  <b>API Endpoint URL</b>: <code>{uploadUrl}</code>. If you run DirtViz on your own computer, use its{' '}
+                  <Link href={LOCAL_UPLOAD_URL} target='_blank' rel='noopener'>
+                    local IP address
+                  </Link>{' '}
+                  instead of <code>localhost</code>.
+                </li>
+              </ul>
+            </li>
+            <li>
+              <b>Save and reset.</b> Click <b>Save Configuration</b> and wait about 15 seconds for the board to store
+              it. Then press the RESET button next to the USB-C port so the board starts with the new settings.
+            </li>
+            <li>
+              <b>Check the data.</b> Open the{' '}
+              <Link component={RouterLink} to='/dashboard'>
+                Dashboard
+              </Link>{' '}
+              and pick your cell in the <b>Cell</b> list. Readings should show up after the first upload.
+            </li>
+          </ol>
+
+          <Typography variant='subtitle2' sx={{ fontWeight: 800, mt: 2, mb: 1 }}>
+            Troubleshooting
+          </Typography>
+          <ul style={{ margin: 0, paddingLeft: 20, color: '#374151' }}>
+            <li>
+              <b>The board&apos;s WiFi network is missing:</b> it turns off after a few minutes with nobody connected.
+              Press RESET and try again.
+            </li>
+            <li>
+              <b>The board cannot join your WiFi:</b> use an open or WPA2 password network. Networks that need a
+              username or a login page do not work.
+            </li>
+            <li>
+              <b>No data on the dashboard:</b> check both IDs, and that the API Endpoint URL starts with{' '}
+              <code>http://</code>. The board cannot upload over <code>https://</code>.
+            </li>
+          </ul>
         </Box>
 
         {/* Frontend */}
@@ -256,37 +392,9 @@ FLASK_ENV=production`}
           </Typography>
         </Box> */}
 
-        <Box id='setup' sx={{ mb: { xs: 4, md: 6 } }}>
-          <Typography variant='h5' sx={{ fontWeight: 800, mb: 1 }}>
-            Board Configuration Instructions
-          </Typography>
-
-          <Typography variant='body1' sx={{ color: '#374151' }}>
-            Get an EnTS board. This should be done after flashing firmware onto the onboard STM32 and ESP32.
-          </Typography>
-
-          <ol style={{ margin: '12px 0 0 20px', color: '#374151' }}>
-            <li>Plug in your board to your computer to power or power cycle the device.</li>
-            <li>
-              Connect to <strong>ents-xxx</strong>. If the board has not been configured it will show{' '}
-              <strong>ents-unconfigured</strong>. Otherwise <strong>xxx</strong> will be replaced by the{' '}
-              <em>Logger ID</em>. One minute after the first upload the WiFi network will turn off to save power if no
-              one is currently connected. Repeat Step 1 in this case.
-            </li>
-            <li>
-              Navigate to{' '}
-              <Link href='http://192.168.4.1/' target='_blank' rel='noopener'>
-                http://192.168.4.1/
-              </Link>{' '}
-              to configure the EnTS board. The <em>Cell ID</em> and <em>Logger ID</em> are obtained from your profile.
-            </li>
-            <li>Save the configuration to the device.</li>
-            <li>
-              Press the reset button (top right white button) for the EnTS board to start using the new configuration.
-            </li>
-          </ol>
-        </Box>
-
+        <Typography variant='h5' sx={{ fontWeight: 800, mb: 1 }}>
+          Local Development
+        </Typography>
         <Grid container spacing={2}>
           <Grid item xs={12} md={6}>
             <Typography variant='subtitle2' sx={{ fontWeight: 800, mb: 1 }}>

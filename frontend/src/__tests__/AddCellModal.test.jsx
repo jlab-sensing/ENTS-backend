@@ -80,6 +80,16 @@ describe('AddCellModal success screen endpoints', () => {
     expect(addCell).toHaveBeenCalledWith('Test Cell', 'North Field', '-122.0308', '36.9741', false, {}, axiosPrivate);
   });
 
+  it('links to the hardware guide in a new tab so the form is kept', () => {
+    render(<AddCellModal />);
+
+    fireEvent.click(screen.getByRole('button'));
+
+    const link = screen.getByRole('link', { name: 'See the hardware guide' });
+    expect(link).toHaveAttribute('href', '/docs#hardware');
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
   it.each([
     [401, /session has expired/i],
     [403, /session has expired/i],

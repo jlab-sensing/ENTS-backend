@@ -1,6 +1,6 @@
 import AddCircleIcon from '@mui/icons-material/AddCircle';
 import CloseIcon from '@mui/icons-material/Close';
-import { Box, Button, IconButton, Modal, TextField, Typography } from '@mui/material';
+import { Box, Button, IconButton, Link, Modal, TextField, Typography } from '@mui/material';
 import { React, useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { addCell } from '../../../services/cell';
@@ -181,6 +181,12 @@ function AddCellModal() {
 
               {/* Form Section */}
               <Box sx={{ padding: '2rem', overflowY: 'auto' }}>
+                <Typography variant='body2' component='p' sx={{ mb: 2, color: '#666' }}>
+                  Setting up a board?{' '}
+                  <Link href='/docs#hardware' target='_blank' rel='noopener'>
+                    See the hardware guide
+                  </Link>
+                </Typography>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                   <TextField
                     label='Cell Name'
