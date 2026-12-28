@@ -233,6 +233,18 @@ def test_upload_ttn_not_an_object(init_database, caplog, body):
     assert "must be a JSON object" in warning
 
 
+@pytest.mark.parametrize("f_port", [True, 1.0, 2.0])
+def test_upload_ttn_non_integer_f_port(init_database, f_port):
+    """Only integer ports are decoded."""
+
+    uplink = {"uplink_message": {"f_port": f_port, "frm_payload": "AAAA"}}
+
+    resp = init_database.post("/api/sensor/", json=uplink)
+
+    assert resp.status_code == 404
+    assert b"f_port not recognized." in resp.data
+
+
 def test_upload_ttn_without_uplink_message(init_database):
     """Other TTN messages, such as join accepts, are still accepted."""
 

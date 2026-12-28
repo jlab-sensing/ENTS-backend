@@ -128,7 +128,8 @@ class SensorData(Resource):
         if "f_port" in uplink_message:
             f_port = uplink_message["f_port"]
 
-            if f_port in (1, 2):
+            # true and 1.0 compare equal to 1, so check the type too
+            if type(f_port) is int and f_port in (1, 2):
                 # get payload
                 payload_str = uplink_message.get("frm_payload")
                 if not payload_str or not isinstance(payload_str, str):
