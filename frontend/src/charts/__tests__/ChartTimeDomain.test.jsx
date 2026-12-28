@@ -145,4 +145,67 @@ describe('Chart Time Domain', () => {
     expect(chart.scales.x.min).toBe(startDate.toMillis());
     expect(chart.scales.x.max).toBe(endDate.toMillis());
   });
+
+  it.each([
+    ['hour', '2026-03-01T11:00Z'],
+    ['day', '2026-03-01T00:00Z'],
+  ])('keeps a partial %s visible without moving the axis or changing the source', async (resample, iso) => {
+    const bucket = Date.parse(iso);
+    const start = DateTime.fromISO('2026-03-01T11:01Z');
+    const end = DateTime.fromISO('2026-03-01T11:30Z');
+    const data = {
+      datasets: vChartData.datasets.map((dataset) => ({ ...dataset, data: [{ x: bucket, y: 10 }] })),
+    };
+
+    render(<VChart data={data} stream={false} startDate={start} endDate={end} resample={resample} />);
+    const chart = await getRenderedChart();
+
+    expect(chart.scales.x.min).toBe(start.toMillis());
+    expect(chart.scales.x.max).toBe(end.toMillis());
+    chart.data.datasets.forEach((dataset, index) => {
+      expect(chart.getDatasetMeta(index).controller.getParsed(0).x).toBe(start.toMillis());
+      expect(dataset.data[0]).toMatchObject({ y: 10, partialEnd: end.toMillis() });
+      expect(data.datasets[index].data[0]).toEqual({ x: bucket, y: 10 });
+    });
+  });
+
+  it('only adjusts the overlapping bucket and labels its actual interval', async () => {
+    const start = DateTime.fromISO('2026-03-01T11:15Z');
+    const next = Date.parse('2026-03-01T12:00Z');
+    const points = [
+      { x: Date.parse('2026-03-01T11:00Z'), y: 20 },
+      { x: next, y: 50 },
+    ];
+    const data = { datasets: [{ ...singleAxisData.datasets[0], data: points }] };
+    render(
+      <PwrChart data={data} stream={false} startDate={start} endDate={start.plus({ hours: 1 })} resample='hour' />,
+    );
+    const chart = await getRenderedChart();
+    const [partial, full] = chart.data.datasets[0].data;
+    expect(partial).toMatchObject({ x: start.toMillis(), bucketStart: points[0].x, partialEnd: next, y: 20 });
+    expect(full).toEqual(points[1]);
+    const title = chart.options.plugins.tooltip.callbacks.title;
+    expect(title([{ chart, raw: partial }])).toEqual([
+      'Partial hour',
+      `${chart.scales.x.getLabelForValue(start.toMillis())} – ${chart.scales.x.getLabelForValue(next)}`,
+    ]);
+    expect(title([{ chart, raw: full }])).toBeUndefined();
+  });
+
+  it.each([
+    ['none', false, '11:01'],
+    ['hour', true, '11:01'],
+    ['hour', false, '11:00'],
+    ['hour', false, '12:00'],
+  ])('leaves raw, live, aligned and expired points alone (%s, stream=%s, start=%s)', async (resample, stream, time) => {
+    const start = DateTime.fromISO(`2026-03-01T${time}Z`);
+    const points = [{ x: Date.parse('2026-03-01T11:00Z'), y: 10 }];
+    const data = { datasets: [{ ...singleAxisData.datasets[0], data: points }] };
+
+    render(
+      <PwrChart data={data} stream={stream} startDate={start} endDate={start.plus({ hours: 1 })} resample={resample} />,
+    );
+    const chart = await getRenderedChart();
+    expect(chart.data.datasets[0].data).toEqual(points);
+  });
 });

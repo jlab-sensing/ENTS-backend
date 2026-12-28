@@ -26,6 +26,7 @@ import {
 import 'chartjs-adapter-luxon';
 import zoomPlugin from 'chartjs-plugin-zoom';
 import { Line } from 'react-chartjs-2';
+import { positionPartialBucket } from './timeDomain';
 import usePrevious from '../hooks/usePrevious';
 ChartJS.register(LineController, LineElement, PointElement, LinearScale, chartTooltip, Legend, TimeScale, zoomPlugin);
 
@@ -46,12 +47,17 @@ function ChartWrapper({ id, data, options, stream, onResampleChange, resample = 
   const [hiddenLabels, setHiddenLabels] = useState([]);
 
   //** Data with legend visibility applied, shared by the normal and fullscreen charts */
+  const { min: start, max: end } = options.scales.x;
   const chartData = useMemo(
     () => ({
       ...data,
-      datasets: data.datasets.map((dataset) => ({ ...dataset, hidden: hiddenLabels.includes(dataset.label) })),
+      datasets: data.datasets.map((dataset) => ({
+        ...dataset,
+        data: stream ? dataset.data : positionPartialBucket(dataset.data, start, end, resample),
+        hidden: hiddenLabels.includes(dataset.label),
+      })),
     }),
-    [data, hiddenLabels],
+    [data, hiddenLabels, stream, start, end, resample],
   );
 
   useEffect(() => {
@@ -114,6 +120,18 @@ function ChartWrapper({ id, data, options, stream, onResampleChange, resample = 
       animation: stream ? false : options.animation,
       animations: stream ? { x: { duration: 0 }, y: { duration: 0 } } : options.animations,
       plugins: {
+        tooltip: {
+          callbacks: {
+            title([item]) {
+              if (item?.raw?.partialEnd == null) return undefined;
+              const scale = item.chart.scales.x;
+              return [
+                `Partial ${resample}`,
+                `${scale.getLabelForValue(item.raw.x)} – ${scale.getLabelForValue(item.raw.partialEnd)}`,
+              ];
+            },
+          },
+        },
         legend: {
           onClick: onLegendClick,
         },
