@@ -10,12 +10,14 @@ from datetime import datetime
 from flask import Response
 from ents.proto import encode_response, decode_measurement
 from ents.proto.sensor import parse_sensor_measurement
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm.exc import ObjectDeletedError
 
 
 from ..models.power_data import PowerData
 from ..models.teros_data import TEROSData
 from ..models.sensor import Sensor
-from .. import socketio
+from .. import db, socketio
 
 DEBUG_SOCKETIO = os.getenv("DEBUG_SOCKETIO", "False").lower() == "true"
 
@@ -132,7 +134,12 @@ def process_generic_measurement_json(meas: list[dict]) -> Response:
             },
         }
 
-        obj = Sensor.add_data(m["name"], m["unit"], meas_dict=meas_dict)
+        try:
+            obj = Sensor.add_data(m["name"], m["unit"], meas_dict=meas_dict)
+        except (IntegrityError, ObjectDeletedError):
+            # the cell was deleted while the reading was being saved
+            db.session.rollback()
+            obj = None
         if not obj:
             errors.append(f"{m['type']}: cell {meas_dict['cellId']} not found")
         else:

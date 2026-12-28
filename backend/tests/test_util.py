@@ -202,6 +202,53 @@ def test_sensor_generic_keeps_valid_readings(
     assert sorted(saved) == [("BME280_HUMIDITY", 60.5), ("BME280_TEMP", 20.5)]
 
 
+@pytest.mark.parametrize(
+    "model,when",
+    [(Sensor, "before"), (Sensor, "after"), (Data, "before")],
+    ids=["before_sensor", "after_sensor", "before_data"],
+)
+def test_sensor_generic_cell_deleted_while_saving(
+    init_database, clear_data, model, when
+):
+    """A cell deleted during an upload does not discard readings for other cells"""
+
+    cells = []
+    for name in ("cell_kept", f"cell_deleted_{when}_{model.__tablename__}"):
+        cell = Cell.query.filter_by(name=name).first() or Cell(name, "", 1, 1)
+        cell.save()
+        cells.append(cell.id)
+    kept, deleted = cells
+
+    upload = RepeatedSensorMeasurements()
+    for cell_id, value in ((kept, 1.5), (deleted, 2.5), (kept, 3.5)):
+        meas = upload.measurements.add(type=SensorType.BME280_TEMP, decimal=value)
+        meas.meta.ts = 1705176162
+        meas.meta.logger_id = 1
+        meas.meta.cell_id = cell_id
+
+    save = model.save
+    saves = []
+
+    def save_and_delete_cell(obj):
+        saves.append(obj)
+        if when == "after":
+            save(obj)
+        # delete from another connection, like a second request would
+        if len(saves) == 2:
+            with db.engine.begin() as conn:
+                conn.execute(db.delete(Cell).where(Cell.id == deleted))
+        if when == "before":
+            save(obj)
+
+    with patch.object(model, "save", save_and_delete_cell):
+        resp = process_generic_measurement(upload.SerializeToString())
+
+    assert resp.status_code == 400
+    assert b"1 of 3" in resp.data
+    saved = db.session.query(Sensor.cell_id, Data.float_val).join(Data).all()
+    assert sorted(saved) == [(kept, 1.5), (kept, 3.5)]
+
+
 def test_process_measurement_dict_power_with_websocket(init_database):
     logger = Logger("test_logger_ws", None, "")
     logger.save()
