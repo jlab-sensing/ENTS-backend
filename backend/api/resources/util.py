@@ -24,6 +24,9 @@ upload_logger = logging.getLogger("api.uploads")
 # Payloads are tiny (LoRa frames), but a binary POST can be any size
 MAX_LOGGED_PAYLOAD_BYTES = 512
 
+# Largest value that fits in a 32 bit integer column
+MAX_INT_VAL = 2**31 - 1
+
 
 def log_upload_payload(source: str, payload: bytes) -> None:
     """Log the raw hex of an uploaded payload
@@ -51,33 +54,74 @@ def log_upload_decoded(source: str, decoded) -> None:
     upload_logger.info("upload %s decoded=%s", source, decoded)
 
 
-def process_generic_measurement_json(meas: dict) -> Response:
-    """Process generic measurement
-
-    New generic measurement processing. Takes the dictionary and inserts into
-    the database and returns a appropriate response code.
+def get_generic_value(m: dict) -> int | float:
+    """Get the value of a generic measurement
 
     Args:
-        meas: Measurement dictionary in protojson format
+        m: Single measurement in protojson format
 
     Returns:
-        Flask response with status code and protobuf encoded response.
+        The measured value.
+
+    Raises:
+        ValueError: If the measurement cannot be saved.
+    """
+    for field in ("cellId", "ts"):
+        # protojson leaves out fields that are 0
+        if field not in m["meta"]:
+            raise ValueError(f"missing {field}")
+    if m["meta"]["cellId"] > MAX_INT_VAL:
+        raise ValueError(f"cell {m['meta']['cellId']} not found")
+
+    if "unsignedInt" in m:
+        value = m["unsignedInt"]
+    elif "signedInt" in m:
+        value = m["signedInt"]
+    elif "decimal" in m:
+        value = m["decimal"]
+    else:
+        raise ValueError("no value")
+
+    # protojson formats NaN and infinity as strings
+    if isinstance(value, str):
+        raise ValueError(f"value is {value}")
+    if isinstance(value, int) and value > MAX_INT_VAL:
+        raise ValueError(f"value {value} is too large")
+
+    return value
+
+
+def process_generic_measurement_json(meas: list[dict]) -> Response:
+    """Process generic measurements
+
+    New generic measurement processing. Takes the measurements of an upload and
+    inserts them into the database and returns an appropriate response code.
+
+    Measurements that cannot be saved are skipped and logged, and the response
+    is a 400. The others are still saved, since the node has already removed the
+    whole upload from its memory.
+
+    Args:
+        meas: List of measurement dictionaries in protojson format
+
+    Returns:
+        Flask response with status code and an error message if measurements
+        were skipped.
     """
 
+    errors = []
+
     for m in meas:
-        if "unsignedInt" in m:
-            value = m["unsignedInt"]
-        elif "signedInt" in m:
-            value = m["signedInt"]
-        elif "decimal" in m:
-            value = m["decimal"]
-        else:
-            raise ValueError("No valid measurement value found")
+        try:
+            value = get_generic_value(m)
+        except ValueError as e:
+            errors.append(f"{m['type']}: {e}")
+            continue
 
         # format a compatible dict
         meas_dict = {
             "type": m["type"],
-            "loggerId": m["meta"]["loggerId"],
+            "loggerId": m["meta"].get("loggerId"),
             "cellId": m["meta"]["cellId"],
             "ts": m["meta"]["ts"],
             "data": {
@@ -90,10 +134,7 @@ def process_generic_measurement_json(meas: dict) -> Response:
 
         obj = Sensor.add_data(m["name"], m["unit"], meas_dict=meas_dict)
         if not obj:
-            resp = Response()
-            resp.status_code = 400
-            resp.data = f"Error adding sensor data for measurement {m}"
-            return resp
+            errors.append(f"{m['type']}: cell {meas_dict['cellId']} not found")
         else:
             cell_id = meas_dict.get("cellId")
             if cell_id:
@@ -125,7 +166,13 @@ def process_generic_measurement_json(meas: dict) -> Response:
                     print(f"[socketio] error emitting measurement: {e}")
 
     resp = Response()
-    resp.status_code = 200
+    if errors:
+        upload_logger.warning("upload generic skipped: %s", "; ".join(errors))
+        resp.status_code = 400
+        # only the first error, to keep the response small for the nodes
+        resp.data = f"Skipped {len(errors)} of {len(meas)} measurements. {errors[0]}"
+    else:
+        resp.status_code = 200
     return resp
 
 
