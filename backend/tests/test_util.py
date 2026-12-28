@@ -1,5 +1,9 @@
 import logging
+import math
 
+import pytest
+
+from api import db
 from api.resources.util import (
     MAX_LOGGED_PAYLOAD_BYTES,
     log_upload_payload,
@@ -16,6 +20,7 @@ import os
 
 
 from ents.proto.sensor import format_sensor_measurement
+from ents.proto.sensor_pb2 import RepeatedSensorMeasurements, SensorType
 
 
 def test_sensor_generic_uint(init_database, clear_data):
@@ -148,6 +153,100 @@ def test_sensor_generic_error_meta(init_database, clear_data):
     assert resp.status_code == 400
     assert len(sensor_objs) == 0
     assert len(data_objs) == 0
+
+
+@pytest.mark.parametrize(
+    "bad_reading",
+    [
+        {"unsigned_int": 2**32 - 1},
+        {"decimal": math.nan},
+        {"decimal": math.inf},
+        {"decimal": 1.0, "cell_id": 999999},
+        {"decimal": 1.0, "cell_id": 0},
+        {"decimal": 1.0, "cell_id": 2**32 - 1},
+    ],
+    ids=["too_large", "nan", "infinity", "unknown_cell", "no_cell", "cell_too_large"],
+)
+def test_sensor_generic_keeps_valid_readings(
+    init_database, clear_data, caplog, bad_reading
+):
+    """A reading that cannot be saved does not discard the others in the upload"""
+
+    cell = Cell.query.filter_by(name="cell_batch").first()
+    if cell is None:
+        cell = Cell("cell_batch", "", 1, 1, False, None)
+        cell.save()
+
+    upload = RepeatedSensorMeasurements()
+    readings = [
+        (SensorType.BME280_TEMP, {"decimal": 20.5}),
+        (SensorType.EDU0157_WIND_DIRECTION, bad_reading),
+        (SensorType.BME280_HUMIDITY, {"decimal": 60.5}),
+    ]
+    for sensor_type, fields in readings:
+        meas = upload.measurements.add(type=sensor_type)
+        meas.meta.ts = 1705176162
+        meas.meta.logger_id = 1
+        meas.meta.cell_id = cell.id
+        for field, value in fields.items():
+            setattr(meas.meta if field == "cell_id" else meas, field, value)
+
+    with caplog.at_level(logging.WARNING, logger="api.uploads"):
+        resp = process_generic_measurement(upload.SerializeToString())
+
+    assert resp.status_code == 400
+    assert b"1 of 3" in resp.data
+    assert "EDU0157_WIND_DIRECTION" in caplog.text
+
+    saved = db.session.query(Sensor.name, Data.float_val).join(Data).all()
+    assert sorted(saved) == [("BME280_HUMIDITY", 60.5), ("BME280_TEMP", 20.5)]
+
+
+@pytest.mark.parametrize(
+    "model,when",
+    [(Sensor, "before"), (Sensor, "after"), (Data, "before")],
+    ids=["before_sensor", "after_sensor", "before_data"],
+)
+def test_sensor_generic_cell_deleted_while_saving(
+    init_database, clear_data, model, when
+):
+    """A cell deleted during an upload does not discard readings for other cells"""
+
+    cells = []
+    for name in ("cell_kept", f"cell_deleted_{when}_{model.__tablename__}"):
+        cell = Cell.query.filter_by(name=name).first() or Cell(name, "", 1, 1)
+        cell.save()
+        cells.append(cell.id)
+    kept, deleted = cells
+
+    upload = RepeatedSensorMeasurements()
+    for cell_id, value in ((kept, 1.5), (deleted, 2.5), (kept, 3.5)):
+        meas = upload.measurements.add(type=SensorType.BME280_TEMP, decimal=value)
+        meas.meta.ts = 1705176162
+        meas.meta.logger_id = 1
+        meas.meta.cell_id = cell_id
+
+    save = model.save
+    saves = []
+
+    def save_and_delete_cell(obj):
+        saves.append(obj)
+        if when == "after":
+            save(obj)
+        # delete from another connection, like a second request would
+        if len(saves) == 2:
+            with db.engine.begin() as conn:
+                conn.execute(db.delete(Cell).where(Cell.id == deleted))
+        if when == "before":
+            save(obj)
+
+    with patch.object(model, "save", save_and_delete_cell):
+        resp = process_generic_measurement(upload.SerializeToString())
+
+    assert resp.status_code == 400
+    assert b"1 of 3" in resp.data
+    saved = db.session.query(Sensor.cell_id, Data.float_val).join(Data).all()
+    assert sorted(saved) == [(kept, 1.5), (kept, 3.5)]
 
 
 def test_process_measurement_dict_power_with_websocket(init_database):
