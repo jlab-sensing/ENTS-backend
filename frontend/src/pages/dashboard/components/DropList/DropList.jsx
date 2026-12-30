@@ -19,7 +19,9 @@ export const DropList = ({ id, dragItems, columnID }) => {
     <Box
       ref={setNodeRef}
       sx={{
-        width: '100%',
+        flex: 1,
+        minWidth: 0,
+        minHeight: { xs: 140, lg: 0 },
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -31,7 +33,8 @@ export const DropList = ({ id, dragItems, columnID }) => {
           display: 'flex',
           alignItems: 'center',
           gap: 1,
-          mb: 2,
+          mb: { xs: 1, lg: 2 },
+          flexShrink: 0,
         }}
       >
         {columnID === 'archive' ? (
@@ -52,7 +55,8 @@ export const DropList = ({ id, dragItems, columnID }) => {
       <Box
         sx={{
           width: '100%',
-          height: '100%',
+          flex: 1,
+          minHeight: 0,
           bgcolor: 'background.default',
           borderRadius: '12px',
           border: '1px solid',
