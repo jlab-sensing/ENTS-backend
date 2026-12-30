@@ -140,7 +140,7 @@ function CellSelect({ selectedCells, setSelectedCells }) {
   }
 
   return (
-    <FormControl sx={{ width: 1, maxWidth: 600 }}>
+    <FormControl sx={{ width: 1, maxWidth: 600, minWidth: 0 }}>
       <InputLabel id="cell-select">Cell</InputLabel>
       <Select
         labelId="cell-select-label"
@@ -158,7 +158,7 @@ function CellSelect({ selectedCells, setSelectedCells }) {
           const newValue = Array.isArray(e.target.value)
             ? e.target.value.filter((cell) => cell && cell.id)
             : [];
-          
+
           const uniqueMap = new Map();
           newValue.forEach((cell) => {
             if (cell && cell.id) {
@@ -167,13 +167,42 @@ function CellSelect({ selectedCells, setSelectedCells }) {
           });
           setSelectedCells(Array.from(uniqueMap.values()));
         }}
+        sx={{
+          width: '100%',
+          minWidth: 0,
+          '& .MuiSelect-select': {
+            minWidth: 0,
+            overflow: 'hidden',
+            boxSizing: 'border-box',
+          },
+        }}
         renderValue={(selected) => {
           if (!selected || selected.length === 0) return '';
-          return selected.map((cell) => cell.name || 'Unnamed').join(', ');
+          const text = selected.map((cell) => cell.name || 'Unnamed').join(', ');
+          return (
+            <Box
+              component="span"
+              title={text}
+              sx={{
+                display: 'block',
+                width: '100%',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {text}
+            </Box>
+          );
         }}
         MenuProps={{
           PaperProps: {
-            sx: { maxHeight: 450, width: 400 },
+            sx: {
+              maxHeight: 450,
+              width: { xs: 'calc(100vw - 32px)', sm: 400 },
+              maxWidth: 'calc(100vw - 32px)',
+              boxSizing: 'border-box',
+            },
           },
           autoFocus: false,
         }}
@@ -309,16 +338,18 @@ function CellSelect({ selectedCells, setSelectedCells }) {
                     },
                   }}
                 >
-                  <Box sx={{ display: 'flex', alignItems: 'center', width: '100%', gap: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', width: '100%', minWidth: 0, gap: 1 }}>
                     {isSelected && (
-                      <CheckIcon sx={{ fontSize: 18, color: 'primary.main' }} />
+                      <CheckIcon sx={{ fontSize: 18, color: 'primary.main', flexShrink: 0 }} />
                     )}
                     <Typography
                       variant="body2"
                       sx={{
-                        whiteSpace: 'nowrap',
+                        minWidth: 0,
+                        whiteSpace: { xs: 'normal', sm: 'nowrap' },
+                        overflowWrap: { xs: 'anywhere', sm: 'normal' },
                         overflow: 'hidden',
-                        textOverflow: 'ellipsis',
+                        textOverflow: { xs: 'clip', sm: 'ellipsis' },
                         fontWeight: isSelected ? 600 : 400,
                       }}
                     >
