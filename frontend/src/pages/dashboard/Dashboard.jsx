@@ -831,18 +831,27 @@ useEffect(() => {
             <Box sx={{ px: 3, py: 2 }}>
               <Stack spacing={2}>
                 {/* First bar: Navigation + Cell Selection */}
-                <Stack direction='row' spacing={2} alignItems='center'>
+                <Stack direction='row' spacing={2} alignItems='center' sx={{ width: '100%', minWidth: 0 }}>
                   <BackBtn />
-                  <Box sx={{ flexGrow: 1 }}>
+                  <Box sx={{ flexGrow: 1, flexBasis: 0, minWidth: 0 }}>
                     <CellSelect
                       selectedCells={selectedCells}
                       setSelectedCells={handleCellSelectionChange}
                       axiosPrivate={axiosPrivate}
                     />
                   </Box>
-                  <Button variant='outlined' color='primary' size='small' startIcon={<RestartAltIcon />} onClick={handleResetLayout} disabled={selectedCells.length === 0}>Reset</Button>
+                  <Button
+                    variant='outlined'
+                    color='primary'
+                    size='small'
+                    startIcon={<RestartAltIcon />}
+                    onClick={handleResetLayout}
+                    disabled={selectedCells.length === 0}
+                    sx={{ flexShrink: 0 }}
+                  >
+                    Reset
+                  </Button>
                 </Stack>
-
                 {/* Second bar: Date Range + Controls */}
                 <Stack
                   direction='row'
