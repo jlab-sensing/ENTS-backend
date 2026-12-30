@@ -1,3 +1,4 @@
+import { fetchDashboardSensorData } from '../catalog/historicalDataLoader';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { DateTime } from 'luxon';
 import {
@@ -27,6 +28,59 @@ import { getTerosData } from '../../../services/teros';
 describe('equationData', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it.each([
+    ['temp', 'TEROS12_TEMP', 'Temperature', 12, 12],
+    ['ec', 'TEROS12_EC', 'Electrical Conductivity', 100, 100],
+    ['vwc', 'TEROS12_VWC_ADJ', 'Volumetric Water Content', 0.24, 24],
+    ['vwc', 'TEROS12_VWC_ADJ', 'Volumetric Water Content', 24, 24],
+  ])('uses generic %s history (%s, %s = %s)', async (key, name, measurement, raw, expected) => {
+    const start = DateTime.utc(2026, 3, 1, 9);
+    const end = start.plus({ hours: 1 });
+    const expression = `7:${key} * 2`;
+    const payload = { timestamp: [start.toHTTP()], data: [raw] };
+    getSensorData.mockResolvedValueOnce(payload).mockResolvedValueOnce(payload);
+    getTerosData.mockResolvedValueOnce({ timestamp: [] });
+
+    const cache = await fetchDashboardSensorData({
+      cells: [{ id: 7, name: 'Soil' }],
+      panelOrder: [expression, `7:${key} + 1`],
+      startDate: start,
+      endDate: end,
+      cellSensorsById: {},
+      resample: 'day',
+    });
+    expect(getSensorData).toHaveBeenCalledTimes(1);
+    expect(getSensorData).toHaveBeenCalledWith(name, 7, measurement, start.toHTTP(), end.toHTTP(), 'day');
+    const cached = await buildDerivedSeries(expression, start, end, 'day', {
+      useCentralCache: true,
+      historicalCache: cache,
+    });
+    expect(cached).toEqual({ timestamps: [start.toMillis()], values: [expected * 2] });
+    expect(getSensorData).toHaveBeenCalledTimes(1);
+    expect(await buildDerivedSeries(expression, start, end, 'day')).toEqual(cached);
+    expect(getSensorData).toHaveBeenCalledTimes(2);
+    expect(getSensorData).toHaveBeenLastCalledWith(name, 7, measurement, start.toHTTP(), end.toHTTP(), 'day');
+    expect(payload.data).toEqual([raw]);
+  });
+
+  it('prefers legacy TEROS percentages and leaves missing generic readings out', async () => {
+    const start = DateTime.utc(2026, 3, 1);
+    const end = start.plus({ days: 1 });
+    const timestamp = [start.toHTTP(), start.plus({ hours: 1 }).toHTTP()];
+    const terosData = { timestamp, vwc: [0.8, 14] };
+    const cache = {
+      historicalSensorByKey: {
+        '7:teros12_vwc_adj:volumetric water content': { timestamp, data: [null, 0] },
+      },
+    };
+    expect(streamSeriesFromHistoricalCache(7, 'vwc', cache)?.values).toEqual([null, 0]);
+    cache.historicalTerosByCell = { 7: { terosData } };
+    expect(streamSeriesFromHistoricalCache(7, 'vwc', cache)?.values).toEqual([0.8, 14]);
+    getTerosData.mockResolvedValueOnce(terosData);
+    expect((await buildDerivedSeries('7:vwc * 2', start, end)).values).toEqual([1.6, 28]);
+    expect(getSensorData).not.toHaveBeenCalled();
   });
 
   it('reads teros stream values from central historical cache', () => {
