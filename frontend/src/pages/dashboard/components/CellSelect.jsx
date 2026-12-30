@@ -346,10 +346,10 @@ function CellSelect({ selectedCells, setSelectedCells }) {
                       variant="body2"
                       sx={{
                         minWidth: 0,
-                        whiteSpace: { xs: 'normal', sm: 'nowrap' },
-                        overflowWrap: { xs: 'anywhere', sm: 'normal' },
+                        whiteSpace: { xs: 'normal', md: 'nowrap' },
+                        overflowWrap: { xs: 'anywhere', md: 'normal' },
                         overflow: 'hidden',
-                        textOverflow: { xs: 'clip', sm: 'ellipsis' },
+                        textOverflow: { xs: 'clip', md: 'ellipsis' },
                         fontWeight: isSelected ? 600 : 400,
                       }}
                     >
