@@ -118,7 +118,8 @@ export function collectEquationSensorRequests(panelOrder) {
       return;
     }
 
-    if (spec.source !== 'sensor') return;
+    // TEROS equations also need generic rows when the legacy table is empty.
+    if (!spec.sensorName || !spec.measurement) return;
 
     const cacheKey = sensorDataCacheKey(parsed.cellId, spec.sensorName, spec.measurement);
     if (seen.has(cacheKey)) return;

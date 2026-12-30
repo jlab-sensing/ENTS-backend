@@ -6,6 +6,7 @@ import { getTerosData } from '../../../services/teros';
 import {
   extractUnifiedStreamValue,
   matchesSensorStreamType,
+  normalizeUnifiedStreamValue,
 } from '../components/unifiedChartUtils';
 import { sensorDataCacheKey } from '../catalog/historicalDataLoader';
 import { evaluateEquationAt, extractCellStreamRefs } from './equationParser';
@@ -46,6 +47,17 @@ function sensorPayloadToSeries(payload) {
   return {
     timestamps: payload.timestamp.map((t) => DateTime.fromHTTP(t).toMillis()),
     values: payload.data || [],
+  };
+}
+
+// Only generic readings need the same normalization as UnifiedChart.
+// The legacy TEROS endpoint already returns VWC in percent.
+function genericTerosSeries(spec, payload) {
+  const series = sensorPayloadToSeries(payload);
+  if (!series || spec.field !== 'vwc') return series;
+  return {
+    ...series,
+    values: series.values.map((value) => normalizeUnifiedStreamValue(spec.sensorName, spec.measurement, value)),
   };
 }
 
@@ -133,7 +145,10 @@ export function streamSeriesFromHistoricalCache(cellId, streamKey, cache) {
   if (spec.source === 'teros') {
     const entry = resolveCellEntry(cache.historicalTerosByCell, cellId);
     const terosData = entry?.terosData;
-    if (!terosData?.timestamp?.length) return null;
+    if (!terosData?.timestamp?.length) {
+      const key = sensorDataCacheKey(cellId, spec.sensorName, spec.measurement);
+      return genericTerosSeries(spec, cache.historicalSensorByKey?.[key]);
+    }
     return {
       timestamps: terosData.timestamp.map((t) => DateTime.fromHTTP(t).toMillis()),
       values: terosData[spec.field] || [],
@@ -383,6 +398,10 @@ async function fetchStreamSeries(cellId, streamKey, startDate, endDate, resample
 
   if (spec.source === 'teros') {
     const data = await getTerosData(cellId, start, end, resample);
+    if (!data.timestamp?.length) {
+      const payload = await getSensorData(spec.sensorName, cellId, spec.measurement, start, end, resample);
+      return genericTerosSeries(spec, payload) ?? { timestamps: [], values: [] };
+    }
     const timestamps = (data.timestamp || []).map((t) => DateTime.fromHTTP(t).toMillis());
     return { timestamps, values: data[spec.field] || [] };
   }

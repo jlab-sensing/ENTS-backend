@@ -1,3 +1,5 @@
+import { CHART_CONFIGS } from '../components/chartConfigs';
+
 /**
  * Shorthand stream keys for equation tokens like `2:vwc` or `1:co2`.
  * Keys are matched case-insensitively.
@@ -14,11 +16,21 @@
  * @property {string} [measurement]
  */
 
+function terosStream(field, label, config) {
+  return {
+    source: 'teros',
+    field,
+    label,
+    sensorName: config.sensor_name,
+    measurement: config.measurements[0],
+  };
+}
+
 /** @type {Record<string, EquationStreamSpec>} */
 export const EQUATION_STREAMS = {
-  vwc: { source: 'teros', field: 'vwc', label: 'VWC' },
-  temp: { source: 'teros', field: 'temp', label: 'Temperature' },
-  ec: { source: 'teros', field: 'ec', label: 'EC' },
+  vwc: terosStream('vwc', 'VWC', CHART_CONFIGS.teros12_vwc_adj),
+  temp: terosStream('temp', 'Temperature', CHART_CONFIGS.teros12_temp),
+  ec: terosStream('ec', 'EC', CHART_CONFIGS.teros12_ec),
   voltage: { source: 'power', field: 'v', label: 'Voltage' },
   v: { source: 'power', field: 'v', label: 'Voltage' },
   current: { source: 'power', field: 'i', label: 'Current' },

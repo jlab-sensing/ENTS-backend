@@ -18,6 +18,7 @@ When adding a new entry, please use the following format:
 
 ## Log
 
+- [2026-12-30] fix: use generic TEROS12 readings for historical dashboard equations when legacy TEROS data is empty.
 - [2026-12-13] fix: an invalid `resample` value on the data endpoints now returns 400 instead of 500 [#927](https://github.com/jlab-sensing/ENTS-backend/issues/927)
 - [2026-12-13] feat: add `/tools/protobuf` page and `POST /api/proto/decode` endpoint for decoding ENTS measurement protobuf payloads [#917](https://github.com/jlab-sensing/ENTS-backend/issues/917)
 - [2026-12-11] feat: add JSON text input mode for cell metadata [#893](https://github.com/jlab-sensing/ENTS-backend/issues/893)
