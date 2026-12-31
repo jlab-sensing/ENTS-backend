@@ -227,3 +227,26 @@ test('collisionDetection ignores drops outside columns and scopes to the hovered
   expect(hits.map(({ id }) => id)).not.toContain('unarchive');
   expect(hits.map(({ id }) => id)).not.toContain(1);
 });
+
+test('Escape during active drag keeps modal open, does not save, and propagates to document', async () => {
+  const onDocumentKeyDown = vi.fn();
+  document.addEventListener('keydown', onDocumentKeyDown);
+  try {
+    open();
+    moveToArchive();
+    const heading = screen.getByRole('heading', { name: 'Manage Archives' });
+    const escapeEvent = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    act(() => {
+      heading.dispatchEvent(escapeEvent);
+    });
+    await flush();
+
+    expect(screen.getByRole('heading', { name: 'Manage Archives' })).toBeTruthy();
+    expect(h.mutateAsync).not.toHaveBeenCalled();
+    expect(onDocumentKeyDown).toHaveBeenCalledTimes(1);
+    expect(onDocumentKeyDown.mock.calls[0][0].key).toBe('Escape');
+    expect(onDocumentKeyDown.mock.calls[0][0].defaultPrevented).toBe(false);
+  } finally {
+    document.removeEventListener('keydown', onDocumentKeyDown);
+  }
+});

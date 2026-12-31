@@ -183,6 +183,7 @@ export default function ArchiveModal({ cells }) {
         open={open}
         onClose={handleClose}
         closeAfterTransition
+        disableEscapeKeyDown={activeId !== null}
         sx={{
           display: 'flex',
           alignItems: 'center',
