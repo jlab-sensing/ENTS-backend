@@ -2,8 +2,10 @@ import {
   DndContext,
   DragOverlay,
   MouseSensor,
+  TouchSensor,
   closestCorners,
   defaultDropAnimation,
+  pointerWithin,
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
@@ -11,10 +13,10 @@ import { arrayMove } from '@dnd-kit/sortable';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import { Box, Button, Fade, Modal, Stack, Tooltip, Typography } from '@mui/material';
 import { PropTypes } from 'prop-types';
-import { React, useState } from 'react';
+import { React, useRef, useState } from 'react';
 import archive from '../../../assets/archive.svg';
 import { useSetCellArchive } from '../../../services/cell';
-import { DragItem } from './DragItem/DragItem';
+import { DragItemView } from './DragItem/DragItem';
 import { DropList } from './DropList/DropList';
 
 export default function ArchiveModal({ cells }) {
@@ -29,20 +31,21 @@ export default function ArchiveModal({ cells }) {
   const [open, setOpen] = useState(false);
   const handleOpen = () => setOpen(true);
   const handleClose = () => setOpen(false);
-  const [activeCell, setActiveCell] = useState(null);
-  const { mutate: setCellArchive } = useSetCellArchive();
-  const [draggedItem, setDraggedItem] = useState(null);
+  const { mutateAsync: setCellArchive } = useSetCellArchive();
+  const [activeId, setActiveId] = useState(null);
+  // List as it was before the current drag, for change detection and cancel
+  const snapshot = useRef([]);
+  const latestList = useRef(cellsList);
+  const pendingRequests = useRef(new Map());
+  const nextRequestId = useRef(0);
+  const savedStates = useRef(new Map());
+  const cellQueues = useRef(new Map());
+  const draggedItem = cellsList.find((cell) => cell.id === activeId);
 
-  // Configure sensors with better activation constraints
-  const mouseSensor = useSensor(MouseSensor, {
-    activationConstraint: {
-      distance: 0,
-      delay: 0,
-      tolerance: 0,
-    },
-  });
-
-  const sensors = useSensors(mouseSensor);
+  const sensors = useSensors(
+    useSensor(MouseSensor),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
+  );
 
   // Position modifiers to adjust drag overlay position
   const modifiers = [];
@@ -55,67 +58,97 @@ export default function ArchiveModal({ cells }) {
     easing: 'cubic-bezier(0.18, 0.67, 0.6, 1.22)',
   };
 
-  const handleDragOver = (event) => {
-    // activeID - selected dragItem id
-    // overID - id of column or dragItem that selected dragItem is over
-    const { active, over } = event;
-    if (!over) return;
+  const isColumn = (id) => id === 'unarchive' || id === 'archive';
 
-    const overID = over.id;
-    const activeID = active.id;
-    if (overID === activeID) return;
+  const reconcileCell = (cellId, isArchived) => {
+    const update = (list) => list.map((cell) => (cell.id === cellId ? { ...cell, isArchived } : cell));
+    snapshot.current = update(snapshot.current);
+    latestList.current = update(latestList.current);
+    setCellsList(latestList.current);
+  };
 
-    const isActiveATask = active.id != 'unarchive' && active.id != 'archive';
-    const isOverATask = over.id != 'unarchive' && over.id != 'archive';
+  const collisionDetection = (args) => {
+    const columnHits = pointerWithin(args).filter(({ id }) => isColumn(id));
+    if (columnHits.length === 0) return [];
+    const columnId = columnHits[0].id;
+    const containers = args.droppableContainers.filter(
+      (container) => container.id === columnId || container.data.current?.columnID === columnId,
+    );
+    return closestCorners({ ...args, droppableContainers: containers });
+  };
 
-    if (!isActiveATask) return;
-    /// Both active and over are tasks
+  const handleDragStart = ({ active }) => {
+    snapshot.current = latestList.current;
+    setActiveId(active.id);
+  };
 
-    const overIndex = cellsList.findIndex((task) => task.id === overID);
-    const activeIndex = cellsList.findIndex((task) => task.id === activeID);
+  const handleDragOver = ({ active, over }) => {
+    if (!over || over.id === active.id) return;
 
-    if (isOverATask) {
-      setCellsList((cellsList) => {
-        ///If the tasks are in different columns
-        if (cellsList[activeIndex].isArchived !== cellsList[overIndex].isArchived) {
-          cellsList[activeIndex].isArchived = cellsList[overIndex].isArchived;
-          return arrayMove(cellsList, activeIndex, overIndex);
-        } else {
-          ///If the tasks are in the same column
-          return arrayMove(cellsList, activeIndex, overIndex);
+    const list = latestList.current;
+    const from = list.findIndex((cell) => cell.id === active.id);
+    const to = isColumn(over.id) ? from : list.findIndex((cell) => cell.id === over.id);
+    if (from === -1 || to === -1) return;
+
+    const isArchived = isColumn(over.id) ? over.id === 'archive' : list[to].isArchived;
+    if (from === to && list[from].isArchived === isArchived) return;
+
+    const next = list.map((cell, i) => (i === from ? { ...cell, isArchived } : cell));
+    const nextList = arrayMove(next, from, to);
+    latestList.current = nextList;
+    setCellsList(nextList);
+  };
+
+  const handleDragCancel = () => {
+    latestList.current = snapshot.current;
+    setCellsList(snapshot.current);
+    setActiveId(null);
+  };
+
+  const handleDragEnd = ({ active, over }) => {
+    if (!over) {
+      handleDragCancel();
+      return;
+    }
+    setActiveId(null);
+
+    const before = snapshot.current.find((cell) => cell.id === active.id);
+    const target = latestList.current.find((cell) => cell.id === over.id);
+    const archived = isColumn(over.id) ? over.id === 'archive' : target?.isArchived;
+
+    if (before && archived !== undefined && archived !== before.isArchived) {
+      const cellId = active.id;
+      if (!savedStates.current.has(cellId)) {
+        savedStates.current.set(cellId, before.isArchived);
+      }
+
+      nextRequestId.current += 1;
+      const requestId = nextRequestId.current;
+      pendingRequests.current.set(cellId, requestId);
+
+      const prev = cellQueues.current.get(cellId) ?? Promise.resolve();
+      const next = prev.then(async () => {
+        let failed = false;
+        try {
+          await setCellArchive({ cellId, archive: archived });
+          savedStates.current.set(cellId, archived);
+        } catch {
+          failed = true;
+        }
+
+        if (pendingRequests.current.get(cellId) === requestId) {
+          const lastSettled = savedStates.current.get(cellId);
+          pendingRequests.current.delete(cellId);
+          savedStates.current.delete(cellId);
+          cellQueues.current.delete(cellId);
+          if (failed) {
+            reconcileCell(cellId, lastSettled);
+          }
         }
       });
-    }
-    /// If the active is a task and the over is a column
-    else if (cellsList[activeIndex].isArchived != (overID === 'archive')) {
-      setCellsList((cellsList) => {
-        cellsList[activeIndex].isArchived = !cellsList[activeIndex].isArchived;
-        return arrayMove(cellsList, activeIndex, activeIndex);
-      });
-    }
-  };
 
-  const handleDragEnd = (event) => {
-    const { over } = event;
-    /// Over a column
-    if (over.id === 'unarchive' || over.id === 'archive') {
-      setCellArchive({ cellId: activeCell.id, archive: over.id === 'archive' });
-      return;
+      cellQueues.current.set(cellId, next);
     }
-    /// Over a cell
-    else if (activeCell.data.current.columnID !== over.data.current.columnID) {
-      setCellArchive({ cellId: activeCell.id, archive: !(activeCell.data.current.columnID === 'archive') });
-      return;
-    }
-    /// Not changed
-    return;
-  };
-
-  const handleDragStart = (event) => {
-    const { active } = event;
-    setActiveCell(active);
-    const draggedCell = cellsList.find((cell) => cell.id === active.id);
-    setDraggedItem(draggedCell);
   };
 
   return (
@@ -150,6 +183,7 @@ export default function ArchiveModal({ cells }) {
         open={open}
         onClose={handleClose}
         closeAfterTransition
+        disableEscapeKeyDown={activeId !== null}
         sx={{
           display: 'flex',
           alignItems: 'center',
@@ -159,13 +193,15 @@ export default function ArchiveModal({ cells }) {
         <Fade in={open}>
           <Box
             sx={{
-              width: '80%',
+              width: { xs: 'calc(100% - 24px)', sm: '90%', lg: '80%' },
               maxWidth: '1000px',
-              maxHeight: '80vh',
+              height: { xs: '90vh', lg: '80vh' },
+              display: 'flex',
+              flexDirection: 'column',
               bgcolor: 'background.paper',
               borderRadius: '16px',
               boxShadow: '0px 8px 24px rgba(0, 0, 0, 0.15)',
-              p: 4,
+              p: { xs: 2, sm: 3, lg: 4 },
               position: 'relative',
               overflow: 'hidden',
             }}
@@ -185,7 +221,7 @@ export default function ArchiveModal({ cells }) {
             <Typography
               variant='body2'
               sx={{
-                mb: 3,
+                mb: { xs: 1.5, lg: 3 },
                 textAlign: 'center',
                 color: 'text.secondary',
                 display: 'flex',
@@ -201,15 +237,17 @@ export default function ArchiveModal({ cells }) {
               onDragStart={handleDragStart}
               onDragOver={handleDragOver}
               onDragEnd={handleDragEnd}
-              collisionDetection={closestCorners}
+              onDragCancel={handleDragCancel}
+              collisionDetection={collisionDetection}
             >
               <Stack
-                direction='row'
-                spacing={4}
+                direction={{ xs: 'column', lg: 'row' }}
+                spacing={{ xs: 2, lg: 4 }}
                 justifyContent='space-between'
                 sx={{
-                  height: 'calc(80vh - 180px)',
-                  overflow: 'hidden',
+                  flex: 1,
+                  minHeight: 0,
+                  overflowY: { xs: 'auto', lg: 'hidden' },
                 }}
               >
                 <DropList
@@ -223,14 +261,8 @@ export default function ArchiveModal({ cells }) {
                   columnID='archive'
                 />
               </Stack>
-              <DragOverlay dropAnimation={dropAnimation} modifiers={modifiers} zIndex={1000}>
-                {draggedItem ? (
-                  <DragItem
-                    id={draggedItem.id}
-                    title={draggedItem.title}
-                    columnID={draggedItem.isArchived ? 'archive' : 'unarchive'}
-                  />
-                ) : null}
+              <DragOverlay dropAnimation={dropAnimation} modifiers={modifiers} zIndex={1400}>
+                {draggedItem ? <DragItemView title={draggedItem.title} isOverlay /> : null}
               </DragOverlay>
             </DndContext>
           </Box>
