@@ -64,17 +64,19 @@ test('saves only when the column changes', async () => {
   expect(h.mutateAsync).toHaveBeenCalledWith({ cellId: 1, archive: true });
 });
 
-test('dropping outside restores the original column', () => {
+test('dropping outside restores the original column', async () => {
   open();
   moveToArchive();
   act(() => h.props.onDragEnd(event(null)));
+  await flush();
   expectRestored();
 });
 
-test('cancelling restores the original column', () => {
+test('cancelling restores the original column', async () => {
   open();
   moveToArchive();
   act(() => h.props.onDragCancel());
+  await flush();
   expectRestored();
 });
 
