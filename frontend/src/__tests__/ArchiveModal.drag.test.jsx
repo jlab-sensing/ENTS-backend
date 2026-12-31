@@ -2,8 +2,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import ArchiveModal from '../pages/dashboard/components/ArchiveModal';
 
-const h = vi.hoisted(() => ({ props: null, mutate: vi.fn() }));
-vi.mock('../services/cell', () => ({ useSetCellArchive: () => ({ mutate: h.mutate }) }));
+const h = vi.hoisted(() => ({ props: null, mutateAsync: vi.fn(() => Promise.resolve()) }));
+vi.mock('../services/cell', () => ({ useSetCellArchive: () => ({ mutateAsync: h.mutateAsync }) }));
 vi.mock('@dnd-kit/core', async (orig) => {
   const real = await orig();
   return {
@@ -15,14 +15,34 @@ vi.mock('@dnd-kit/core', async (orig) => {
   };
 });
 
-beforeEach(() => h.mutate.mockClear());
+beforeEach(() => h.mutateAsync.mockReset().mockResolvedValue(undefined));
 
+const deferred = () => {
+  let resolve;
+  let reject;
+  const promise = new Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+};
+const flush = () =>
+  act(async () => {
+    for (let i = 0; i < 6; i += 1) {
+      await Promise.resolve();
+    }
+  });
 const event = (over) => ({ active: { id: 1 }, over: over === null ? null : { id: over } });
 const open = () => {
   render(<ArchiveModal cells={{ data: [{ id: 1, name: 'A', archive: false }] }} />);
   fireEvent.click(screen.getByRole('button'));
 };
 const column = (name) => within(screen.getByRole('heading', { name }).parentElement.parentElement);
+const move = (over) => {
+  act(() => h.props.onDragStart(event(over)));
+  act(() => h.props.onDragOver(event(over)));
+  act(() => h.props.onDragEnd(event(1)));
+};
 const moveToArchive = () => {
   act(() => h.props.onDragStart(event('archive')));
   act(() => h.props.onDragOver(event('archive')));
@@ -31,23 +51,17 @@ const moveToArchive = () => {
 const expectRestored = () => {
   expect(column('Active Cells').getByText('A')).toBeTruthy();
   expect(column('Archive').queryByText('A')).toBeNull();
-  expect(h.mutate).not.toHaveBeenCalled();
+  expect(h.mutateAsync).not.toHaveBeenCalled();
 };
 
-test('saves only when the column changes', () => {
+test('saves only when the column changes', async () => {
   open();
-  const drag = (over) => {
-    act(() => h.props.onDragStart(event(over)));
-    act(() => h.props.onDragOver(event(over)));
-    act(() => h.props.onDragEnd(event(1)));
-  };
-  drag('unarchive');
-  expect(h.mutate).not.toHaveBeenCalled();
-  drag('archive');
-  expect(h.mutate).toHaveBeenCalledWith(
-    { cellId: 1, archive: true },
-    expect.objectContaining({ onError: expect.any(Function), onSuccess: expect.any(Function) }),
-  );
+  move('unarchive');
+  await flush();
+  expect(h.mutateAsync).not.toHaveBeenCalled();
+  move('archive');
+  await flush();
+  expect(h.mutateAsync).toHaveBeenCalledWith({ cellId: 1, archive: true });
 });
 
 test('dropping outside restores the original column', () => {
@@ -64,86 +78,113 @@ test('cancelling restores the original column', () => {
   expectRestored();
 });
 
-test('saves when all drag events land in one batch', () => {
+test('saves when all drag events land in one batch', async () => {
   open();
   act(() => {
     h.props.onDragStart(event('archive'));
     h.props.onDragOver(event('archive'));
     h.props.onDragEnd(event(1));
   });
-  expect(h.mutate).toHaveBeenCalledWith(
-    { cellId: 1, archive: true },
-    expect.objectContaining({ onError: expect.any(Function), onSuccess: expect.any(Function) }),
-  );
+  await flush();
+  expect(h.mutateAsync).toHaveBeenCalledWith({ cellId: 1, archive: true });
 });
 
-test('onError reverts the column and allows retrying the drop', () => {
+test('failed save reverts the column and allows retrying the drop', async () => {
+  const first = deferred();
+  const second = deferred();
+  h.mutateAsync.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
   open();
-  const move = (over) => {
-    act(() => h.props.onDragStart(event(over)));
-    act(() => h.props.onDragOver(event(over)));
-    act(() => h.props.onDragEnd(event(1)));
-  };
 
   move('archive');
+  await flush();
   expect(column('Archive').getByText('A')).toBeTruthy();
-  expect(h.mutate).toHaveBeenCalledTimes(1);
+  expect(h.mutateAsync).toHaveBeenCalledTimes(1);
 
-  act(() => h.mutate.mock.calls[0][1].onError());
+  first.reject(new Error('save failed'));
+  await flush();
   expect(column('Active Cells').getByText('A')).toBeTruthy();
   expect(column('Archive').queryByText('A')).toBeNull();
 
   move('archive');
+  await flush();
   expect(column('Archive').getByText('A')).toBeTruthy();
-  expect(h.mutate).toHaveBeenCalledTimes(2);
-  expect(h.mutate).toHaveBeenLastCalledWith(
-    { cellId: 1, archive: true },
-    expect.objectContaining({ onError: expect.any(Function), onSuccess: expect.any(Function) }),
-  );
+  expect(h.mutateAsync).toHaveBeenCalledTimes(2);
+  expect(h.mutateAsync).toHaveBeenLastCalledWith({ cellId: 1, archive: true });
+
+  second.resolve();
+  await flush();
+  expect(column('Archive').getByText('A')).toBeTruthy();
 });
 
-test('stale onError does not revert a newer move on the same cell', () => {
+test('serializes overlapping failed saves and restores the original settled state', async () => {
+  const first = deferred();
+  const second = deferred();
+  const third = deferred();
+  h.mutateAsync
+    .mockReturnValueOnce(first.promise)
+    .mockReturnValueOnce(second.promise)
+    .mockReturnValueOnce(third.promise);
   open();
-  const move = (over) => {
-    act(() => h.props.onDragStart(event(over)));
-    act(() => h.props.onDragOver(event(over)));
-    act(() => h.props.onDragEnd(event(1)));
-  };
 
-  // Request 1: false -> true, Request 2: true -> false, Request 3: false -> true
+  // Move 1: false -> true, Move 2: true -> false, Move 3: false -> true
   move('archive');
   move('unarchive');
   move('archive');
-  expect(h.mutate).toHaveBeenCalledTimes(3);
+  await flush();
+  expect(h.mutateAsync).toHaveBeenCalledTimes(1);
+  expect(h.mutateAsync).toHaveBeenNthCalledWith(1, { cellId: 1, archive: true });
   expect(column('Archive').getByText('A')).toBeTruthy();
 
-  // Request 1's previousArchived is false, so a stale rollback would visibly move A back to Active Cells
-  act(() => h.mutate.mock.calls[0][1].onError());
+  first.reject(new Error('first failed'));
+  await flush();
+  expect(h.mutateAsync).toHaveBeenCalledTimes(2);
+  expect(h.mutateAsync).toHaveBeenNthCalledWith(2, { cellId: 1, archive: false });
   expect(column('Archive').getByText('A')).toBeTruthy();
-  expect(column('Active Cells').queryByText('A')).toBeNull();
 
-  // Request 3 is still tracked, so its onError rolls A back
-  act(() => h.mutate.mock.calls[2][1].onError());
+  second.reject(new Error('second failed'));
+  await flush();
+  expect(h.mutateAsync).toHaveBeenCalledTimes(3);
+  expect(h.mutateAsync).toHaveBeenNthCalledWith(3, { cellId: 1, archive: true });
+  expect(column('Archive').getByText('A')).toBeTruthy();
+
+  third.reject(new Error('third failed'));
+  await flush();
   expect(column('Active Cells').getByText('A')).toBeTruthy();
   expect(column('Archive').queryByText('A')).toBeNull();
 });
 
-test('after onSuccess, an unchanged drop does not call mutate again', () => {
+test('rolls back to the last succeeded server state when a later queued save fails', async () => {
+  const first = deferred();
+  const second = deferred();
+  h.mutateAsync.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
   open();
-  const move = (over) => {
-    act(() => h.props.onDragStart(event(over)));
-    act(() => h.props.onDragOver(event(over)));
-    act(() => h.props.onDragEnd(event(1)));
-  };
 
   move('archive');
-  expect(h.mutate).toHaveBeenCalledTimes(1);
+  move('unarchive');
+  await flush();
+  expect(h.mutateAsync).toHaveBeenCalledTimes(1);
 
-  act(() => h.mutate.mock.calls[0][1].onSuccess());
+  first.resolve();
+  await flush();
+  expect(h.mutateAsync).toHaveBeenCalledTimes(2);
+  expect(h.mutateAsync).toHaveBeenNthCalledWith(2, { cellId: 1, archive: false });
+
+  second.reject(new Error('second failed'));
+  await flush();
+  expect(column('Archive').getByText('A')).toBeTruthy();
+  expect(column('Active Cells').queryByText('A')).toBeNull();
+});
+
+test('after save succeeds, an unchanged drop does not call mutateAsync again', async () => {
+  open();
+  move('archive');
+  await flush();
+  expect(h.mutateAsync).toHaveBeenCalledTimes(1);
   expect(column('Archive').getByText('A')).toBeTruthy();
 
   move('archive');
-  expect(h.mutate).toHaveBeenCalledTimes(1);
+  await flush();
+  expect(h.mutateAsync).toHaveBeenCalledTimes(1);
 });
 
 test('collisionDetection ignores drops outside columns and scopes to the hovered column', () => {

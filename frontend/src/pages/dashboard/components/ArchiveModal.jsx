@@ -31,13 +31,15 @@ export default function ArchiveModal({ cells }) {
   const [open, setOpen] = useState(false);
   const handleOpen = () => setOpen(true);
   const handleClose = () => setOpen(false);
-  const { mutate: setCellArchive } = useSetCellArchive();
+  const { mutateAsync: setCellArchive } = useSetCellArchive();
   const [activeId, setActiveId] = useState(null);
   // List as it was before the current drag, for change detection and cancel
   const snapshot = useRef([]);
   const latestList = useRef(cellsList);
   const pendingRequests = useRef(new Map());
   const nextRequestId = useRef(0);
+  const savedStates = useRef(new Map());
+  const cellQueues = useRef(new Map());
   const draggedItem = cellsList.find((cell) => cell.id === activeId);
 
   const sensors = useSensors(
@@ -116,26 +118,36 @@ export default function ArchiveModal({ cells }) {
 
     if (before && archived !== undefined && archived !== before.isArchived) {
       const cellId = active.id;
-      const previousArchived = before.isArchived;
+      if (!savedStates.current.has(cellId)) {
+        savedStates.current.set(cellId, before.isArchived);
+      }
+
       nextRequestId.current += 1;
       const requestId = nextRequestId.current;
       pendingRequests.current.set(cellId, requestId);
 
-      setCellArchive(
-        { cellId, archive: archived },
-        {
-          onError: () => {
-            if (pendingRequests.current.get(cellId) !== requestId) return;
-            pendingRequests.current.delete(cellId);
-            reconcileCell(cellId, previousArchived);
-          },
-          onSuccess: () => {
-            if (pendingRequests.current.get(cellId) === requestId) {
-              pendingRequests.current.delete(cellId);
-            }
-          },
-        },
-      );
+      const prev = cellQueues.current.get(cellId) ?? Promise.resolve();
+      const next = prev.then(async () => {
+        let failed = false;
+        try {
+          await setCellArchive({ cellId, archive: archived });
+          savedStates.current.set(cellId, archived);
+        } catch {
+          failed = true;
+        }
+
+        if (pendingRequests.current.get(cellId) === requestId) {
+          const lastSettled = savedStates.current.get(cellId);
+          pendingRequests.current.delete(cellId);
+          savedStates.current.delete(cellId);
+          cellQueues.current.delete(cellId);
+          if (failed) {
+            reconcileCell(cellId, lastSettled);
+          }
+        }
+      });
+
+      cellQueues.current.set(cellId, next);
     }
   };
 
