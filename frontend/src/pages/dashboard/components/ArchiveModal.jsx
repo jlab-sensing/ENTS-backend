@@ -5,6 +5,7 @@ import {
   TouchSensor,
   closestCorners,
   defaultDropAnimation,
+  pointerWithin,
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
@@ -35,6 +36,8 @@ export default function ArchiveModal({ cells }) {
   // List as it was before the current drag, for change detection and cancel
   const snapshot = useRef([]);
   const latestList = useRef(cellsList);
+  const pendingRequests = useRef(new Map());
+  const nextRequestId = useRef(0);
   const draggedItem = cellsList.find((cell) => cell.id === activeId);
 
   const sensors = useSensors(
@@ -54,6 +57,23 @@ export default function ArchiveModal({ cells }) {
   };
 
   const isColumn = (id) => id === 'unarchive' || id === 'archive';
+
+  const reconcileCell = (cellId, isArchived) => {
+    const update = (list) => list.map((cell) => (cell.id === cellId ? { ...cell, isArchived } : cell));
+    snapshot.current = update(snapshot.current);
+    latestList.current = update(latestList.current);
+    setCellsList(latestList.current);
+  };
+
+  const collisionDetection = (args) => {
+    const columnHits = pointerWithin(args).filter(({ id }) => isColumn(id));
+    if (columnHits.length === 0) return [];
+    const columnId = columnHits[0].id;
+    const containers = args.droppableContainers.filter(
+      (container) => container.id === columnId || container.data.current?.columnID === columnId,
+    );
+    return closestCorners({ ...args, droppableContainers: containers });
+  };
 
   const handleDragStart = ({ active }) => {
     snapshot.current = latestList.current;
@@ -95,7 +115,27 @@ export default function ArchiveModal({ cells }) {
     const archived = isColumn(over.id) ? over.id === 'archive' : target?.isArchived;
 
     if (before && archived !== undefined && archived !== before.isArchived) {
-      setCellArchive({ cellId: active.id, archive: archived });
+      const cellId = active.id;
+      const previousArchived = before.isArchived;
+      nextRequestId.current += 1;
+      const requestId = nextRequestId.current;
+      pendingRequests.current.set(cellId, requestId);
+
+      setCellArchive(
+        { cellId, archive: archived },
+        {
+          onError: () => {
+            if (pendingRequests.current.get(cellId) !== requestId) return;
+            pendingRequests.current.delete(cellId);
+            reconcileCell(cellId, previousArchived);
+          },
+          onSuccess: () => {
+            if (pendingRequests.current.get(cellId) === requestId) {
+              pendingRequests.current.delete(cellId);
+            }
+          },
+        },
+      );
     }
   };
 
@@ -185,7 +225,7 @@ export default function ArchiveModal({ cells }) {
               onDragOver={handleDragOver}
               onDragEnd={handleDragEnd}
               onDragCancel={handleDragCancel}
-              collisionDetection={closestCorners}
+              collisionDetection={collisionDetection}
             >
               <Stack
                 direction={{ xs: 'column', lg: 'row' }}
@@ -209,9 +249,7 @@ export default function ArchiveModal({ cells }) {
                 />
               </Stack>
               <DragOverlay dropAnimation={dropAnimation} modifiers={modifiers} zIndex={1400}>
-                {draggedItem ? (
-                  <DragItemView title={draggedItem.title} isOverlay />
-                ) : null}
+                {draggedItem ? <DragItemView title={draggedItem.title} isOverlay /> : null}
               </DragOverlay>
             </DndContext>
           </Box>
