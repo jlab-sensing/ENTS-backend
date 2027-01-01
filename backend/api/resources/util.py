@@ -51,6 +51,24 @@ def log_upload_decoded(source: str, decoded) -> None:
     upload_logger.info("upload %s decoded=%s", source, decoded)
 
 
+def reject_upload(source: str, message: str, details: str = "") -> Response:
+    """Log a warning for a bad upload and create the error response
+
+    Args:
+        source: Name of the processing path that received the upload
+        message: Reason for the rejection. Keep it short, the node firmware
+            copies the response body into a 222 byte buffer.
+        details: Extra information that is only logged
+
+    Returns:
+        Flask response with a 400 status code and the message as body.
+    """
+    if details:
+        details = f" ({details})"
+    upload_logger.warning("upload %s rejected: %s%s", source, message, details)
+    return Response(message, status=400, mimetype="text/plain")
+
+
 def process_generic_measurement_json(meas: dict) -> Response:
     """Process generic measurement
 
@@ -181,6 +199,9 @@ def process_measurement(data: bytes):
     try:
         meas = decode_measurement(data, raw=False)
     except Exception as e:
+        upload_logger.warning(
+            "upload measurement decode failed: %s (payload length: %d)", e, len(data)
+        )
         resp = Response()
         resp.status_code = 400
         resp.data = f"Error decoding measurement: {e}"

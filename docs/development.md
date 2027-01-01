@@ -138,7 +138,7 @@ docker compose logs -f backend
 [2026-12-05 10:15:02,115] api.uploads: upload generic decoded={'measurements': [...]}
 ```
 
-The payload is logged before it is decoded, so the hex is still available when decoding fails (the log also shows a `decode failed` line). Payloads over 512 bytes are truncated. Uploads carry no credentials, only the measurement and its logger/cell ids.
+The payload is logged before it is decoded, so the hex is still available when decoding fails (the log also shows a `decode failed` line). Uploads rejected before decoding, such as a wrong `Content-Type` or a TTN uplink without a payload, show a `rejected` line instead. Payloads over 512 bytes are truncated. Uploads carry no credentials, only the measurement and its logger/cell ids.
 
 To decode a logged payload offline with the [ents](https://pypi.org/project/ents/) package:
 
